@@ -603,4 +603,34 @@
     <string name="company_identity_mark_distinct">Different people</string>
     <string name="company_identity_reopen">Reopen</string>
     <string name="company_identity_history">Identity review history</string>
+
+    <string name="company_person_facts">Source-backed profile facts</string>
+    <string name="company_person_fact_usage_notice">Profile facts are separate from contact identity. Trader does not use them in matching or outreach yet; review each fact explicitly.</string>
+    <string name="company_person_fact_no_facts">No source-backed profile facts yet.</string>
+    <string name="company_person_fact_add_source_first">Save a company source before adding profile facts.</string>
+    <string name="company_add_person_fact">Add profile fact</string>
+    <string name="company_edit_person_fact">Edit profile fact</string>
+    <string name="company_person_fact_field">Field</string>
+    <string name="company_person_fact_statement">What does the source say about this person?</string>
+    <string name="company_person_fact_source">Source: %1$s</string>
+    <string name="company_person_fact_excerpt">Exact source excerpt</string>
+    <string name="company_person_fact_excerpt_hint">Use an excerpt from the saved source snapshot. Trader checks that it matches the stored text.</string>
+    <string name="company_person_fact_review_required">The fact remains unreviewed until a person explicitly reviews it. Only a supported fact may be considered by future matching or outreach.</string>
+    <string name="company_person_fact_edit_resets_review">Changing the fact, source or excerpt clears the previous review.</string>
+    <string name="company_person_fact_capture_meta">Source captured %1$s · entered %2$s · %3$s · %4$s %5$s</string>
+    <string name="company_person_fact_operator_entered">Operator-entered</string>
+    <string name="company_person_fact_unreviewed">Unreviewed</string>
+    <string name="company_person_fact_supported">Supported</string>
+    <string name="company_person_fact_contradicted">Contradicted</string>
+    <string name="company_person_fact_rejected">Rejected</string>
+    <string name="company_person_fact_excerpt_display">Evidence: %1$s</string>
+    <string name="company_person_fact_open_source">Open source</string>
+    <string name="company_person_fact_mark_supported">Mark supported</string>
+    <string name="company_person_fact_mark_contradicted">Mark contradicted</string>
+    <string name="company_person_fact_reject">Reject fact</string>
+    <string name="company_person_fact_reset_review">Return to unreviewed</string>
+    <string name="company_person_fact_corrected">Profile fact corrected; previous review cleared.</string>
+    <string name="company_person_fact_saved">Profile fact saved as unreviewed.</string>
+    <string name="company_person_fact_review_failed">Could not update person fact review.</string>
+
 </resources>

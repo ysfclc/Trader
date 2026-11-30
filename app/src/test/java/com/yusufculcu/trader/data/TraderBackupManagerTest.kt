@@ -79,6 +79,14 @@ class TraderBackupManagerTest {
             assertEquals("Ada Buyer", target.organizationPersonDao().getAll().single().fullName)
             assertEquals("ada@acme.example", target.organizationPersonDao().getAll().single().email)
             assertEquals("User-confirmed contact", target.organizationPersonDao().getAll().single().notes)
+            assertEquals(1, target.organizationPersonFactDao().getAll().size)
+            val restoredPersonFact = target.organizationPersonFactDao().getAll().single()
+            assertEquals("org-person-1", restoredPersonFact.personId)
+            assertEquals("org-source-1", restoredPersonFact.sourceId)
+            assertEquals(OrganizationPersonFactState.SUPPORTED, restoredPersonFact.reviewState)
+            assertEquals("Public requirement page", restoredPersonFact.evidenceExcerpt)
+            assertEquals(1_700_000_000_012L, restoredPersonFact.sourceCapturedAt)
+            assertEquals(OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_VERSION, restoredPersonFact.extractorVersion)
             assertEquals(1, target.buyerRequirementDao().getAll().size)
             assertEquals(1_700_000_000_026L, target.buyerRequirementDao().getAll().single().deletedAt)
             assertEquals(1, target.supplierOfferDao().getAll().size)
@@ -180,6 +188,31 @@ class TraderBackupManagerTest {
             assertEquals("snapshot-v13", claim.extractorVersion)
             assertEquals(40L, claim.extractedAt)
             assertEquals(OrganizationClaimState.SUPPORTED, claim.reviewState)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun schemaEighteenBackupRemainsReadableWithoutPersonProfileFacts() {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val snapshot = TraderBackupManager(database).decodeSnapshot(emptyBackupRoot(18, 14).toString())
+            assertTrue(snapshot.organizationPersonFacts.isEmpty())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun schemaNineteenBackupRequiresThePersonProfileFactsArray() {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val result = runCatching { TraderBackupManager(database).decodeSnapshot(emptyBackupRoot(19, 15).toString()) }
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("person profile facts"))
         } finally {
             database.close()
         }
@@ -411,6 +444,18 @@ class TraderBackupManagerTest {
         database.organizationPersonDao().insert(
             OrganizationPersonEntity("org-person-1", "org-1", "Ada Buyer", "Procurement Manager", "ada@acme.example", "+48 600 000 000", "https://www.linkedin.com/in/ada-buyer", "User-confirmed contact", now + 14, now + 15)
         )
+        database.organizationPersonFactDao().insert(
+            OrganizationPersonFactEntity(
+                id = "org-person-fact-1", organizationId = "org-1", personId = "org-person-1", sourceId = "org-source-1",
+                field = "Responsibilities", statement = "Ada Buyer handles procurement.", reviewState = OrganizationPersonFactState.SUPPORTED,
+                reviewNote = "Reviewed against the saved source.", reviewedAt = now + 16, createdAt = now + 15, updatedAt = now + 16,
+                evidenceExcerpt = "Public requirement page", sourceCapturedAt = now + 12,
+                extractionMethod = OrganizationPersonFactExtractionMethod.OPERATOR_ENTERED,
+                extractorId = OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_ID,
+                extractorVersion = OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_VERSION,
+                extractedAt = now + 15
+            )
+        )
         database.buyerRequirementDao().insert(BuyerRequirementEntity("buyer-req-1", "org-1", "CNC housings", "Buyer request", "OPEN", "Poland", "Kraków", "Q1 2027", "EUR", null, null, now + 16, now + 17, now + 26))
         database.buyerRequirementLineItemDao().insert(BuyerRequirementLineItemEntity("buyer-item-1", "buyer-req-1", "Aluminium housing", "6082-T6", "100", "pcs", 2500, now + 18))
         database.supplierOfferDao().insert(SupplierOfferEntity("offer-1", "org-1", "Machining offer", "Supplier-stated", "AVAILABLE", "EUR", "Türkiye", "Gaziantep", null, now + 19, now + 20, now + 27))
@@ -442,4 +487,23 @@ class TraderBackupManagerTest {
         updatedAt = 1_700_000_000_001L,
         archivedAt = null
     )
+
+    private fun emptyBackupRoot(schemaVersion: Int, formatVersion: Int): JSONObject {
+        val root = JSONObject()
+            .put("formatVersion", formatVersion)
+            .put("databaseSchemaVersion", schemaVersion)
+        listOf(
+            "problems", "planSteps", "activityEvents", "evidence", "opportunities",
+            "workflowRuns", "workflowSteps", "workflowEvents", "discoverySources",
+            "proofAssets", "discoveryStrategies", "discoveryRuns", "sourceRuns", "discoveryDocuments",
+            "organizations", "organizationSources", "organizationClaims", "organizationPeople",
+            "organizationPersonAliases", "organizationPersonIdentityDecisions",
+            "buyerRequirements", "buyerRequirementItems", "buyerRequirementEvidence",
+            "supplierOffers", "supplierOfferItems", "supplierOfferEvidence", "sourcingReviews",
+            "businessActivityEvents", "products", "productEvidence",
+            "fitAssessments", "fitAssessmentEvidence", "fitAssessmentOverrides"
+        ).forEach { root.put(it, JSONArray()) }
+        return root
+    }
+
 }

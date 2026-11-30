@@ -222,6 +222,52 @@ class OrganizationRepositoryTest {
     }
 
     @Test
+    fun personProfileFactsAreSeparateSourceGroundedAndRequireExplicitReview() = runBlocking {
+        val company = repository.createOrganization(OrganizationDraft("Northstar Precision"))
+        val person = repository.addPerson(company.id, OrganizationPersonDraft("Ada Example", "Procurement Manager"))
+        val source = repository.addSource(
+            company.id,
+            OrganizationSourceDraft(OrganizationSourceKind.MANUAL_REFERENCE, "Team page", "https://northstar.example/team", "Ada leads purchasing for precision components.", 42)
+        )
+        val fact = repository.addPersonFact(
+            person.id,
+            OrganizationPersonFactDraft(source.id, "Responsibilities", "Ada leads purchasing for precision components.", "Ada leads purchasing for precision components.")
+        )
+        assertEquals(OrganizationPersonFactState.UNREVIEWED, fact.reviewState)
+        assertEquals(source.capturedAt, fact.sourceCapturedAt)
+        assertEquals(OrganizationPersonFactExtractionMethod.OPERATOR_ENTERED, fact.extractionMethod)
+        assertEquals(OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_ID, fact.extractorId)
+        assertEquals(OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_VERSION, fact.extractorVersion)
+        assertTrue(repository.reviewPersonFact(fact.id, OrganizationPersonFactState.SUPPORTED))
+        assertEquals(OrganizationPersonFactState.SUPPORTED, repository.observePersonFacts(company.id).first().single().reviewState)
+
+        val corrected = repository.updatePersonFact(
+            fact.id,
+            OrganizationPersonFactDraft(source.id, "Responsibilities", "Ada now coordinates purchasing.", "Ada leads purchasing for precision components.")
+        )
+        assertEquals(fact.id, corrected.id)
+        assertEquals(OrganizationPersonFactState.UNREVIEWED, corrected.reviewState)
+        assertEquals(null, corrected.reviewedAt)
+        assertEquals(42L, corrected.sourceCapturedAt)
+        assertTrue(repository.observePersonAliases(company.id).first().isEmpty())
+        assertEquals(3, database.businessActivityDao().getAll().count { it.entityType == BusinessActivityEntityType.PERSON_FACT })
+
+        val other = repository.createOrganization(OrganizationDraft("Other Precision"))
+        val otherSource = repository.addSource(other.id, OrganizationSourceDraft(OrganizationSourceKind.MANUAL_REFERENCE, "Other", "https://other-precision.example/team", "Ada is listed here.", 43))
+        var crossCompanySourceRejected = false
+        try {
+            repository.addPersonFact(person.id, OrganizationPersonFactDraft(otherSource.id, "Role", "Ada is listed here.", "Ada is listed here."))
+        } catch (_: IllegalArgumentException) { crossCompanySourceRejected = true }
+        assertTrue(crossCompanySourceRejected)
+
+        var ungroundedExcerptRejected = false
+        try {
+            repository.addPersonFact(person.id, OrganizationPersonFactDraft(source.id, "Role", "Has authority", "Not present in the saved source."))
+        } catch (_: IllegalArgumentException) { ungroundedExcerptRejected = true }
+        assertTrue(ungroundedExcerptRejected)
+    }
+
+    @Test
     fun aliasesAndIdentityDecisionsPersistWithProvenanceAndReversibleHistory() = runBlocking {
         val company = repository.createOrganization(OrganizationDraft("Identity Works"))
         val source = repository.addSource(company.id, OrganizationSourceDraft(OrganizationSourceKind.MANUAL_REFERENCE, "Team page", "https://identity.example/team", "", 10))

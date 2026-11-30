@@ -58,6 +58,7 @@ class TraderBackupManager(
                     organizationSources = database.organizationSourceDao().getAll(),
                     organizationClaims = database.organizationClaimDao().getAll(),
                     organizationPeople = database.organizationPersonDao().getAll(),
+                    organizationPersonFacts = database.organizationPersonFactDao().getAll(),
                     organizationPersonAliases = database.organizationPersonAliasDao().getAll(),
                     organizationPersonIdentityDecisions = database.organizationPersonIdentityDecisionDao().getAll(),
                     buyerRequirements = database.buyerRequirementDao().getAll(),
@@ -150,6 +151,7 @@ class TraderBackupManager(
                         database.buyerRequirementEvidenceDao().deleteAll()
                         database.buyerRequirementLineItemDao().deleteAll()
                         database.buyerRequirementDao().deleteAll()
+                        database.organizationPersonFactDao().deleteAll()
                         database.organizationPersonAliasDao().deleteAll()
                         database.organizationPersonIdentityDecisionDao().deleteAll()
                         database.organizationPersonDao().deleteAll()
@@ -191,6 +193,7 @@ class TraderBackupManager(
                         database.fitAssessmentEvidenceDao().insertAll(snapshot.fitAssessmentEvidence)
                         database.fitAssessmentOverrideDao().insertAll(snapshot.fitAssessmentOverrides)
                         database.organizationPersonDao().insertAll(snapshot.organizationPeople)
+                        database.organizationPersonFactDao().insertAll(snapshot.organizationPersonFacts)
                         database.organizationPersonAliasDao().insertAll(snapshot.organizationPersonAliases)
                         database.organizationPersonIdentityDecisionDao().insertAll(snapshot.organizationPersonIdentityDecisions)
                         database.buyerRequirementDao().insertAll(snapshot.buyerRequirements)
@@ -273,6 +276,7 @@ class TraderBackupManager(
             .put("organizationSources", jsonArray(snapshot.organizationSources, ::encodeOrganizationSource))
             .put("organizationClaims", jsonArray(snapshot.organizationClaims, ::encodeOrganizationClaim))
             .put("organizationPeople", jsonArray(snapshot.organizationPeople, ::encodeOrganizationPerson))
+            .put("organizationPersonFacts", jsonArray(snapshot.organizationPersonFacts, ::encodeOrganizationPersonFact))
             .put("organizationPersonAliases", jsonArray(snapshot.organizationPersonAliases, ::encodeOrganizationPersonAlias))
             .put("organizationPersonIdentityDecisions", jsonArray(snapshot.organizationPersonIdentityDecisions, ::encodeOrganizationPersonIdentityDecision))
             .put("buyerRequirements", jsonArray(snapshot.buyerRequirements, ::encodeBuyerRequirement))
@@ -350,6 +354,7 @@ class TraderBackupManager(
             organizationSources = organizationSources,
             organizationClaims = organizationClaims,
             organizationPeople = if (backupSchemaVersion >= 9) { require(root.has("organizationPeople")) { "Backup is missing its company contact records." }; decodeArray(root, "organizationPeople", ::decodeOrganizationPerson) } else emptyList(),
+            organizationPersonFacts = if (backupSchemaVersion >= 19) { require(root.has("organizationPersonFacts")) { "Backup is missing person profile facts." }; decodeArray(root, "organizationPersonFacts", ::decodeOrganizationPersonFact) } else emptyList(),
             organizationPersonAliases = if (backupSchemaVersion >= 17) { require(root.has("organizationPersonAliases")) { "Backup is missing contact aliases." }; decodeArray(root, "organizationPersonAliases", ::decodeOrganizationPersonAlias) } else emptyList(),
             organizationPersonIdentityDecisions = if (backupSchemaVersion >= 17) { require(root.has("organizationPersonIdentityDecisions")) { "Backup is missing identity review history." }; decodeArray(root, "organizationPersonIdentityDecisions", ::decodeOrganizationPersonIdentityDecision) } else emptyList(),
             buyerRequirements = if (backupSchemaVersion >= 10) { require(root.has("buyerRequirements")) { "Backup is missing buyer requirements." }; decodeArray(root, "buyerRequirements", ::decodeBuyerRequirement) } else emptyList(),
@@ -373,7 +378,7 @@ class TraderBackupManager(
     private fun validateSnapshot(snapshot: BackupSnapshot) {
         val rowCount = snapshot.problems.size.toLong() + snapshot.planSteps.size +
             snapshot.activityEvents.size + snapshot.evidence.size + snapshot.opportunities.size + snapshot.workflowRuns.size +
-            snapshot.workflowSteps.size + snapshot.workflowEvents.size + snapshot.discoverySources.size + snapshot.proofAssets.size + snapshot.discoveryStrategies.size + snapshot.discoveryRuns.size + snapshot.sourceRuns.size + snapshot.discoveryDocuments.size + snapshot.organizations.size + snapshot.organizationSources.size + snapshot.organizationClaims.size + snapshot.organizationPeople.size + snapshot.organizationPersonAliases.size + snapshot.organizationPersonIdentityDecisions.size + snapshot.buyerRequirements.size + snapshot.buyerRequirementItems.size + snapshot.buyerRequirementEvidence.size + snapshot.supplierOffers.size + snapshot.supplierOfferItems.size + snapshot.supplierOfferEvidence.size + snapshot.sourcingReviews.size + snapshot.businessActivityEvents.size + snapshot.products.size + snapshot.productEvidence.size + snapshot.fitAssessments.size +
+            snapshot.workflowSteps.size + snapshot.workflowEvents.size + snapshot.discoverySources.size + snapshot.proofAssets.size + snapshot.discoveryStrategies.size + snapshot.discoveryRuns.size + snapshot.sourceRuns.size + snapshot.discoveryDocuments.size + snapshot.organizations.size + snapshot.organizationSources.size + snapshot.organizationClaims.size + snapshot.organizationPeople.size + snapshot.organizationPersonFacts.size + snapshot.organizationPersonAliases.size + snapshot.organizationPersonIdentityDecisions.size + snapshot.buyerRequirements.size + snapshot.buyerRequirementItems.size + snapshot.buyerRequirementEvidence.size + snapshot.supplierOffers.size + snapshot.supplierOfferItems.size + snapshot.supplierOfferEvidence.size + snapshot.sourcingReviews.size + snapshot.businessActivityEvents.size + snapshot.products.size + snapshot.productEvidence.size + snapshot.fitAssessments.size +
             snapshot.fitAssessmentEvidence.size + snapshot.fitAssessmentOverrides.size
         require(rowCount <= MAX_ROWS) { "Backup contains more records than this version supports." }
 
@@ -401,6 +406,7 @@ class TraderBackupManager(
         unique(snapshot.organizationSources.map { it.organizationId + "|" + it.url }, "organization source URL")
         unique(snapshot.organizationClaims.map { it.id }, "organization claim")
         unique(snapshot.organizationPeople.map { it.id }, "organization person")
+        unique(snapshot.organizationPersonFacts.map { it.id }, "organization person fact")
         unique(snapshot.organizationPersonAliases.map { it.id }, "organization person alias")
         unique(snapshot.organizationPersonAliases.map { it.personId + "|" + it.aliasType + "|" + it.normalizedValue }, "person alias")
         unique(snapshot.organizationPersonIdentityDecisions.map { it.id }, "person identity decision")
@@ -538,6 +544,27 @@ class TraderBackupManager(
                     (it.reviewState != OrganizationClaimState.UNREVIEWED && it.reviewedAt != null && it.reviewedAt >= 0)) &&
                 it.createdAt >= 0 && it.updatedAt >= it.createdAt
         }) { "Backup contains an invalid organization claim or missing source relationship." }
+        require(snapshot.organizationPersonFacts.all { fact ->
+            val person = peopleById[fact.personId]
+            val source = organizationSources[fact.sourceId]
+            fact.id.isNotBlank() && fact.organizationId in organizationIds &&
+                person != null && person.organizationId == fact.organizationId &&
+                source != null && source.organizationId == fact.organizationId &&
+                fact.field.isNotBlank() && fact.field.length <= 80 &&
+                fact.statement.isNotBlank() && fact.statement.length <= 2_000 &&
+                fact.reviewState in OrganizationPersonFactState.ALL &&
+                fact.evidenceExcerpt.isNotBlank() && fact.evidenceExcerpt.length <= 2_000 &&
+                isEvidenceExcerptGrounded(fact.evidenceExcerpt, source.excerpt) &&
+                fact.sourceCapturedAt == source.capturedAt &&
+                fact.extractionMethod in OrganizationPersonFactExtractionMethod.ALL &&
+                fact.extractorId.isNotBlank() && fact.extractorId.length <= 120 &&
+                fact.extractorVersion.isNotBlank() && fact.extractorVersion.length <= 80 &&
+                fact.extractedAt >= 0 &&
+                (fact.reviewNote == null || fact.reviewNote.length <= 1_000) &&
+                ((fact.reviewState == OrganizationPersonFactState.UNREVIEWED && fact.reviewedAt == null) ||
+                    (fact.reviewState != OrganizationPersonFactState.UNREVIEWED && fact.reviewedAt != null && fact.reviewedAt >= 0)) &&
+                fact.createdAt >= 0 && fact.updatedAt >= fact.createdAt
+        }) { "Backup contains an invalid person profile fact or missing same-company source relationship." }
         val evidenceIds = snapshot.evidence.map { it.id }.toSet()
         require(proofAssets.flatMap { it.claims }.flatMap { it.evidenceIds }.all { it in evidenceIds }) {
             "A proof claim points to a missing evidence record."
@@ -934,6 +961,29 @@ class TraderBackupManager(
 
     private fun encodeOrganizationPerson(row: OrganizationPersonEntity) = json("id" to row.id, "organizationId" to row.organizationId, "fullName" to row.fullName, "role" to row.role, "email" to row.email, "phone" to row.phone, "profileUrl" to row.profileUrl, "notes" to row.notes, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
     private fun decodeOrganizationPerson(o: JSONObject) = OrganizationPersonEntity(o.getString("id"), o.getString("organizationId"), o.getString("fullName"), o.stringOrNull("role"), o.stringOrNull("email"), o.stringOrNull("phone"), o.stringOrNull("profileUrl"), o.stringOrNull("notes"), o.getLong("createdAt"), o.getLong("updatedAt"))
+    private fun encodeOrganizationPersonFact(row: OrganizationPersonFactEntity) = json(
+        "id" to row.id, "organizationId" to row.organizationId, "personId" to row.personId, "sourceId" to row.sourceId,
+        "field" to row.field, "statement" to row.statement, "reviewState" to row.reviewState,
+        "reviewNote" to row.reviewNote, "reviewedAt" to row.reviewedAt, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt,
+        "evidenceExcerpt" to row.evidenceExcerpt, "sourceCapturedAt" to row.sourceCapturedAt,
+        "extractionMethod" to row.extractionMethod, "extractorId" to row.extractorId,
+        "extractorVersion" to row.extractorVersion, "extractedAt" to row.extractedAt
+    )
+    private fun decodeOrganizationPersonFact(o: JSONObject): OrganizationPersonFactEntity {
+        require(listOf("evidenceExcerpt", "sourceCapturedAt", "extractionMethod", "extractorId", "extractorVersion", "extractedAt").all(o::has)) {
+            "Backup is missing person fact extraction provenance."
+        }
+        return OrganizationPersonFactEntity(
+            id = o.getString("id"), organizationId = o.getString("organizationId"),
+            personId = o.getString("personId"), sourceId = o.getString("sourceId"),
+            field = o.getString("field"), statement = o.getString("statement"), reviewState = o.getString("reviewState"),
+            reviewNote = o.stringOrNull("reviewNote"), reviewedAt = o.longOrNull("reviewedAt"),
+            createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"),
+            evidenceExcerpt = o.getString("evidenceExcerpt"), sourceCapturedAt = o.getLong("sourceCapturedAt"),
+            extractionMethod = o.getString("extractionMethod"), extractorId = o.getString("extractorId"),
+            extractorVersion = o.getString("extractorVersion"), extractedAt = o.getLong("extractedAt")
+        )
+    }
     private fun encodeOrganizationPersonAlias(row: OrganizationPersonAliasEntity) = json("id" to row.id, "personId" to row.personId, "organizationId" to row.organizationId, "aliasType" to row.aliasType, "value" to row.value, "normalizedValue" to row.normalizedValue, "sourceId" to row.sourceId, "provenanceKind" to row.provenanceKind, "note" to row.note, "createdAt" to row.createdAt)
     private fun decodeOrganizationPersonAlias(o: JSONObject) = OrganizationPersonAliasEntity(o.getString("id"), o.getString("personId"), o.getString("organizationId"), o.getString("aliasType"), o.getString("value"), o.getString("normalizedValue"), o.stringOrNull("sourceId"), o.getString("provenanceKind"), o.stringOrNull("note"), o.getLong("createdAt"))
     private fun encodeOrganizationPersonIdentityDecision(row: OrganizationPersonIdentityDecisionEntity) = json("id" to row.id, "organizationId" to row.organizationId, "firstPersonId" to row.firstPersonId, "secondPersonId" to row.secondPersonId, "decision" to row.decision, "rationale" to row.rationale, "sourceId" to row.sourceId, "reviewedAt" to row.reviewedAt)
@@ -1001,6 +1051,7 @@ class TraderBackupManager(
         val organizationSources: List<OrganizationSourceEntity> = emptyList(),
         val organizationClaims: List<OrganizationClaimEntity> = emptyList(),
         val organizationPeople: List<OrganizationPersonEntity> = emptyList(),
+        val organizationPersonFacts: List<OrganizationPersonFactEntity> = emptyList(),
         val organizationPersonAliases: List<OrganizationPersonAliasEntity> = emptyList(),
         val organizationPersonIdentityDecisions: List<OrganizationPersonIdentityDecisionEntity> = emptyList(),
         val buyerRequirements: List<BuyerRequirementEntity> = emptyList(),
@@ -1020,8 +1071,8 @@ class TraderBackupManager(
 
     companion object {
         private const val MIN_SNAPSHOT_VERSION = 1
-        private const val SNAPSHOT_VERSION = 14
-        private const val DATABASE_SCHEMA_VERSION = 18
+        private const val SNAPSHOT_VERSION = 15
+        private const val DATABASE_SCHEMA_VERSION = 19
         private const val MIN_SUPPORTED_DATABASE_SCHEMA_VERSION = 3
         private const val FORMAT_VERSION: Byte = 1
         private val MAGIC = "TRDBKUP!".toByteArray(StandardCharsets.US_ASCII)

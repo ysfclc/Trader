@@ -58,6 +58,10 @@ import com.yusufculcu.trader.data.DiscoveryStrategyRepository
 import com.yusufculcu.trader.data.FitAssessmentRepository
 import com.yusufculcu.trader.data.OrganizationPersonDraft
 import com.yusufculcu.trader.data.OrganizationPersonEntity
+import com.yusufculcu.trader.data.OrganizationPersonFactDraft
+import com.yusufculcu.trader.data.OrganizationPersonFactEntity
+import com.yusufculcu.trader.data.OrganizationPersonFactExtractionMethod
+import com.yusufculcu.trader.data.OrganizationPersonFactState
 import com.yusufculcu.trader.data.OrganizationPersonAliasDraft
 import com.yusufculcu.trader.data.PersonAliasType
 import com.yusufculcu.trader.data.PersonIdentityDecisionKind
@@ -210,9 +214,11 @@ private fun OrganizationDossierScreen(
     val sources by repository.observeSources(organizationId).collectAsState(initial = emptyList())
     val claims by repository.observeClaims(organizationId).collectAsState(initial = emptyList())
     val people by repository.observePeople(organizationId).collectAsState(initial = emptyList())
+    val personFacts by repository.observePersonFacts(organizationId).collectAsState(initial = emptyList())
     val aliases by repository.observePersonAliases(organizationId).collectAsState(initial = emptyList())
     val identityDecisions by repository.observeIdentityDecisions(organizationId).collectAsState(initial = emptyList())
     val aliasesByPerson = remember(aliases) { aliases.groupBy { it.personId } }
+    val personFactsByPerson = remember(personFacts) { personFacts.groupBy { it.personId } }
     val identityCandidates = remember(people, aliases) { PersonIdentityCandidates.find(people, aliases) }
     val latestIdentityDecisions = remember(identityDecisions) { identityDecisions.associateBy { it.firstPersonId + "|" + it.secondPersonId } }
     val buyerRepository = remember(repository) { repository.buyerRequirementRepository() }
@@ -232,8 +238,13 @@ private fun OrganizationDossierScreen(
     var aliasPerson by remember { mutableStateOf<OrganizationPersonEntity?>(null) }
     var claimSource by remember { mutableStateOf<OrganizationSourceEntity?>(null) }
     var editingClaim by remember { mutableStateOf<OrganizationClaimEntity?>(null) }
+    var personFactPerson by remember { mutableStateOf<OrganizationPersonEntity?>(null) }
+    var editingPersonFact by remember { mutableStateOf<OrganizationPersonFactEntity?>(null) }
     val sourceById = remember(sources) { sources.associateBy { it.id } }
     val claimCorrectedText = stringResource(R.string.company_claim_corrected)
+    val personFactCorrectedText = stringResource(R.string.company_person_fact_corrected)
+    val personFactSavedText = stringResource(R.string.company_person_fact_saved)
+    val personFactReviewFailedText = stringResource(R.string.company_person_fact_review_failed)
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
 
@@ -298,6 +309,7 @@ private fun OrganizationDossierScreen(
             Text(stringResource(R.string.company_contacts), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             TextButton(onClick = { editingPerson = null; showPersonDialog = true }) { Text(stringResource(R.string.company_add_contact)) }
         }
+        Text(stringResource(R.string.company_person_fact_usage_notice), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (people.isEmpty()) Text(stringResource(R.string.company_no_contacts), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else people.forEach { person ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -310,10 +322,34 @@ private fun OrganizationDossierScreen(
                     person.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     aliasesByPerson[person.id].orEmpty().forEach { alias ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${alias.aliasType}: ${alias.value}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
+                            Text(alias.aliasType + ": " + alias.value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
                             TextButton(onClick = { scope.launch { repository.deletePersonAlias(alias.id) } }) { Text(stringResource(R.string.company_alias_remove)) }
                         }
                     }
+                    Text(stringResource(R.string.company_person_facts), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    val contactFacts = personFactsByPerson[person.id].orEmpty()
+                    if (contactFacts.isEmpty()) {
+                        Text(stringResource(R.string.company_person_fact_no_facts), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        contactFacts.forEach { fact ->
+                            OrganizationPersonFactCard(
+                                fact = fact,
+                                source = sourceById[fact.sourceId],
+                                onEdit = { editingPersonFact = fact },
+                                onOpenSource = { sourceById[fact.sourceId]?.let { onOpenSource(it.url) } },
+                                onReview = { state ->
+                                    scope.launch {
+                                        runCatching { repository.reviewPersonFact(fact.id, state) }
+                                            .onFailure { error = it.message ?: personFactReviewFailedText }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    TextButton(onClick = { personFactPerson = person }, enabled = sources.isNotEmpty()) {
+                        Text(stringResource(R.string.company_add_person_fact))
+                    }
+                    if (sources.isEmpty()) Text(stringResource(R.string.company_person_fact_add_source_first), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
                     Row {
                         TextButton(onClick = { editingPerson = person; showPersonDialog = true }) { Text(stringResource(R.string.company_edit_contact)) }
                         TextButton(onClick = { aliasPerson = person }) { Text(stringResource(R.string.company_add_alias)) }
@@ -577,6 +613,39 @@ private fun OrganizationDossierScreen(
             )
         }
     }
+    personFactPerson?.let { person ->
+        if (sources.isNotEmpty()) OrganizationPersonFactDialog(
+            person = person,
+            source = sources.first(),
+            sources = sources,
+            onDismiss = { personFactPerson = null },
+            onSave = { sourceId, field, statement, evidenceExcerpt ->
+                repository.addPersonFact(person.id, OrganizationPersonFactDraft(sourceId, field, statement, evidenceExcerpt)).id
+            },
+            onSaved = {
+                personFactPerson = null
+                notice = personFactSavedText
+            }
+        )
+    }
+    editingPersonFact?.let { fact ->
+        val person = people.firstOrNull { it.id == fact.personId }
+        val source = sourceById[fact.sourceId]
+        if (person != null && source != null) OrganizationPersonFactDialog(
+            person = person,
+            source = source,
+            sources = sources,
+            initial = fact,
+            onDismiss = { editingPersonFact = null },
+            onSave = { sourceId, field, statement, evidenceExcerpt ->
+                repository.updatePersonFact(fact.id, OrganizationPersonFactDraft(sourceId, field, statement, evidenceExcerpt)).id
+            },
+            onSaved = {
+                editingPersonFact = null
+                notice = personFactCorrectedText
+            }
+        )
+    }
 }
 
 
@@ -831,6 +900,64 @@ private fun OrganizationPersonDialog(initial: OrganizationPersonEntity?, onDismi
 }
 
 @Composable
+private fun OrganizationPersonFactCard(
+    fact: OrganizationPersonFactEntity,
+    source: OrganizationSourceEntity?,
+    onEdit: () -> Unit,
+    onOpenSource: () -> Unit,
+    onReview: (String) -> Unit
+) {
+    val stateLabel = when (fact.reviewState) {
+        OrganizationPersonFactState.SUPPORTED -> R.string.company_person_fact_supported
+        OrganizationPersonFactState.CONTRADICTED -> R.string.company_person_fact_contradicted
+        OrganizationPersonFactState.REJECTED -> R.string.company_person_fact_rejected
+        else -> R.string.company_person_fact_unreviewed
+    }
+    val extractionLabel = when (fact.extractionMethod) {
+        OrganizationPersonFactExtractionMethod.OPERATOR_ENTERED -> R.string.company_person_fact_operator_entered
+        else -> R.string.company_claim_unknown_extractor
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(fact.field, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton(onClick = onEdit) { Text(stringResource(R.string.company_edit_person_fact)) }
+                AssistChip(onClick = {}, enabled = false, label = { Text(stringResource(stateLabel)) })
+            }
+            Text(fact.statement, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.company_person_fact_excerpt_display, fact.evidenceExcerpt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            source?.let {
+                Text(stringResource(R.string.company_person_fact_source, it.title), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                Text(it.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(
+                stringResource(
+                    R.string.company_person_fact_capture_meta,
+                    formatCompanyClaimTimestamp(fact.sourceCapturedAt),
+                    formatCompanyClaimTimestamp(fact.extractedAt),
+                    stringResource(extractionLabel),
+                    fact.extractorId,
+                    fact.extractorVersion
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onOpenSource, enabled = source != null) { Text(stringResource(R.string.company_person_fact_open_source)) }
+                if (fact.reviewState == OrganizationPersonFactState.UNREVIEWED) {
+                    TextButton(onClick = { onReview(OrganizationPersonFactState.SUPPORTED) }, enabled = fact.evidenceExcerpt.isNotBlank()) { Text(stringResource(R.string.company_person_fact_mark_supported)) }
+                    TextButton(onClick = { onReview(OrganizationPersonFactState.CONTRADICTED) }) { Text(stringResource(R.string.company_person_fact_mark_contradicted)) }
+                    TextButton(onClick = { onReview(OrganizationPersonFactState.REJECTED) }) { Text(stringResource(R.string.company_person_fact_reject)) }
+                } else {
+                    TextButton(onClick = { onReview(OrganizationPersonFactState.UNREVIEWED) }) { Text(stringResource(R.string.company_person_fact_reset_review)) }
+                }
+            }
+            fact.reviewNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}
+
+@Composable
 private fun OrganizationClaimCard(
     claim: OrganizationClaimEntity,
     source: OrganizationSourceEntity?,
@@ -1046,6 +1173,74 @@ internal fun OrganizationClaimDialog(
                     result.onSuccess(onSaved).onFailure { error = it.message ?: "Could not save claim." }
                 }
             }, enabled = !saving && field.isNotBlank() && statement.isNotBlank()) { Text(stringResource(R.string.company_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.company_cancel)) } }
+    )
+}
+
+@Composable
+internal fun OrganizationPersonFactDialog(
+    person: OrganizationPersonEntity,
+    source: OrganizationSourceEntity,
+    sources: List<OrganizationSourceEntity>,
+    initial: OrganizationPersonFactEntity? = null,
+    onDismiss: () -> Unit,
+    onSave: suspend (String, String, String, String) -> String,
+    onSaved: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var field by remember(initial) { mutableStateOf(initial?.field.orEmpty()) }
+    var statement by remember(initial) { mutableStateOf(initial?.statement.orEmpty()) }
+    var selectedSourceId by remember(initial, source) { mutableStateOf(initial?.sourceId ?: source.id) }
+    var evidenceExcerpt by remember(initial, source) {
+        mutableStateOf(initial?.evidenceExcerpt?.takeIf { it.isNotBlank() } ?: source.excerpt.take(2_000))
+    }
+    var sourceMenuExpanded by remember { mutableStateOf(false) }
+    val selectedSource = sources.firstOrNull { it.id == selectedSourceId } ?: source
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        title = { Text(stringResource(if (initial == null) R.string.company_add_person_fact else R.string.company_edit_person_fact) + " · " + person.fullName) },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box {
+                    TextButton(onClick = { sourceMenuExpanded = true }, enabled = !saving) {
+                        Text(stringResource(R.string.company_person_fact_source, selectedSource.title))
+                    }
+                    DropdownMenu(expanded = sourceMenuExpanded, onDismissRequest = { sourceMenuExpanded = false }) {
+                        sources.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.title) },
+                                onClick = {
+                                    selectedSourceId = option.id
+                                    evidenceExcerpt = if (initial?.sourceId == option.id && initial.evidenceExcerpt.isNotBlank()) initial.evidenceExcerpt else option.excerpt.take(2_000)
+                                    sourceMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(field, { field = it.take(80); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_person_fact_field)) }, singleLine = true)
+                OutlinedTextField(statement, { statement = it.take(2_000); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_person_fact_statement)) }, minLines = 3, maxLines = 7)
+                OutlinedTextField(evidenceExcerpt, { evidenceExcerpt = it.take(2_000); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_person_fact_excerpt)) }, minLines = 2, maxLines = 5)
+                Text(stringResource(R.string.company_person_fact_excerpt_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(if (initial == null) R.string.company_person_fact_review_required else R.string.company_person_fact_edit_resets_review), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    scope.launch {
+                        saving = true
+                        val result = runCatching { onSave(selectedSourceId, field, statement, evidenceExcerpt) }
+                        saving = false
+                        result.onSuccess(onSaved).onFailure { error = it.message ?: "Could not save person profile fact." }
+                    }
+                },
+                enabled = !saving && field.isNotBlank() && statement.isNotBlank() && evidenceExcerpt.isNotBlank()
+            ) { Text(stringResource(R.string.company_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.company_cancel)) } }
     )

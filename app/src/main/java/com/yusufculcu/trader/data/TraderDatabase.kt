@@ -530,11 +530,58 @@ data class OrganizationClaimEntity(
 @Entity(tableName = "organization_people", foreignKeys = [ForeignKey(entity = OrganizationEntity::class, parentColumns = ["id"], childColumns = ["organizationId"], onDelete = ForeignKey.CASCADE)], indices = [Index(value = ["organizationId"]), Index(value = ["email"])])
 data class OrganizationPersonEntity(@PrimaryKey val id: String, val organizationId: String, val fullName: String, val role: String?, val email: String?, val phone: String?, val profileUrl: String?, val notes: String?, val createdAt: Long, val updatedAt: Long)
 
+@Entity(
+    tableName = "organization_person_facts",
+    foreignKeys = [
+        ForeignKey(entity = OrganizationEntity::class, parentColumns = ["id"], childColumns = ["organizationId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = OrganizationPersonEntity::class, parentColumns = ["id"], childColumns = ["personId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = OrganizationSourceEntity::class, parentColumns = ["id"], childColumns = ["sourceId"], onDelete = ForeignKey.CASCADE)
+    ],
+    indices = [Index(value = ["organizationId"]), Index(value = ["personId"]), Index(value = ["sourceId"]), Index(value = ["reviewState"])]
+)
+data class OrganizationPersonFactEntity(
+    @PrimaryKey val id: String,
+    val organizationId: String,
+    val personId: String,
+    val sourceId: String,
+    val field: String,
+    val statement: String,
+    val reviewState: String,
+    val reviewNote: String?,
+    val reviewedAt: Long?,
+    val createdAt: Long,
+    val updatedAt: Long,
+    @ColumnInfo(defaultValue = "''") val evidenceExcerpt: String = "",
+    @ColumnInfo(defaultValue = "0") val sourceCapturedAt: Long = 0L,
+    @ColumnInfo(defaultValue = "'OPERATOR_ENTERED'") val extractionMethod: String = OrganizationPersonFactExtractionMethod.OPERATOR_ENTERED,
+    @ColumnInfo(defaultValue = "'operator-entry'") val extractorId: String = OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_ID,
+    @ColumnInfo(defaultValue = "'manual-v1'") val extractorVersion: String = OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_VERSION,
+    @ColumnInfo(defaultValue = "0") val extractedAt: Long = createdAt
+)
+
 @Entity(tableName = "organization_person_aliases", foreignKeys = [ForeignKey(entity = OrganizationPersonEntity::class, parentColumns = ["id"], childColumns = ["personId"], onDelete = ForeignKey.CASCADE), ForeignKey(entity = OrganizationEntity::class, parentColumns = ["id"], childColumns = ["organizationId"], onDelete = ForeignKey.CASCADE), ForeignKey(entity = OrganizationSourceEntity::class, parentColumns = ["id"], childColumns = ["sourceId"], onDelete = ForeignKey.SET_NULL)], indices = [Index(value = ["personId"]), Index(value = ["organizationId"]), Index(value = ["sourceId"]), Index(value = ["personId", "aliasType", "normalizedValue"], unique = true)])
 data class OrganizationPersonAliasEntity(@PrimaryKey val id: String, val personId: String, val organizationId: String, val aliasType: String, val value: String, val normalizedValue: String, val sourceId: String?, val provenanceKind: String, val note: String?, val createdAt: Long)
 
 @Entity(tableName = "organization_person_identity_decisions", foreignKeys = [ForeignKey(entity = OrganizationEntity::class, parentColumns = ["id"], childColumns = ["organizationId"], onDelete = ForeignKey.CASCADE), ForeignKey(entity = OrganizationPersonEntity::class, parentColumns = ["id"], childColumns = ["firstPersonId"], onDelete = ForeignKey.CASCADE), ForeignKey(entity = OrganizationPersonEntity::class, parentColumns = ["id"], childColumns = ["secondPersonId"], onDelete = ForeignKey.CASCADE), ForeignKey(entity = OrganizationSourceEntity::class, parentColumns = ["id"], childColumns = ["sourceId"], onDelete = ForeignKey.SET_NULL)], indices = [Index(value = ["organizationId"]), Index(value = ["firstPersonId"]), Index(value = ["secondPersonId"]), Index(value = ["sourceId"]), Index(value = ["organizationId", "firstPersonId", "secondPersonId", "reviewedAt"])])
 data class OrganizationPersonIdentityDecisionEntity(@PrimaryKey val id: String, val organizationId: String, val firstPersonId: String, val secondPersonId: String, val decision: String, val rationale: String?, val sourceId: String?, val reviewedAt: Long)
+
+@Dao
+interface OrganizationPersonFactDao {
+    @Query("SELECT * FROM organization_person_facts WHERE organizationId = :organizationId ORDER BY createdAt DESC, id ASC")
+    fun observeForOrganization(organizationId: String): Flow<List<OrganizationPersonFactEntity>>
+    @Query("SELECT * FROM organization_person_facts WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): OrganizationPersonFactEntity?
+    @Query("SELECT * FROM organization_person_facts")
+    suspend fun getAll(): List<OrganizationPersonFactEntity>
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(fact: OrganizationPersonFactEntity)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(items: List<OrganizationPersonFactEntity>)
+    @Update
+    suspend fun update(fact: OrganizationPersonFactEntity)
+    @Query("DELETE FROM organization_person_facts")
+    suspend fun deleteAll()
+}
 
 @Dao
 interface OrganizationPersonAliasDao {
@@ -841,6 +888,7 @@ interface FitAssessmentOverrideDao {
         OrganizationSourceEntity::class,
         OrganizationClaimEntity::class,
         OrganizationPersonEntity::class,
+        OrganizationPersonFactEntity::class,
         OrganizationPersonAliasEntity::class,
         OrganizationPersonIdentityDecisionEntity::class,
         BuyerRequirementEntity::class,
@@ -857,7 +905,7 @@ interface FitAssessmentOverrideDao {
         FitAssessmentEvidenceEntity::class,
         FitAssessmentOverrideEntity::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = true
 )
 abstract class TraderDatabase : RoomDatabase() {
@@ -878,6 +926,7 @@ abstract class TraderDatabase : RoomDatabase() {
     abstract fun organizationSourceDao(): OrganizationSourceDao
     abstract fun organizationClaimDao(): OrganizationClaimDao
     abstract fun organizationPersonDao(): OrganizationPersonDao
+    abstract fun organizationPersonFactDao(): OrganizationPersonFactDao
     abstract fun organizationPersonAliasDao(): OrganizationPersonAliasDao
     abstract fun organizationPersonIdentityDecisionDao(): OrganizationPersonIdentityDecisionDao
     abstract fun buyerRequirementDao(): BuyerRequirementDao
@@ -1239,5 +1288,38 @@ val MIGRATION_17_18 = object : Migration(17, 18) {
                 extractorVersion = 'room-v17-migration',
                 extractedAt = createdAt
         """.trimIndent())
+    }
+}
+
+/** Adds source-backed, reviewable facts attached to individual company contacts. */
+val MIGRATION_18_19 = object : Migration(18, 19) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS organization_person_facts (
+            id TEXT NOT NULL,
+            organizationId TEXT NOT NULL,
+            personId TEXT NOT NULL,
+            sourceId TEXT NOT NULL,
+            field TEXT NOT NULL,
+            statement TEXT NOT NULL,
+            reviewState TEXT NOT NULL,
+            reviewNote TEXT,
+            reviewedAt INTEGER,
+            createdAt INTEGER NOT NULL,
+            updatedAt INTEGER NOT NULL,
+            evidenceExcerpt TEXT NOT NULL DEFAULT '',
+            sourceCapturedAt INTEGER NOT NULL DEFAULT 0,
+            extractionMethod TEXT NOT NULL DEFAULT 'OPERATOR_ENTERED',
+            extractorId TEXT NOT NULL DEFAULT 'operator-entry',
+            extractorVersion TEXT NOT NULL DEFAULT 'manual-v1',
+            extractedAt INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(id),
+            FOREIGN KEY(organizationId) REFERENCES organizations(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+            FOREIGN KEY(personId) REFERENCES organization_people(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+            FOREIGN KEY(sourceId) REFERENCES organization_sources(id) ON UPDATE NO ACTION ON DELETE CASCADE
+        )""")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_facts_organizationId ON organization_person_facts (organizationId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_facts_personId ON organization_person_facts (personId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_facts_sourceId ON organization_person_facts (sourceId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_facts_reviewState ON organization_person_facts (reviewState)")
     }
 }

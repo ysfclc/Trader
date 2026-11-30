@@ -603,4 +603,34 @@
     <string name="company_identity_mark_distinct">Farklı kişiler</string>
     <string name="company_identity_reopen">Yeniden aç</string>
     <string name="company_identity_history">Kimlik inceleme geçmişi</string>
+
+    <string name="company_person_facts">Kaynağa dayalı profil bilgileri</string>
+    <string name="company_person_fact_usage_notice">Profil bilgileri kişi kimliğinden ayrıdır. Trader bunları henüz eşleştirme veya iletişim için kullanmaz; her bilgi açıkça incelenmelidir.</string>
+    <string name="company_person_fact_no_facts">Henüz kaynağa dayalı profil bilgisi yok.</string>
+    <string name="company_person_fact_add_source_first">Profil bilgisi eklemeden önce şirket kaynağını kaydedin.</string>
+    <string name="company_add_person_fact">Profil bilgisi ekle</string>
+    <string name="company_edit_person_fact">Profil bilgisini düzenle</string>
+    <string name="company_person_fact_field">Alan</string>
+    <string name="company_person_fact_statement">Kaynak bu kişi hakkında ne söylüyor?</string>
+    <string name="company_person_fact_source">Kaynak: %1$s</string>
+    <string name="company_person_fact_excerpt">Kaynağın tam alıntısı</string>
+    <string name="company_person_fact_excerpt_hint">Kaydedilmiş kaynak görüntüsünden bir alıntı kullanın. Trader metnin kayıtlı içerikte bulunduğunu denetler.</string>
+    <string name="company_person_fact_review_required">Bir kişi açıkça inceleyene kadar bilgi incelenmemiş kalır. Gelecekteki eşleştirme veya iletişimde yalnızca desteklenmiş bilgiler değerlendirilebilir.</string>
+    <string name="company_person_fact_edit_resets_review">Bilgi, kaynak veya alıntı değişirse önceki inceleme sıfırlanır.</string>
+    <string name="company_person_fact_capture_meta">Kaynak kaydı %1$s · giriş %2$s · %3$s · %4$s %5$s</string>
+    <string name="company_person_fact_operator_entered">Operatör tarafından girildi</string>
+    <string name="company_person_fact_unreviewed">İncelenmedi</string>
+    <string name="company_person_fact_supported">Destekleniyor</string>
+    <string name="company_person_fact_contradicted">Çelişiyor</string>
+    <string name="company_person_fact_rejected">Reddedildi</string>
+    <string name="company_person_fact_excerpt_display">Kanıt: %1$s</string>
+    <string name="company_person_fact_open_source">Kaynağı aç</string>
+    <string name="company_person_fact_mark_supported">Destekleniyor olarak işaretle</string>
+    <string name="company_person_fact_mark_contradicted">Çelişkili olarak işaretle</string>
+    <string name="company_person_fact_reject">Bilgiyi reddet</string>
+    <string name="company_person_fact_reset_review">İncelenmedi durumuna döndür</string>
+    <string name="company_person_fact_corrected">Profil bilgisi düzeltildi; önceki inceleme sıfırlandı.</string>
+    <string name="company_person_fact_saved">Profil bilgisi incelenmemiş olarak kaydedildi.</string>
+    <string name="company_person_fact_review_failed">Profil bilgisi incelemesi güncellenemedi.</string>
+
 </resources>

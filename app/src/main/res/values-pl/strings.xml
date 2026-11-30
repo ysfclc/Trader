@@ -603,4 +603,34 @@
     <string name="company_identity_mark_distinct">Różne osoby</string>
     <string name="company_identity_reopen">Otwórz ponownie</string>
     <string name="company_identity_history">Historia weryfikacji tożsamości</string>
+
+    <string name="company_person_facts">Fakty profilu oparte na źródłach</string>
+    <string name="company_person_fact_usage_notice">Fakty profilu są oddzielone od tożsamości kontaktu. Trader nie używa ich jeszcze do dopasowań ani kontaktu; każdy fakt wymaga jawnej weryfikacji.</string>
+    <string name="company_person_fact_no_facts">Brak faktów profilu opartych na źródłach.</string>
+    <string name="company_person_fact_add_source_first">Zapisz źródło firmy przed dodaniem faktów profilu.</string>
+    <string name="company_add_person_fact">Dodaj fakt profilu</string>
+    <string name="company_edit_person_fact">Edytuj fakt profilu</string>
+    <string name="company_person_fact_field">Pole</string>
+    <string name="company_person_fact_statement">Co źródło mówi o tej osobie?</string>
+    <string name="company_person_fact_source">Źródło: %1$s</string>
+    <string name="company_person_fact_excerpt">Dokładny fragment źródła</string>
+    <string name="company_person_fact_excerpt_hint">Użyj fragmentu z zapisanego zrzutu źródła. Trader sprawdza, czy tekst znajduje się w zapisanej treści.</string>
+    <string name="company_person_fact_review_required">Fakt pozostaje niezweryfikowany do czasu jawnej oceny. Tylko potwierdzony fakt może być rozważany w przyszłych dopasowaniach lub kontaktach.</string>
+    <string name="company_person_fact_edit_resets_review">Zmiana faktu, źródła lub fragmentu usuwa poprzednią weryfikację.</string>
+    <string name="company_person_fact_capture_meta">Źródło zapisano %1$s · wprowadzono %2$s · %3$s · %4$s %5$s</string>
+    <string name="company_person_fact_operator_entered">Wprowadzono ręcznie</string>
+    <string name="company_person_fact_unreviewed">Niezweryfikowany</string>
+    <string name="company_person_fact_supported">Potwierdzony</string>
+    <string name="company_person_fact_contradicted">Sprzeczny</string>
+    <string name="company_person_fact_rejected">Odrzucony</string>
+    <string name="company_person_fact_excerpt_display">Dowód: %1$s</string>
+    <string name="company_person_fact_open_source">Otwórz źródło</string>
+    <string name="company_person_fact_mark_supported">Oznacz jako potwierdzony</string>
+    <string name="company_person_fact_mark_contradicted">Oznacz jako sprzeczny</string>
+    <string name="company_person_fact_reject">Odrzuć fakt</string>
+    <string name="company_person_fact_reset_review">Przywróć status niezweryfikowany</string>
+    <string name="company_person_fact_corrected">Fakt profilu poprawiono; poprzednia weryfikacja została usunięta.</string>
+    <string name="company_person_fact_saved">Zapisano fakt profilu jako niezweryfikowany.</string>
+    <string name="company_person_fact_review_failed">Nie udało się zaktualizować weryfikacji faktu.</string>
+
 </resources>
