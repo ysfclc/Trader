@@ -1,7 +1,7 @@
 package com.yusufculcu.trader.domain
 
 import com.yusufculcu.trader.ai.TraderContextFact
-import com.yusufculcu.trader.ai.TraderContextPacket
+import com.yusufculcu.trader.ai.OrganizationProfileContextPacket
 import com.yusufculcu.trader.ai.TraderFactStatus
 import com.yusufculcu.trader.data.OrganizationClaimEntity
 import com.yusufculcu.trader.data.OrganizationClaimExtractionMethod
@@ -31,7 +31,7 @@ object OrganizationProfileContextBuilder {
         claims: List<OrganizationClaimEntity>,
         people: List<OrganizationPersonEntity>,
         personFacts: List<OrganizationPersonFactEntity>,
-    ): TraderContextPacket {
+    ): OrganizationProfileContextPacket {
         val sourcesById = sources.associateBy { it.id }
         val peopleById = people.associateBy { it.id }
         val supportedClaims = claims
@@ -122,7 +122,7 @@ object OrganizationProfileContextBuilder {
             appendLine("The company label and contact names are operator-managed dossier records, not automatic identity matches.")
             append("Only listed SOURCE_SUPPORTED assertions passed same-company source, excerpt, timestamp and human-review checks.")
         }
-        return TraderContextPacket(
+        return OrganizationProfileContextPacket(
             task = "Prepare a source-grounded profile for " + organization.canonicalName + ". Distinguish supported facts from unknowns; do not infer missing fields.",
             facts = facts,
             sections = linkedMapOf("Dossier scope" to scope),

@@ -636,7 +636,7 @@
 
     <string name="company_profile_context_action">Prepare verified profile context</string>
     <string name="company_profile_context_title">Evidence-backed profile context</string>
-    <string name="company_profile_context_notice">Only supported, current, same-company facts are included. Contact routes and unreviewed claims are excluded.</string>
+    <string name="company_profile_context_notice">Only supported, current, same-company facts are included. Contact fields and unreviewed claims are excluded; source excerpts are verbatim, so review before sharing.</string>
     <string name="company_profile_context_share">Share</string>
     <string name="company_profile_context_close">Close</string>
     <string name="company_profile_context_subject">Trader profile context — %1$s</string>

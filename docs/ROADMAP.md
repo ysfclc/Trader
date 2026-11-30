@@ -1,6 +1,6 @@
 # Trader Product Roadmap
 
-_Last reconciled: 2026-11-30 — feature branch `feature/discovery-run-persistence` at `e64353b`; T4.11 source-backed person facts passed feature CI #714 (221 tests and all build/security/signature gates). Feature candidate `0.16.0-debug` is not published; physical-device acceptance remains open._
+_Last reconciled: 2026-11-30 — feature branch `feature/discovery-run-persistence` at `f8edd62`; T4.11 person facts passed CI #714. T4.12 run #715 passed tests/build/security but failed the historical TraderContextPacket coverage floor; the legacy renderer is being restored and dossier context separated. Feature candidate `0.16.0-debug` is not published; physical-device acceptance remains open._
 
 ## 1. Product north star
 
@@ -32,7 +32,7 @@ Current Inbox, Pipeline, Sourcing, Activity, Browser and AI surfaces are capabil
 **Release status:** installable candidate; physical-device acceptance still open.
 
 - **Latest released build:** `0.14.0-debug`, versionCode 14
-- **Current feature candidate:** `0.16.0-debug`, versionCode 17; feature commit [e64353b](https://github.com/ysfclc/Trader/commit/e64353bffa093bce859b54698d1619a4cb5d9803). Feature CI [#714](https://github.com/ysfclc/Trader/actions/runs/46402933937) passed all build/test/coverage/lint/security/package/signature gates. Push-triggered CI did not publish an APK; installable artifact upload still requires explicit workflow-dispatch approval.
+- **Current feature candidate:** `0.16.0-debug`, versionCode 17; T4.11 commit [e64353b](https://github.com/ysfclc/Trader/commit/e64353bffa093bce859b54698d1619a4cb5d9803) passed all gates in CI #714. T4.12 commit [f8edd62](https://github.com/ysfclc/Trader/commit/f8edd625320b1aa62670a4020d71e06c190ad916) passed tests/build/security in CI #715 but failed the historical coverage floor. Push-triggered CI did not publish an APK; installable artifact upload still requires explicit workflow-dispatch approval.
 - **Package:** `com.yusufculcu.trader.debug`
 - **Canonical main commit:** `12bac6bb4a56ff5ffedb8d40e7d0e2204b2ccb7e`
 - **Latest main CI:** [run #699](https://github.com/ysfclc/Trader/actions/runs/46077907672) — build, tests, coverage, lint, SBOM/OSV and persistent package/signature checks passed
@@ -110,7 +110,7 @@ The first prospecting method starts with something the operator can genuinely de
 - browser handoff and source provenance;
 - deterministic contact duplicate candidates, saved aliases and reversible operator review.
 
-**Next after the device gate (and only where explicitly directed):**
+**Next product increments (explicitly directed; device acceptance remains open):**
 1. [x] Saved aliases are review-only same-company candidate signals; contacts are never auto-merged (CI #708).
 2. [x] Company profile claims carry exact source excerpts, capture time and extraction provenance; a grounded excerpt is required before SUPPORT or fit eligibility (CI #709).
 3. [x] Source-backed person profile facts use the same immutable-source, same-company and human-review boundaries (CI #714).

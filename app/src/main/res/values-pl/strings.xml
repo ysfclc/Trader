@@ -636,7 +636,7 @@
 
     <string name="company_profile_context_action">Przygotuj zweryfikowany kontekst profilu</string>
     <string name="company_profile_context_title">Kontekst profilu oparty na dowodach</string>
-    <string name="company_profile_context_notice">Uwzględniane są tylko poparte, aktualne fakty z tego samego dossier. Dane kontaktowe i niezweryfikowane twierdzenia są pomijane.</string>
+    <string name="company_profile_context_notice">Uwzględniane są tylko poparte, aktualne fakty z tego samego dossier. Pola kontaktowe i niezweryfikowane twierdzenia są pomijane; cytaty ze źródeł są zachowane dosłownie, więc sprawdź je przed udostępnieniem.</string>
     <string name="company_profile_context_share">Udostępnij</string>
     <string name="company_profile_context_close">Zamknij</string>
     <string name="company_profile_context_subject">Kontekst profilu Trader — %1$s</string>

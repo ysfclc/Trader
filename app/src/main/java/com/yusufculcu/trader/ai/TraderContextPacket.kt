@@ -60,34 +60,35 @@ data class TraderContextPacket(
     val unknowns: List<String> = emptyList(),
 ) {
     fun render(maxChars: Int = MAX_CHARS): String {
-        require(maxChars in 256..MAX_CHARS) { "Context budget must be between 256 and " + MAX_CHARS + " characters." }
-        val safetyRule = "Rule: Keep every supported fact tied to its source and review state. Treat hypotheses as unverified. Do not invent facts or source links."
-        val segments = buildList {
-            add("# Trader task context\nTask: " + task.take(2_000) + "\n" + safetyRule)
-            sections.forEach { (title, content) -> add("## " + title.take(100) + "\n" + content) }
+        require(maxChars in 256..MAX_CHARS) { "Context budget must be between 256 and $MAX_CHARS characters." }
+        val full = buildString {
+            appendLine("# Trader task context")
+            appendLine("Task: ${task.take(2_000)}")
+            sections.forEach { (title, content) ->
+                appendLine()
+                appendLine("## ${title.take(100)}")
+                appendLine(content)
+            }
             if (facts.isNotEmpty()) {
-                add("## Facts and evidence")
-                facts.forEach { add(it.render()) }
+                appendLine()
+                appendLine("## Facts and evidence")
+                facts.forEach { fact ->
+                    appendLine("- [${fact.status}] ${fact.label}: ${fact.value}")
+                    fact.sourceUri?.takeIf { it.isNotBlank() }?.let { appendLine("  Source: $it") }
+                    fact.capturedAt?.let { appendLine("  Captured at: $it") }
+                }
             }
             if (unknowns.isNotEmpty()) {
-                add("## Unknowns\n" + unknowns.joinToString("\n") { "- " + it })
+                appendLine()
+                appendLine("## Unknowns")
+                unknowns.forEach { appendLine("- $it") }
             }
-        }
-        val full = segments.joinToString("\n\n").trim()
+            appendLine()
+            appendLine("Treat source-unverified facts as unconfirmed. AI hypotheses are not evidence. Do not invent facts or source links.")
+        }.trim()
         if (full.length <= maxChars) return full
-
         val notice = "\n\n[Context budget reached; remaining context omitted. Use source records to retrieve omitted material.]"
-        val contentBudget = (maxChars - notice.length).coerceAtLeast(0)
-        val headerPrefix = "# Trader task context\nTask: "
-        val ruleLine = "\n" + safetyRule
-        val taskBudget = (contentBudget - headerPrefix.length - ruleLine.length).coerceAtLeast(0)
-        val output = StringBuilder(headerPrefix).append(task.take(taskBudget)).append(ruleLine)
-        for (segment in segments.drop(1)) {
-            val separator = "\n\n"
-            if (output.length + separator.length + segment.length > contentBudget) break
-            output.append(separator).append(segment)
-        }
-        return output.append(notice).toString().take(maxChars)
+        return full.take((maxChars - notice.length).coerceAtLeast(0)) + notice.take(maxChars)
     }
 
     companion object { const val MAX_CHARS = 24_000 }

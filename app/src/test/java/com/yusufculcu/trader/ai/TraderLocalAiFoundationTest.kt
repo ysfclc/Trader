@@ -116,7 +116,7 @@ class TraderLocalAiFoundationTest {
 
 
     @Test fun sourceSupportedContextFactRendersItsFullEvidenceProvenance() {
-        val rendered = TraderContextPacket(
+        val rendered = OrganizationProfileContextPacket(
             task = "Prepare a company profile",
             facts = listOf(
                 TraderContextFact(
@@ -145,7 +145,7 @@ class TraderLocalAiFoundationTest {
     }
 
     @Test fun contextBudgetNeverCutsThroughASupportedFactOrItsProvenance() {
-        val rendered = TraderContextPacket(
+        val rendered = OrganizationProfileContextPacket(
             task = "x",
             facts = listOf(
                 TraderContextFact(
@@ -168,6 +168,31 @@ class TraderLocalAiFoundationTest {
         assertTrue(rendered.contains("Context budget reached"))
         assertTrue(!rendered.contains("SOURCE_SUPPORTED"))
         assertTrue(!rendered.contains("https://example.com/source"))
+    }
+
+    @Test fun profileContextKeepsExcludedStateCountsAheadOfLongFacts() {
+        val fact = TraderContextFact(
+            label = "Company · Long fact",
+            value = "v".repeat(2_000),
+            status = TraderFactStatus.SOURCE_SUPPORTED,
+            sourceUri = "https://example.com/source",
+            capturedAt = 100L,
+            sourceTitle = "Source",
+            evidenceExcerpt = "e".repeat(2_000),
+            reviewedAt = 200L,
+            extractionMethod = "OPERATOR_ENTERED",
+            extractorId = "operator-entry",
+            extractorVersion = "manual-v1",
+            extractedAt = 150L
+        )
+        val rendered = OrganizationProfileContextPacket(
+            task = "Profile",
+            facts = listOf(fact),
+            unknowns = listOf("Excluded company claims: 1 unreviewed.")
+        ).render(512)
+        assertTrue(rendered.contains("Excluded company claims: 1 unreviewed."))
+        assertTrue(rendered.contains("Context budget reached"))
+        assertTrue(!rendered.contains("SOURCE_SUPPORTED"))
     }
 
     @Test fun contextPacketHonorsBoundedBudget() {
