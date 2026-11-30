@@ -1,5 +1,6 @@
 package com.yusufculcu.trader.ui
 
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -75,6 +77,7 @@ import com.yusufculcu.trader.data.OrganizationSourceDraft
 import com.yusufculcu.trader.data.OrganizationSourceEntity
 import com.yusufculcu.trader.data.OrganizationSourceKind
 import com.yusufculcu.trader.discovery.DiscoveryDocument
+import com.yusufculcu.trader.domain.OrganizationProfileContextBuilder
 import com.yusufculcu.trader.domain.PersonIdentityCandidates
 import com.yusufculcu.trader.domain.PersonIdentitySignal
 import kotlinx.coroutines.launch
@@ -225,6 +228,8 @@ private fun OrganizationDossierScreen(
     val buyerRequirements by buyerRepository.observeForOrganization(organizationId).collectAsState(initial = emptyList())
     val productRepository = remember(repository) { repository.productCatalogRepository() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var profileContextText by remember { mutableStateOf<String?>(null) }
     var showEditDialog by remember { mutableStateOf(false) }
     var showSourceDialog by remember { mutableStateOf(false) }
     var showPersonDialog by remember { mutableStateOf(false) }
@@ -304,6 +309,12 @@ private fun OrganizationDossierScreen(
                 }
             }
         }
+
+        TextButton(
+            onClick = {
+                profileContextText = OrganizationProfileContextBuilder.build(current, sources, claims, people, personFacts).render()
+            }
+        ) { Text(stringResource(R.string.company_profile_context_action)) }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.company_contacts), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -646,6 +657,26 @@ private fun OrganizationDossierScreen(
             }
         )
     }
+
+    profileContextText?.let { packet ->
+        OrganizationProfileContextDialog(
+            text = packet,
+            onDismiss = { profileContextText = null },
+            onShare = {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.company_profile_context_subject, current.canonicalName))
+                    putExtra(Intent.EXTRA_TEXT, packet)
+                }
+                runCatching {
+                    context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.company_profile_context_share)))
+                }.onFailure {
+                    Toast.makeText(context, context.getString(R.string.company_profile_context_share_failed), Toast.LENGTH_LONG).show()
+                }
+            }
+        )
+    }
+
 }
 
 
@@ -1243,5 +1274,38 @@ internal fun OrganizationPersonFactDialog(
             ) { Text(stringResource(R.string.company_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.company_cancel)) } }
+    )
+}
+
+@Composable
+internal fun OrganizationProfileContextDialog(
+    text: String,
+    onDismiss: () -> Unit,
+    onShare: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.company_profile_context_title)) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    stringResource(R.string.company_profile_context_notice),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                SelectionContainer {
+                    Text(text, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onShare) { Text(stringResource(R.string.company_profile_context_share)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.company_profile_context_close)) }
+        }
     )
 }

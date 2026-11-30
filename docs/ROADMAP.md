@@ -1,6 +1,6 @@
 # Trader Product Roadmap
 
-_Last reconciled: 2026-11-28 — canonical main at `9e9ac34`; feature branch `feature/discovery-run-persistence` carries the alias-aware identity increment and the next company-claim provenance candidate. Physical-device acceptance remains open._
+_Last reconciled: 2026-11-30 — feature branch `feature/discovery-run-persistence` at `e64353b`; T4.11 source-backed person facts passed feature CI #714 (221 tests and all build/security/signature gates). Feature candidate `0.16.0-debug` is not published; physical-device acceptance remains open._
 
 ## 1. Product north star
 
@@ -32,14 +32,14 @@ Current Inbox, Pipeline, Sourcing, Activity, Browser and AI surfaces are capabil
 **Release status:** installable candidate; physical-device acceptance still open.
 
 - **Latest released build:** `0.14.0-debug`, versionCode 14
-- **Next candidate (merged and CI-verified):** `0.14.1-debug`, versionCode 15; current main commit [12bac6b](https://github.com/ysfclc/Trader/commit/12bac6bb4a56ff5ffedb8d40e7d0e2204b2ccb7e) includes PR #23 Sourcing navigation, PR #24 Compose click tests, PR #25 auditable claim correction and PR #26 same-dossier source reassignment. Main CI [#699](https://github.com/ysfclc/Trader/actions/runs/46077907672) passed all gates. Installable artifact upload still requires explicit workflow-dispatch approval.
+- **Current feature candidate:** `0.16.0-debug`, versionCode 17; feature commit [e64353b](https://github.com/ysfclc/Trader/commit/e64353bffa093bce859b54698d1619a4cb5d9803). Feature CI [#714](https://github.com/ysfclc/Trader/actions/runs/46402933937) passed all build/test/coverage/lint/security/package/signature gates. Push-triggered CI did not publish an APK; installable artifact upload still requires explicit workflow-dispatch approval.
 - **Package:** `com.yusufculcu.trader.debug`
 - **Canonical main commit:** `12bac6bb4a56ff5ffedb8d40e7d0e2204b2ccb7e`
 - **Latest main CI:** [run #699](https://github.com/ysfclc/Trader/actions/runs/46077907672) — build, tests, coverage, lint, SBOM/OSV and persistent package/signature checks passed
 - **Latest published installable APK:** [0.14.0-debug artifact 15220676610](https://github.com/ysfclc/Trader/actions/runs/46041691925/artifacts/15220676610); it predates the Sourcing route fix and claim-correction/source-reassignment work. Main CI #699 skipped artifact upload because it was not a manually approved workflow dispatch.
 - **Installable APK:** [artifact 15220676610](https://github.com/ysfclc/Trader/actions/runs/46041691925/artifacts/15220676610)
 - **Verification:** 201 Android unit tests, 0 failures/errors/skips; coverage floor, clean build, lint, SBOM/OSV and persistent package/signature checks passed.
-- **Room / backup:** schema v17; encrypted backup snapshot v13.
+- **Room / backup:** schema v19; encrypted backup snapshot v15. T4.11 migration and backup compatibility passed feature CI #714.
 - **Signing:** persistent Trader development certificate is configured and CI-verified. Keep package ID and certificate unchanged; increment versionCode for every installable update.
 
 This is a signed installable development APK. It is **not** proof that the app has passed a physical-device workflow or that every screen works correctly on the Redmi. CI is not product acceptance.
@@ -112,10 +112,11 @@ The first prospecting method starts with something the operator can genuinely de
 
 **Next after the device gate (and only where explicitly directed):**
 1. [x] Saved aliases are review-only same-company candidate signals; contacts are never auto-merged (CI #708).
-2. [~] Company profile claims now carry an exact source excerpt, source-capture time and operator-entry extraction provenance; a grounded excerpt is required before SUPPORT or fit eligibility.
-3. Build source-backed person profile claims with the same immutable-source and review boundaries.
-4. Add deterministic field extraction only when its input contract and source provenance are testable; local-model extraction remains gated on actual device inference.
-5. Validate live-source reliability, access mode, terms, rate limits and failure behavior before enabling any new adapter.
+2. [x] Company profile claims carry exact source excerpts, capture time and extraction provenance; a grounded excerpt is required before SUPPORT or fit eligibility (CI #709).
+3. [x] Source-backed person profile facts use the same immutable-source, same-company and human-review boundaries (CI #714).
+4. [~] Build an evidence-gated company/person context packet from SUPPORTED facts only, preserving each source excerpt and provenance atomically under a bounded context budget.
+5. Add deterministic field extraction only when its input contract and source provenance are testable; local-model extraction remains gated on actual device inference.
+6. Validate live-source reliability, access mode, terms, rate limits and failure behavior before enabling any new adapter.
 
 Discover is user-triggered, not continuous monitoring. No scraping behind login walls, credential bypass or unapproved community/group access.
 

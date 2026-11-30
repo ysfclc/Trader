@@ -114,6 +114,62 @@ class TraderLocalAiFoundationTest {
         assertTrue(rendered.contains("Current process unknown"))
     }
 
+
+    @Test fun sourceSupportedContextFactRendersItsFullEvidenceProvenance() {
+        val rendered = TraderContextPacket(
+            task = "Prepare a company profile",
+            facts = listOf(
+                TraderContextFact(
+                    label = "Company · Capabilities",
+                    value = "Manufactures precision components",
+                    status = TraderFactStatus.SOURCE_SUPPORTED,
+                    sourceUri = "https://example.com/capabilities",
+                    capturedAt = 100L,
+                    sourceTitle = "Capabilities page",
+                    sourceKind = "BROWSER_CAPTURE",
+                    evidenceExcerpt = "Manufactures precision components",
+                    reviewedAt = 200L,
+                    extractionMethod = "OPERATOR_ENTERED",
+                    extractorId = "operator-entry",
+                    extractorVersion = "manual-v1",
+                    extractedAt = 150L
+                )
+            )
+        ).render()
+        assertTrue(rendered.contains("SOURCE_SUPPORTED"))
+        assertTrue(rendered.contains("Source title: Capabilities page"))
+        assertTrue(rendered.contains("Exact source excerpt: Manufactures precision components"))
+        assertTrue(rendered.contains("Human reviewed at: 200"))
+        assertTrue(rendered.contains("Extractor: operator-entry · manual-v1"))
+        assertTrue(rendered.contains("Extracted at: 150"))
+    }
+
+    @Test fun contextBudgetNeverCutsThroughASupportedFactOrItsProvenance() {
+        val rendered = TraderContextPacket(
+            task = "x",
+            facts = listOf(
+                TraderContextFact(
+                    label = "Company · Long fact",
+                    value = "v".repeat(2_000),
+                    status = TraderFactStatus.SOURCE_SUPPORTED,
+                    sourceUri = "https://example.com/source",
+                    capturedAt = 100L,
+                    sourceTitle = "Source",
+                    evidenceExcerpt = "e".repeat(2_000),
+                    reviewedAt = 200L,
+                    extractionMethod = "OPERATOR_ENTERED",
+                    extractorId = "operator-entry",
+                    extractorVersion = "manual-v1",
+                    extractedAt = 150L
+                )
+            )
+        ).render(256)
+        assertTrue(rendered.length <= 256)
+        assertTrue(rendered.contains("Context budget reached"))
+        assertTrue(!rendered.contains("SOURCE_SUPPORTED"))
+        assertTrue(!rendered.contains("https://example.com/source"))
+    }
+
     @Test fun contextPacketHonorsBoundedBudget() {
         val rendered = TraderContextPacket(task = "x", sections = mapOf("Large" to "a".repeat(5000))).render(256)
         assertTrue(rendered.length <= 256)

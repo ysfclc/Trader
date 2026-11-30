@@ -633,4 +633,12 @@
     <string name="company_person_fact_saved">Profile fact saved as unreviewed.</string>
     <string name="company_person_fact_review_failed">Could not update person fact review.</string>
 
+
+    <string name="company_profile_context_action">Prepare verified profile context</string>
+    <string name="company_profile_context_title">Evidence-backed profile context</string>
+    <string name="company_profile_context_notice">Only supported, current, same-company facts are included. Contact routes and unreviewed claims are excluded.</string>
+    <string name="company_profile_context_share">Share</string>
+    <string name="company_profile_context_close">Close</string>
+    <string name="company_profile_context_subject">Trader profile context — %1$s</string>
+    <string name="company_profile_context_share_failed">Could not open the share sheet.</string>
 </resources>

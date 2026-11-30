@@ -633,4 +633,12 @@
     <string name="company_person_fact_saved">Profil bilgisi incelenmemiş olarak kaydedildi.</string>
     <string name="company_person_fact_review_failed">Profil bilgisi incelemesi güncellenemedi.</string>
 
+
+    <string name="company_profile_context_action">Doğrulanmış profil bağlamını hazırla</string>
+    <string name="company_profile_context_title">Kanıta dayalı profil bağlamı</string>
+    <string name="company_profile_context_notice">Yalnızca desteklenen, güncel ve aynı şirkete ait bilgiler eklenir. İletişim bilgileri ve incelenmemiş iddialar hariç tutulur.</string>
+    <string name="company_profile_context_share">Paylaş</string>
+    <string name="company_profile_context_close">Kapat</string>
+    <string name="company_profile_context_subject">Trader profil bağlamı — %1$s</string>
+    <string name="company_profile_context_share_failed">Paylaşım menüsü açılamadı.</string>
 </resources>
