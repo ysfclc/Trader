@@ -139,8 +139,10 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.onNodeWithTag("tab-sourcing").performClick()
         awaitTag("sourcing-add-offer")
         composeRule.onNodeWithTag("sourcing-add-offer").performClick()
+        awaitTag("supplier-offer-company-picker")
         composeRule.onNodeWithTag("supplier-offer-company-picker").performClick()
         composeRule.onNodeWithText("Supplier Co").performClick()
+        awaitTag("offer-evidence-${supplierSource.id}")
         composeRule.onNodeWithText("Offer title").performTextInput("Steel plate supply")
         composeRule.onNodeWithText("Product or service").performTextInput("Steel plate")
         composeRule.onNodeWithTag("offer-evidence-${supplierSource.id}").performScrollTo().performClick()
@@ -150,6 +152,7 @@ class SourcingVerticalSliceUiSmokeTest {
 
         // Record an explicit human shortlist decision; do not infer qualification.
         composeRule.onNodeWithTag("sourcing-review-decision").performScrollTo().performClick()
+        awaitTag("sourcing-review-${SourcingReviewStatus.SHORTLISTED}")
         composeRule.onNodeWithTag("sourcing-review-${SourcingReviewStatus.SHORTLISTED}").performClick()
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitForIdle()
