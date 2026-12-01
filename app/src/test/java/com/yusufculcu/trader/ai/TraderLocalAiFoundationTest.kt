@@ -195,6 +195,32 @@ class TraderLocalAiFoundationTest {
         assertTrue(!rendered.contains("SOURCE_SUPPORTED"))
     }
 
+    @Test fun profileContextReservesExclusionCountsBeforeLongTaskAndFacts() {
+        val fact = TraderContextFact(
+            label = "Company · Long fact",
+            value = "v".repeat(2_000),
+            status = TraderFactStatus.SOURCE_SUPPORTED,
+            sourceUri = "https://example.com/source",
+            capturedAt = 100L,
+            sourceTitle = "Source",
+            evidenceExcerpt = "evidence",
+            reviewedAt = 200L,
+            extractionMethod = "OPERATOR_ENTERED",
+            extractorId = "operator-entry",
+            extractorVersion = "manual-v1",
+            extractedAt = 150L
+        )
+        val rendered = OrganizationProfileContextPacket(
+            task = "Long task ".repeat(200),
+            facts = listOf(fact),
+            unknowns = listOf("Excluded company claims: 4 unreviewed, 1 stale.")
+        ).render(256)
+        assertTrue(rendered.length <= 256)
+        assertTrue(rendered.contains("Excluded company claims: 4 unreviewed, 1 stale."))
+        assertTrue(rendered.contains("Context budget reached"))
+        assertTrue(!rendered.contains("SOURCE_SUPPORTED"))
+    }
+
     @Test fun contextPacketHonorsBoundedBudget() {
         val rendered = TraderContextPacket(task = "x", sections = mapOf("Large" to "a".repeat(5000))).render(256)
         assertTrue(rendered.length <= 256)
