@@ -138,7 +138,7 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.onNodeWithText("All companies").performScrollTo().performClick()
         composeRule.onNodeWithTag("tab-sourcing").performClick()
         awaitTag("sourcing-add-offer")
-        composeRule.onNodeWithTag("sourcing-add-offer").performClick()
+        composeRule.onNodeWithTag("sourcing-add-offer").performScrollTo().performClick()
         awaitTag("supplier-offer-company-picker")
         composeRule.onNodeWithTag("supplier-offer-company-picker").performClick()
         composeRule.onNodeWithText("Supplier Co").performClick()
