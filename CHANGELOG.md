@@ -1,3 +1,10 @@
+## 2026-12-01 — T4.12 evidence-backed company/person profile context (CI-verified)
+
+- Added a deterministic dossier context builder that includes only SUPPORTED company claims and person facts with current same-company ownership, a grounded excerpt, matching source-capture timestamp, valid extraction metadata and an explicit human-review timestamp.
+- Excluded unreviewed, contradicted, rejected, stale and cross-company assertions; omit contact fields and freeform notes by default. The preview discloses that verbatim source excerpts may contain public details and requires an explicit Android Sharesheet handoff; no automatic outreach or send is performed.
+- Context truncation reserves excluded-state counts before task/fact content and never emits a partial supported-fact/provenance block. Added a minimum-budget regression test for a long task plus excluded counts.
+- Final feature-head CI [#717](https://github.com/ysfclc/Trader/actions/runs/46616693230) passed Android unit tests, the 67-class historical coverage floor, debug build, lint, SBOM/OSV and persistent package/signature/versionCode 17 checks. The push-triggered run did not publish an installable APK; explicit manual workflow-dispatch approval remains required. Physical-device acceptance is still open.
+
 ## 2026-11-28 — Alias-aware contact identity review (CI pending)
 
 - Saved NAME, EMAIL and LinkedIn profile aliases now participate in same-company duplicate suggestions against canonical contact values and other saved aliases.

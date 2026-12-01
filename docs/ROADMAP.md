@@ -1,6 +1,6 @@
 # Trader Product Roadmap
 
-_Last reconciled: 2026-11-30 — feature branch `feature/discovery-run-persistence` at `f8edd62`; T4.11 person facts passed CI #714. T4.12 run #715 passed tests/build/security but failed the historical TraderContextPacket coverage floor; the legacy renderer is being restored and dossier context separated. Feature candidate `0.16.0-debug` is not published; physical-device acceptance remains open._
+_Last reconciled: 2026-12-01 — T4.12 evidence-backed company/person profile context passed final feature-head CI [#717](https://github.com/ysfclc/Trader/actions/runs/46616693230) at implementation commit [65f076e](https://github.com/ysfclc/Trader/commit/65f076e82421a508aedcefc8aeb98fa9aeeefd8b). Candidate `0.16.0-debug` / versionCode 17 is build-verified but not published; physical-device acceptance remains open._
 
 ## 1. Product north star
 
@@ -32,7 +32,7 @@ Current Inbox, Pipeline, Sourcing, Activity, Browser and AI surfaces are capabil
 **Release status:** installable candidate; physical-device acceptance still open.
 
 - **Latest released build:** `0.14.0-debug`, versionCode 14
-- **Current feature candidate:** `0.16.0-debug`, versionCode 17; T4.11 commit [e64353b](https://github.com/ysfclc/Trader/commit/e64353bffa093bce859b54698d1619a4cb5d9803) passed all gates in CI #714. T4.12 commit [f8edd62](https://github.com/ysfclc/Trader/commit/f8edd625320b1aa62670a4020d71e06c190ad916) passed tests/build/security in CI #715 but failed the historical coverage floor. Push-triggered CI did not publish an APK; installable artifact upload still requires explicit workflow-dispatch approval.
+- **Current feature candidate:** `0.16.0-debug`, versionCode 17; T4.11 commit [e64353b](https://github.com/ysfclc/Trader/commit/e64353bffa093bce859b54698d1619a4cb5d9803) passed all gates in CI #714. T4.12 final implementation commit [65f076e](https://github.com/ysfclc/Trader/commit/65f076e82421a508aedcefc8aeb98fa9aeeefd8b) passed final-head CI [#717](https://github.com/ysfclc/Trader/actions/runs/46616693230): unit tests, historical coverage floor, debug build, lint, SBOM/OSV and persistent package/signature/versionCode 17 checks. Push-triggered CI did not publish an APK; installable artifact upload still requires explicit workflow-dispatch approval.
 - **Package:** `com.yusufculcu.trader.debug`
 - **Canonical main commit:** `12bac6bb4a56ff5ffedb8d40e7d0e2204b2ccb7e`
 - **Latest main CI:** [run #699](https://github.com/ysfclc/Trader/actions/runs/46077907672) — build, tests, coverage, lint, SBOM/OSV and persistent package/signature checks passed
@@ -46,13 +46,13 @@ This is a signed installable development APK. It is **not** proof that the app h
 
 ## 4. Active delivery gate — prove the current product on the Redmi
 
-**Physical-device acceptance remains the active release gate. The explicitly requested company-profile provenance increment may proceed in parallel; it does not close or replace this device gate. Do not start unrelated feature lanes.**
+**Physical-device acceptance remains the active release gate. T4.12 evidence-backed company/person profile context is CI-verified but does not close or replace this device gate. Do not start unrelated feature lanes until device acceptance.**
 
 Target device: Redmi Note 12 Pro 5G, Android 14.
 
 1. Export a fresh encrypted workspace backup and retain its passphrase independently.
-2. Install `0.15.0-debug` over the existing Trader package only after exporting a fresh encrypted backup. Do not uninstall, clear storage or reset app data as an update strategy.
-3. Verify the full Room v16→v17→v18 migration path and preservation of existing companies, contacts, cases, evidence, sourcing records, fit assessments, aliases and review history. Verify preferences and browser login/session behavior separately; they are not all part of the encrypted workspace backup.
+2. After an explicitly approved manual workflow dispatch publishes `0.16.0-debug`, install it over the existing Trader package only after exporting a fresh encrypted backup. Do not uninstall, clear storage or reset app data as an update strategy.
+3. Verify the full Room v18→v19 migration path and preservation of existing companies, contacts, cases, evidence, discovery runs/findings, sourcing records, fit assessments, aliases, identity decisions, source-backed company claims and person facts. Verify preferences and browser login/session behavior separately; they are not all part of the encrypted workspace backup.
 4. Exercise navigation and the real screens. Every visible control must respond without crashes, dead ends, stale state or misleading success messages.
 5. Complete one real Industrial Sourcing Desk journey:
    - create/select a buyer company dossier;
@@ -63,7 +63,7 @@ Target device: Redmi Note 12 Pro 5G, Android 14.
    - record a reasoned shortlist / needs-information / not-suitable decision and revise it;
    - share a shortlist brief through Android Sharesheet;
    - inspect Activity, close/reopen the app and confirm the same records remain.
-6. Export and restore encrypted snapshot v13 in a controlled test workspace. Never overwrite the only copy of real data. Confirm companies, people, source claims, products, requirements, offers, fit assessments, aliases and reviewer history survive.
+6. Export and restore encrypted snapshot v15 in a controlled test workspace. Never overwrite the only copy of real data. Confirm companies, people, source claims, person facts, products, requirements, offers, fit assessments, aliases, identity decisions and reviewer history survive.
 7. Record every crash, broken control, data loss, incorrect status, confusing screen and manual workaround. Fix the actual defects and repeat the affected tests before adding features.
 
 **Sourcing navigation fix merged:** PR #23 makes Pipeline section state parent-owned and routes Sourcing's `Open Companies` actions and discovery-created organizations to Companies through one explicit reducer. Reducer tests passed PR CI #656 and final main CI #657 passed after merge. Follow-up PR #24 added stable semantics tags and Robolectric Compose click tests for both Sourcing entry controls; PR CI #668 passed and it was merged as `684e9cd`. Main post-merge CI [#669](https://github.com/ysfclc/Trader/actions/runs/46074119026) passed all build, test, coverage, lint, SBOM/OSV and signing gates. The published `0.14.0-debug` APK still predates the fix; `0.14.1-debug` must be manually published from verified main before installation. Broader vertical-slice UI smoke coverage remains open under T6.0f.
@@ -114,7 +114,7 @@ The first prospecting method starts with something the operator can genuinely de
 1. [x] Saved aliases are review-only same-company candidate signals; contacts are never auto-merged (CI #708).
 2. [x] Company profile claims carry exact source excerpts, capture time and extraction provenance; a grounded excerpt is required before SUPPORT or fit eligibility (CI #709).
 3. [x] Source-backed person profile facts use the same immutable-source, same-company and human-review boundaries (CI #714).
-4. [~] Build an evidence-gated company/person context packet from SUPPORTED facts only, preserving each source excerpt and provenance atomically under a bounded context budget.
+4. [x] Build an evidence-gated company/person context packet from SUPPORTED facts only, preserving each source excerpt and provenance atomically under a bounded context budget. Excluded-state counts are reserved ahead of task/fact content; the preview requires an explicit user handoff. Final feature-head CI #717 passed.
 5. Add deterministic field extraction only when its input contract and source provenance are testable; local-model extraction remains gated on actual device inference.
 6. Validate live-source reliability, access mode, terms, rate limits and failure behavior before enabling any new adapter.
 
