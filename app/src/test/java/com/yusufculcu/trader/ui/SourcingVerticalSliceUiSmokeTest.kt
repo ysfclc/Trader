@@ -152,7 +152,7 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.onNodeWithText("Offer title").performTextInput("Steel plate supply")
         composeRule.onNodeWithText("Product or service").performTextInput("Steel plate")
         composeRule.onNodeWithTag("offer-evidence-${supplierSource.id}").performScrollTo().performClick()
-        composeRule.onNodeWithText("Save supplier offer").performScrollTo().performClick()
+        composeRule.onNodeWithText("Save supplier offer").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         awaitTag("sourcing-review-decision")
 
