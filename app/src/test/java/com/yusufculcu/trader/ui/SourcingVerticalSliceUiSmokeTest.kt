@@ -34,6 +34,19 @@ class SourcingVerticalSliceUiSmokeTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    private fun awaitTag(tag: String) {
+        val found = runCatching {
+            composeRule.waitUntil(10_000) {
+                runCatching {
+                    composeRule.onNodeWithTag(tag).fetchSemanticsNode()
+                    true
+                }.getOrDefault(false)
+            }
+        }.isSuccess
+        if (!found) composeRule.onRoot().printToLog("TraderSourcingVerticalSliceUiSmokeTest")
+        assertTrue("Expected Compose test tag '$tag' to become available", found)
+    }
+
     @After
     fun clearSharedTestDatabase() {
         val application = RuntimeEnvironment.getApplication() as TraderApplication
@@ -88,6 +101,7 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.onNodeWithTag("tab-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
         composeRule.onNodeWithTag("company-card-${buyer.id}").performClick()
+        awaitTag("buyer-add-requirement")
 
         // Create a buyer requirement and a structured requirement line item.
         composeRule.onNodeWithTag("buyer-add-requirement").performScrollTo().performClick()
@@ -95,6 +109,7 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.onNodeWithText("Description / context").performTextInput("Need a source-backed supplier option.")
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitForIdle()
+        awaitTag("buyer-add-line-item")
 
         composeRule.onNodeWithTag("buyer-add-line-item").performScrollTo().performClick()
         composeRule.onNodeWithText("Product or service").performTextInput("Steel plate")
@@ -107,6 +122,7 @@ class SourcingVerticalSliceUiSmokeTest {
         // Return to the shared workspace and create an offer for the seeded supplier.
         composeRule.onNodeWithText("All companies").performScrollTo().performClick()
         composeRule.onNodeWithTag("tab-sourcing").performClick()
+        awaitTag("sourcing-add-offer")
         composeRule.onNodeWithTag("sourcing-add-offer").performClick()
         composeRule.onNodeWithTag("supplier-offer-company-picker").performClick()
         composeRule.onNodeWithText("Supplier Co").performClick()
@@ -115,13 +131,14 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.onNodeWithTag("offer-evidence-${supplierSource.id}").performScrollTo().performClick()
         composeRule.onNodeWithText("Save supplier offer").performScrollTo().performClick()
         composeRule.waitForIdle()
+        awaitTag("sourcing-review-decision")
 
         // Record an explicit human shortlist decision; do not infer qualification.
         composeRule.onNodeWithTag("sourcing-review-decision").performScrollTo().performClick()
         composeRule.onNodeWithTag("sourcing-review-${SourcingReviewStatus.SHORTLISTED}").performClick()
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitForIdle()
-
+        awaitTag("sourcing-review-decision")
         composeRule.onNodeWithText("Share shortlist").assertExists()
 
         val persisted = runBlocking(Dispatchers.IO) {
