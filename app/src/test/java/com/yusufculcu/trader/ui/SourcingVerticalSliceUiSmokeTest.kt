@@ -4,6 +4,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -138,7 +141,9 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.onNodeWithText("All companies").performScrollTo().performClick()
         composeRule.onNodeWithTag("tab-sourcing").performClick()
         awaitTag("sourcing-add-offer")
-        composeRule.onNodeWithTag("sourcing-add-offer").performClick()
+        composeRule.onNodeWithTag("sourcing-workspace-scroll").performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("sourcing-add-offer").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         awaitTag("supplier-offer-company-picker")
         composeRule.onNodeWithTag("supplier-offer-company-picker").performClick()
