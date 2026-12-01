@@ -102,7 +102,7 @@ fun SourcingDeskScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    Column(modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.sourcing_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.sourcing_intro), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -121,7 +121,7 @@ fun SourcingDeskScreen(
             if (deletedRequirements.isEmpty() && deletedOffers.isEmpty()) {
                 Text(stringResource(R.string.sourcing_trash_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyColumn(Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(deletedRequirements, key = { "requirement-${it.id}" }) { requirement ->
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -207,7 +207,7 @@ fun SourcingDeskScreen(
                 SourcingOpenCompaniesButton(onClick = onOpenCompanies, primary = false)
             } else {
                 LazyColumn(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.heightIn(max = 320.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(offers, key = { it.id }) { offer ->
