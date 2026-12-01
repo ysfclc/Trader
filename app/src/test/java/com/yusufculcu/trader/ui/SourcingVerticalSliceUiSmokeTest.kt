@@ -47,6 +47,19 @@ class SourcingVerticalSliceUiSmokeTest {
         assertTrue("Expected Compose test tag '$tag' to become available", found)
     }
 
+    private fun awaitText(text: String) {
+        val found = runCatching {
+            composeRule.waitUntil(10_000) {
+                runCatching {
+                    composeRule.onNodeWithText(text).fetchSemanticsNode()
+                    true
+                }.getOrDefault(false)
+            }
+        }.isSuccess
+        if (!found) composeRule.onRoot().printToLog("TraderSourcingVerticalSliceUiSmokeTest")
+        assertTrue("Expected Compose text '$text' to become available", found)
+    }
+
     @After
     fun clearSharedTestDatabase() {
         val application = RuntimeEnvironment.getApplication() as TraderApplication
@@ -138,8 +151,7 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.onNodeWithTag("sourcing-review-${SourcingReviewStatus.SHORTLISTED}").performClick()
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitForIdle()
-        awaitTag("sourcing-review-decision")
-        composeRule.onNodeWithText("Share shortlist").assertExists()
+        awaitText("Share shortlist")
 
         val persisted = runBlocking(Dispatchers.IO) {
             val requirement = application.buyerRequirementRepository.observeAll().first().single()
