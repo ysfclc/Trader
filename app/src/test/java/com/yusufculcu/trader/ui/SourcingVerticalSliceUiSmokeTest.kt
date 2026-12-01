@@ -3,6 +3,7 @@ package com.yusufculcu.trader.ui
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToLog
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -45,8 +46,8 @@ class SourcingVerticalSliceUiSmokeTest {
                 }.getOrDefault(false)
             }
         }.isSuccess
-        if (!found) composeRule.onRoot().printToLog("TraderSourcingVerticalSliceUiSmokeTest")
-        assertTrue("Expected Compose test tag '$tag' to become available", found)
+        val tree = if (found) "" else runCatching { composeRule.onRoot().printToString() }.getOrDefault("Semantics tree unavailable")
+        assertTrue("Expected Compose test tag '$tag' to become available. Current semantics tree:\n$tree", found)
     }
 
     private fun awaitText(text: String) {
@@ -58,8 +59,8 @@ class SourcingVerticalSliceUiSmokeTest {
                 }.getOrDefault(false)
             }
         }.isSuccess
-        if (!found) composeRule.onRoot().printToLog("TraderSourcingVerticalSliceUiSmokeTest")
-        assertTrue("Expected Compose text '$text' to become available", found)
+        val tree = if (found) "" else runCatching { composeRule.onRoot().printToString() }.getOrDefault("Semantics tree unavailable")
+        assertTrue("Expected Compose text '$text' to become available. Current semantics tree:\n$tree", found)
     }
 
     @After
