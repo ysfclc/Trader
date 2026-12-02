@@ -13,6 +13,7 @@ import com.yusufculcu.trader.TraderApplication
 import com.yusufculcu.trader.data.OrganizationDraft
 import com.yusufculcu.trader.data.SourcingReviewStatus
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -54,13 +55,21 @@ class TraderSourcingJourneySmokeTest {
         }
         assertEquals(setOf(buyerId, supplierId), persistedOrganizations.map { it.id }.toSet())
         assertEquals(setOf("Buyer Co", "Supplier Co"), persistedOrganizations.map { it.canonicalName }.toSet())
+        val observedOrganizations = runBlocking(Dispatchers.IO) {
+            app.organizationRepository.observeOrganizations().first()
+        }
+        assertEquals(setOf(buyerId, supplierId), observedOrganizations.map { it.id }.toSet())
 
+        // Recreate after seeding so the real screen subscribes from persisted state,
+        // rather than depending on a background invalidation racing the first composition.
+        composeRule.activityRule.scenario.recreate()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("nav-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("companies-create").fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.waitForIdle()
         val buyerCardTag = "company-card-$buyerId"
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag(buyerCardTag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
