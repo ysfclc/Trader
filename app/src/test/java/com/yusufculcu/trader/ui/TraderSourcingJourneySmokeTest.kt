@@ -12,6 +12,7 @@ import com.yusufculcu.trader.R
 import com.yusufculcu.trader.TraderApplication
 import com.yusufculcu.trader.data.OrganizationDraft
 import com.yusufculcu.trader.data.SourcingReviewStatus
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -29,7 +30,7 @@ class TraderSourcingJourneySmokeTest {
     @Test
     fun bottomNavigationCompletesBuyerToSupplierShortlistJourney() {
         val app = composeRule.activity.application as TraderApplication
-        val (buyerId, supplierId) = runBlocking {
+        val (buyerId, supplierId) = runBlocking(Dispatchers.IO) {
             app.database.clearAllTables()
             val buyer = app.organizationRepository.createOrganization(
                 OrganizationDraft(
