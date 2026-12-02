@@ -46,6 +46,10 @@ class TraderSourcingJourneySmokeTest {
         composeRule.onNodeWithTag("company-source-url").performTextInput("https://supplier.example/specification")
         composeRule.onNodeWithTag("company-source-excerpt").performTextInput("Published supplier product specification.")
         composeRule.onNodeWithTag("company-source-save").performClick()
+        // The source editor closes only after the repository write has completed.
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("company-source-save").fetchSemanticsNodes().isEmpty()
+        }
         val supplierSource = runBlocking(Dispatchers.IO) { app.database.organizationSourceDao().getAll().single() }
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("company-source-${supplierSource.id}").fetchSemanticsNodes().isNotEmpty()
