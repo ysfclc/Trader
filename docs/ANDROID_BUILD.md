@@ -49,13 +49,13 @@ The certificate SHA-256 fingerprint is pinned in `.github/workflows/android.yml`
 
 The Android manifest declares the Trader adaptive launcher icon (`ic_launcher` and `ic_launcher_round`). The app ID remains `com.yusufculcu.trader.debug`; the Room database and app-private preferences remain in place on an in-place package update. `allowBackup=false` disables Android cloud auto-backup; it does not erase data during an update. Uninstalling or clearing app storage removes local data. Use Trader's explicit encrypted export/restore for migration or device replacement.
 
-## Latest verified Discover build
+## Latest verified feature candidate
 
-- Branch: `feature/discovery-run-persistence`; commit `9adb46cce95baa733e7c6f346904b313f924230d`.
-- CI run [44998620615](https://github.com/ysfclc/Trader/actions/runs/44998620615) passed `./gradlew --no-daemon clean testDebugUnitTest assembleDebug lintDebug`: **115 tests, 0 failures, 0 errors, 0 skipped**.
-- CI also passed `apksigner verify` and exact `aapt` assertions for package `com.yusufculcu.trader.debug`, versionCode `2`, versionName `0.2.0-debug`.
-- Artifact: `trader-ci-debug-apk-not-for-installation`, artifact ID `14745225976`, APK size 69,554,096 bytes; SHA-256 `dd3b28aa150c360584abc67a273129bab627b665c7c22ecda3a84124abb463d5`.
-- Persistent Trader signing secrets were absent in this run. The artifact uses the ephemeral CI debug key and is not a stable-signed update target; provide the APK to the user's own signing step, and do not install over an existing copy expecting data-preserving update compatibility.
-- This commit makes the durable discovery-run coordinator reachable from the actual Discover UI, with one objective-driven DuckDuckGo search, enabled feeds, recent run/source history, timeout isolation, cancellation and URL deduplication. It is still a manual, bounded source scan; it does not create company dossiers or qualified matches.
-- CI does not prove live provider markup/access, physical-device UI acceptance, database migration/backup restore on Redmi or stable in-place update continuity.
+- Branch: `feature/discovery-run-persistence`; current code/test head [`87f1948`](https://github.com/ysfclc/Trader/commit/87f194885cd8492a7d37ef85467cf14f9711133f).
+- Feature CI [#752](https://github.com/ysfclc/Trader/actions/runs/46877117736) passed `testDebugUnitTest`, coverage generation and the 67-class historical coverage floor, `assembleDebug`, `lintDebug`, dependency graph capture, CycloneDX SBOM generation and OSV scan.
+- CI also verified package `com.yusufculcu.trader.debug`, version `0.16.0-debug`, versionCode `17`, APK signature and exact pinned persistent-certificate equality (`STABLE_SIGNING_READY=true`).
+- The push-triggered run skipped `trader-installable-apk` because publication is restricted to `workflow_dispatch` with `approve_installable_apk=true`. No installable artifact was published; the latest published installable remains `0.14.0-debug`.
+- Stable Trader development signing secrets are configured and the pinned certificate matched in CI #752. Do not use the CI build as an installable artifact unless it is published through the explicit workflow-dispatch gate.
+- T6.0f's real-MainActivity Compose smoke journey now creates a supplier source through the supplier dossier UI, attaches it in the supplier-offer editor, and asserts same-supplier evidence provenance plus buyer requirement, line item and shortlist persistence. It covers one offer only; it does not prove multi-offer comparison, share handoff or the full product workflow.
+- CI does not prove physical-device navigation/UX, install-over-existing, Room v18→v19 migration, encrypted backup v14→v15 restore, multiple-offer comparison or share handoff. These remain product/device acceptance gates.
 
