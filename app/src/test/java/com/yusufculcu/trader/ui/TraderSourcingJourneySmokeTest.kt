@@ -92,11 +92,17 @@ class TraderSourcingJourneySmokeTest {
             composeRule.onAllNodesWithTag("sourcing-add-offer").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("sourcing-add-offer").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("sourcing-select-supplier").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("sourcing-select-supplier").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("sourcing-supplier-option-$supplierId").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("sourcing-supplier-option-$supplierId").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("sourcing-offer-title").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("sourcing-offer-title").performScrollTo().performTextInput("Supplier carbide offer")
         composeRule.onNodeWithTag("sourcing-offer-product").performScrollTo().performTextInput("Carbide milling cutter")
         composeRule.onNodeWithTag("sourcing-offer-save").performClick()
@@ -106,6 +112,9 @@ class TraderSourcingJourneySmokeTest {
         }
 
         composeRule.onNodeWithTag("sourcing-review-decision").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("sourcing-review-shortlisted").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("sourcing-review-shortlisted").performClick()
         composeRule.onNodeWithTag("sourcing-review-save").performClick()
         val reviewLabel = composeRule.activity.getString(
