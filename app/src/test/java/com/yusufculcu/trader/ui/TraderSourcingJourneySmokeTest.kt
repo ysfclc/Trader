@@ -1,5 +1,6 @@
 package com.yusufculcu.trader.ui
 
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -53,11 +54,12 @@ class TraderSourcingJourneySmokeTest {
         // Reopen the buyer from the persisted Companies list, rather than relying on
         // the create dialog's immediate selected-dossier transition.
         composeRule.onNodeWithTag("company-back-to-list").performClick()
-        val buyerNameTag = "company-name-$buyerId"
+        val buyerCardTag = "company-card-$buyerId"
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag(buyerNameTag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag(buyerCardTag).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag(buyerNameTag, useUnmergedTree = true).performScrollTo().performClick()
+        composeRule.onNodeWithTag(buyerCardTag).performScrollTo().performClick()
+        composeRule.onNodeWithTag("company-dossier-title").assertTextEquals("Buyer Co")
 
         composeRule.onNodeWithTag("buyer-add-requirement").performScrollTo().performClick()
         composeRule.onNodeWithTag("buyer-requirement-title").performTextInput("Carbide milling cutters")
@@ -124,7 +126,11 @@ class TraderSourcingJourneySmokeTest {
         composeRule.onNodeWithTag("company-create-industry").performTextInput(industry)
         composeRule.onNodeWithTag("company-create-save").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("company-dossier-title").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("company-dossier-title").assertTextEquals(name)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("company-back-to-list").fetchSemanticsNodes().isNotEmpty()
         }
     }
 }

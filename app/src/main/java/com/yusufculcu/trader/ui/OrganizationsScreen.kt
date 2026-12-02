@@ -286,7 +286,7 @@ private fun OrganizationDossierScreen(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(current.canonicalName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(current.canonicalName, modifier = Modifier.testTag("company-dossier-title"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 current.domain?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary) }
             }
             TextButton(onClick = { showEditDialog = true }) { Text(stringResource(R.string.company_edit_profile)) }
