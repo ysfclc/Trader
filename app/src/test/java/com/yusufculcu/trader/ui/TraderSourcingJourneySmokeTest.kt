@@ -2,9 +2,8 @@ package com.yusufculcu.trader.ui
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -50,13 +49,21 @@ class TraderSourcingJourneySmokeTest {
             buyer.id to supplier.id
         }
 
+        val persistedOrganizations = runBlocking(Dispatchers.IO) {
+            app.database.organizationDao().getAll()
+        }
+        assertEquals(setOf(buyerId, supplierId), persistedOrganizations.map { it.id }.toSet())
+        assertEquals(setOf("Buyer Co", "Supplier Co"), persistedOrganizations.map { it.canonicalName }.toSet())
+
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("nav-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
+        composeRule.onNodeWithTag("companies-create").assertExists()
+        val buyerCardTag = "company-card-$buyerId"
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Buyer Co").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag(buyerCardTag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Buyer Co").performScrollTo().performClick()
+        composeRule.onNodeWithTag(buyerCardTag, useUnmergedTree = true).performScrollTo().performClick()
 
         composeRule.onNodeWithTag("buyer-add-requirement").performScrollTo().performClick()
         composeRule.onNodeWithTag("buyer-requirement-title").performTextInput("Carbide milling cutters")
