@@ -67,11 +67,15 @@ class TraderSourcingJourneySmokeTest {
         composeRule.onNodeWithTag("buyer-add-requirement").performScrollTo().performClick()
         composeRule.onNodeWithTag("buyer-requirement-title").performTextInput("Carbide milling cutters")
         composeRule.onNodeWithTag("buyer-requirement-save").performClick()
+        // Wait for the persisted requirement card, not the editor's still-visible text field.
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Carbide milling cutters").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("buyer-add-line-item").fetchSemanticsNodes().isNotEmpty()
         }
 
         composeRule.onNodeWithTag("buyer-add-line-item").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("buyer-line-item-name").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("buyer-line-item-name").performTextInput("Carbide milling cutter")
         composeRule.onNodeWithTag("buyer-line-item-quantity").performTextInput("100")
         composeRule.onNodeWithTag("buyer-line-item-unit").performTextInput("pcs")
