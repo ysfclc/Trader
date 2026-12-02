@@ -1,9 +1,8 @@
 # Industrial Sourcing Desk
 
-**Product status:** first commercial workflow; basic buyer-to-supplier-shortlist UI smoke journey CI-verified on feature branch; full product and physical-device acceptance remain open  
-**Latest published installable build:** Trader 0.14.0-debug / versionCode 14; artifact [15220676610](https://github.com/ysfclc/Trader/actions/runs/46041691925/artifacts/15220676610). **Latest feature candidate:** 0.16.0-debug / versionCode 17; feature CI [#748](https://github.com/ysfclc/Trader/actions/runs/46871922257) passed build, tests, lint, coverage and OSV. No installable APK was published: persistent signing secrets are absent and the workflow's manual release gate was not approved.  
-**Pilot:** Türkiye ↔ Poland/EU industrial tooling and machining
-**Latest published installable build:** Trader 0.14.0-debug / versionCode 14; artifact [15220676610](https://github.com/ysfclc/Trader/actions/runs/46041691925/artifacts/15220676610). **Latest main candidate:** 0.14.1-debug / versionCode 15; PR #23 merged as b34a863 and main CI #657 passed; artifact upload requires explicit approval  
+**Product status:** first commercial workflow; basic buyer-to-one-supplier-shortlist UI smoke journey CI-verified on the feature branch; full product and physical-device acceptance remain open  
+**Latest published installable build:** Trader 0.14.0-debug / versionCode 14; artifact [15220676610](https://github.com/ysfclc/Trader/actions/runs/46041691925/artifacts/15220676610)  
+**Latest feature candidate:** Trader 0.16.0-debug / versionCode 17; feature CI [#748](https://github.com/ysfclc/Trader/actions/runs/46871922257) passed unit tests, build, lint, coverage and OSV. No installable APK was published because persistent signing secrets are absent and the manual release gate was not approved.  
 **Pilot:** Türkiye ↔ Poland/EU industrial tooling and machining
 
 ## Job to be done
@@ -47,7 +46,7 @@ No automatic unit conversion, FX conversion, synonym matching, certification val
 ## Current implementation and verification
 
 - Native Android Sourcing destination; the full screen uses one scrollable root `LazyColumn` for header actions, active requests, offers, trash and shortlist handoff. A real-MainActivity Robolectric Compose smoke journey through buyer creation, requirement/line item, supplier offer and shortlist decision passed feature CI #748. This is not proof of multi-offer comparison, supplier-source evidence, backup/restore or device UX acceptance; see the product completion gate.
-- Related company dossiers now include a separate Product/SKU master catalogue with company-scoped SKU uniqueness and source links. Catalogue records are not buyer requirements or supplier offers and do not imply stock, price, availability, technical equivalence or buyer fit. The 0.13.0 catalogue candidate is under CI validation.
+- Related company dossiers include a separate Product/SKU master catalogue with company-scoped SKU uniqueness and source links. Catalogue records are not buyer requirements or supplier offers and do not imply stock, price, availability, technical equivalence or buyer fit.
 - Supplier offer header, normalized line items, company-scoped evidence links and persistent human review decisions.
 - Room v10→v11 stores supplier offers and sourcing decisions; Room v11→v12 adds append-only business activity history; Room v12→v13 adds recoverable deletion timestamps and indexes.
 - Encrypted workspace backup snapshot v10 preserves all commercial records, business history and deletion state; snapshots v1–v9 remain backward-readable.
