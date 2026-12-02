@@ -59,6 +59,9 @@ class TraderSourcingJourneySmokeTest {
             composeRule.onAllNodesWithTag(buyerCardTag).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag(buyerCardTag).performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("company-dossier-title").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("company-dossier-title").assertTextEquals("Buyer Co")
 
         composeRule.onNodeWithTag("buyer-add-requirement").performScrollTo().performClick()
