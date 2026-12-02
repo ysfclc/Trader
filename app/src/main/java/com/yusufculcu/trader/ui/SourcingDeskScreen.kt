@@ -200,7 +200,7 @@ fun SourcingDeskScreen(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.sourcing_supplier_offers), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { showOfferDialog = true }) { Text(stringResource(R.string.sourcing_add_offer)) }
+                TextButton(onClick = { showOfferDialog = true }, modifier = Modifier.testTag("sourcing-add-offer")) { Text(stringResource(R.string.sourcing_add_offer)) }
             }
             if (offers.isEmpty()) {
                 Text(stringResource(R.string.sourcing_no_offers), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -503,7 +503,7 @@ private fun SupplierOfferComparisonCard(
                 )
                 it.rationale?.let { note -> Text(note, style = MaterialTheme.typography.bodySmall) }
             }
-            TextButton(onClick = onReview) { Text(stringResource(R.string.sourcing_review_decision)) }
+            TextButton(onClick = onReview, modifier = Modifier.testTag("sourcing-review-decision")) { Text(stringResource(R.string.sourcing_review_decision)) }
         }
     }
 }
@@ -545,16 +545,20 @@ private fun SupplierOfferCreateDialog(
         title = { Text(stringResource(R.string.sourcing_add_offer)) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 580.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                TextButton(onClick = { organizationMenu = true }) { Text(selectedOrganization?.canonicalName ?: stringResource(R.string.sourcing_choose_supplier)) }
+                TextButton(onClick = { organizationMenu = true }, modifier = Modifier.testTag("sourcing-select-supplier")) { Text(selectedOrganization?.canonicalName ?: stringResource(R.string.sourcing_choose_supplier)) }
                 DropdownMenu(expanded = organizationMenu, onDismissRequest = { organizationMenu = false }) {
                     organizations.forEach { org ->
-                        DropdownMenuItem(text = { Text(org.canonicalName) }, onClick = { selectedOrganizationId = org.id; selectedSources = emptySet(); organizationMenu = false })
+                        DropdownMenuItem(
+                            text = { Text(org.canonicalName) },
+                            onClick = { selectedOrganizationId = org.id; selectedSources = emptySet(); organizationMenu = false },
+                            modifier = Modifier.testTag("sourcing-supplier-option-${org.id}")
+                        )
                     }
                 }
-                OutlinedTextField(title, { title = it.take(200) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.sourcing_offer_title)) }, singleLine = true)
+                OutlinedTextField(title, { title = it.take(200) }, modifier = Modifier.fillMaxWidth().testTag("sourcing-offer-title"), label = { Text(stringResource(R.string.sourcing_offer_title)) }, singleLine = true)
                 OutlinedTextField(description, { description = it.take(4000) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.sourcing_offer_description)) }, minLines = 2, maxLines = 3)
                 Text(stringResource(R.string.sourcing_product_details), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(product, { product = it.take(200) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.sourcing_product_name)) }, singleLine = true)
+                OutlinedTextField(product, { product = it.take(200) }, modifier = Modifier.fillMaxWidth().testTag("sourcing-offer-product"), label = { Text(stringResource(R.string.sourcing_product_name)) }, singleLine = true)
                 OutlinedTextField(specification, { specification = it.take(2000) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.sourcing_specification)) }, minLines = 2, maxLines = 3)
                 OutlinedTextField(material, { material = it.take(120) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.sourcing_material)) }, singleLine = true)
                 OutlinedTextField(available, { available = it.take(40) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.sourcing_available_quantity)) }, singleLine = true)
@@ -583,7 +587,7 @@ private fun SupplierOfferCreateDialog(
             }
         },
         confirmButton = {
-            Button(enabled = !saving && selectedOrganizationId != null && title.isNotBlank() && product.isNotBlank(), onClick = {
+            Button(modifier = Modifier.testTag("sourcing-offer-save"), enabled = !saving && selectedOrganizationId != null && title.isNotBlank() && product.isNotBlank(), onClick = {
                 val parsedPrice = price.trim().takeIf { it.isNotBlank() }?.toLongOrNull()
                 val parsedLead = leadTime.trim().takeIf { it.isNotBlank() }?.toIntOrNull()
                 if (price.isNotBlank() && parsedPrice == null) { error = "Enter price as integer minor units."; return@Button }
@@ -814,7 +818,11 @@ private fun SourcingReviewDialog(
                     SourcingReviewStatus.NOT_SUITABLE to R.string.sourcing_not_suitable_state
                 ).forEach { (value, label) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.RadioButton(selected = status == value, onClick = { status = value })
+                        androidx.compose.material3.RadioButton(
+                            selected = status == value,
+                            onClick = { status = value },
+                            modifier = Modifier.testTag("sourcing-review-${value.lowercase()}")
+                        )
                         Text(stringResource(label))
                     }
                 }
@@ -822,7 +830,7 @@ private fun SourcingReviewDialog(
                 Text(stringResource(R.string.sourcing_review_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
             }
         },
-        confirmButton = { Button(onClick = { onSave(status, rationale) }) { Text(stringResource(R.string.company_save)) } },
+        confirmButton = { Button(modifier = Modifier.testTag("sourcing-review-save"), onClick = { onSave(status, rationale) }) { Text(stringResource(R.string.company_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.company_cancel)) } }
     )
 }

@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import com.yusufculcu.trader.R
 import androidx.compose.ui.unit.dp
@@ -163,13 +164,55 @@ fun TraderApp(
         },
         bottomBar = {
             if (selected == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                NavigationBarItem(tab == AppTab.INBOX, { tab = AppTab.INBOX }, icon = { Icon(Icons.Rounded.Inbox, null) }, label = { Text(stringResource(R.string.inbox)) })
-                NavigationBarItem(tab == AppTab.DISCOVER, { tab = AppTab.DISCOVER }, icon = { Icon(Icons.Rounded.Search, null) }, label = { Text(stringResource(R.string.discover_nav)) })
-                NavigationBarItem(tab == AppTab.SOURCING, { tab = AppTab.SOURCING }, icon = { Icon(Icons.Rounded.Inventory2, null) }, label = { Text(stringResource(R.string.sourcing_nav)) })
-                NavigationBarItem(tab == AppTab.PIPELINE, { tab = AppTab.PIPELINE }, icon = { Icon(Icons.Rounded.BusinessCenter, null) }, label = { Text(stringResource(R.string.pipeline)) })
-                NavigationBarItem(tab == AppTab.ACTIVITY, { tab = AppTab.ACTIVITY }, icon = { Icon(Icons.Rounded.Timeline, null) }, label = { Text(stringResource(R.string.activity)) })
-                NavigationBarItem(tab == AppTab.BROWSER, { tab = AppTab.BROWSER }, icon = { Icon(Icons.Rounded.Public, null) }, label = { Text("Browser") })
-                NavigationBarItem(tab == AppTab.AI, { tab = AppTab.AI }, icon = { Text("AI") }, label = { Text("Models") })
+                NavigationBarItem(
+                    selected = tab == AppTab.INBOX,
+                    onClick = { tab = AppTab.INBOX },
+                    icon = { Icon(Icons.Rounded.Inbox, null) },
+                    label = { Text(stringResource(R.string.inbox)) },
+                    modifier = Modifier.testTag("nav-inbox")
+                )
+                NavigationBarItem(
+                    selected = tab == AppTab.DISCOVER,
+                    onClick = { tab = AppTab.DISCOVER },
+                    icon = { Icon(Icons.Rounded.Search, null) },
+                    label = { Text(stringResource(R.string.discover_nav)) },
+                    modifier = Modifier.testTag("nav-discover")
+                )
+                NavigationBarItem(
+                    selected = tab == AppTab.SOURCING,
+                    onClick = { tab = AppTab.SOURCING },
+                    icon = { Icon(Icons.Rounded.Inventory2, null) },
+                    label = { Text(stringResource(R.string.sourcing_nav)) },
+                    modifier = Modifier.testTag("nav-sourcing")
+                )
+                NavigationBarItem(
+                    selected = tab == AppTab.PIPELINE,
+                    onClick = { tab = AppTab.PIPELINE },
+                    icon = { Icon(Icons.Rounded.BusinessCenter, null) },
+                    label = { Text(stringResource(R.string.pipeline)) },
+                    modifier = Modifier.testTag("nav-pipeline")
+                )
+                NavigationBarItem(
+                    selected = tab == AppTab.ACTIVITY,
+                    onClick = { tab = AppTab.ACTIVITY },
+                    icon = { Icon(Icons.Rounded.Timeline, null) },
+                    label = { Text(stringResource(R.string.activity)) },
+                    modifier = Modifier.testTag("nav-activity")
+                )
+                NavigationBarItem(
+                    selected = tab == AppTab.BROWSER,
+                    onClick = { tab = AppTab.BROWSER },
+                    icon = { Icon(Icons.Rounded.Public, null) },
+                    label = { Text("Browser") },
+                    modifier = Modifier.testTag("nav-browser")
+                )
+                NavigationBarItem(
+                    selected = tab == AppTab.AI,
+                    onClick = { tab = AppTab.AI },
+                    icon = { Text("AI") },
+                    label = { Text("Models") },
+                    modifier = Modifier.testTag("nav-ai")
+                )
             }
         },
         floatingActionButton = {
@@ -577,12 +620,14 @@ private fun PipelineWorkspaceContent(
             FilterChip(
                 selected = section == PipelineWorkspaceSection.OPPORTUNITIES,
                 onClick = { onSectionChange(reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_OPPORTUNITIES)) },
-                label = { Text(stringResource(R.string.pipeline_opportunities)) }
+                label = { Text(stringResource(R.string.pipeline_opportunities)) },
+                modifier = Modifier.testTag("pipeline-opportunities")
             )
             FilterChip(
                 selected = section == PipelineWorkspaceSection.COMPANIES,
                 onClick = { onSectionChange(reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES)) },
-                label = { Text(stringResource(R.string.companies_nav)) }
+                label = { Text(stringResource(R.string.companies_nav)) },
+                modifier = Modifier.testTag("pipeline-companies")
             )
         }
         if (section == PipelineWorkspaceSection.COMPANIES) {

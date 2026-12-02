@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -130,7 +131,7 @@ fun OrganizationsScreen(
             Text(stringResource(R.string.companies_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.companies_intro), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { showCreateDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { showCreateDialog = true }, modifier = Modifier.fillMaxWidth().testTag("companies-create")) {
                 androidx.compose.material3.Icon(Icons.Rounded.Add, contentDescription = null)
                 Text(stringResource(R.string.companies_create))
             }
@@ -158,7 +159,7 @@ fun OrganizationsScreen(
                     items(visible, key = { it.id }) { organization ->
                         Card(
                             onClick = { selectedOrganizationId = organization.id },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().testTag("company-card-${organization.id}"),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -435,7 +436,7 @@ private fun OrganizationDossierScreen(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.buyer_requirements), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            TextButton(onClick = { editingRequirement = null; showBuyerRequirementDialog = true }) { Text(stringResource(R.string.buyer_add_requirement)) }
+            TextButton(onClick = { editingRequirement = null; showBuyerRequirementDialog = true }, modifier = Modifier.testTag("buyer-add-requirement")) { Text(stringResource(R.string.buyer_add_requirement)) }
         }
         if (buyerRequirements.isEmpty()) Text(stringResource(R.string.buyer_no_requirements), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else buyerRequirements.forEach { requirement ->
@@ -751,7 +752,7 @@ private fun BuyerRequirementCard(
                 evidence.forEach { link -> sourceById[link.sourceId]?.let { Text(it.title, style = MaterialTheme.typography.bodySmall) } }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onAddItem) { Text(stringResource(R.string.buyer_add_line_item)) }
+                TextButton(onClick = onAddItem, modifier = Modifier.testTag("buyer-add-line-item")) { Text(stringResource(R.string.buyer_add_line_item)) }
                 TextButton(onClick = onLinkEvidence) { Text(stringResource(R.string.buyer_link_evidence)) }
                 TextButton(onClick = onDelete) { Text(stringResource(R.string.buyer_delete)) }
             }
@@ -782,7 +783,7 @@ private fun BuyerRequirementEditorDialog(
         title = { Text(stringResource(if (initial == null) R.string.buyer_add_requirement else R.string.buyer_edit_requirement)) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { title = it.take(200); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_title)) }, singleLine = true)
+                OutlinedTextField(title, { title = it.take(200); error = null }, modifier = Modifier.fillMaxWidth().testTag("buyer-requirement-title"), label = { Text(stringResource(R.string.buyer_title)) }, singleLine = true)
                 OutlinedTextField(description, { description = it.take(4_000) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_description)) }, minLines = 2, maxLines = 4)
                 OutlinedTextField(country, { country = it.take(120) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_country)) }, singleLine = true)
                 OutlinedTextField(city, { city = it.take(120) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_city)) }, singleLine = true)
@@ -794,7 +795,7 @@ private fun BuyerRequirementEditorDialog(
             }
         },
         confirmButton = {
-            Button(enabled = !saving && title.isNotBlank(), onClick = {
+            Button(modifier = Modifier.testTag("buyer-requirement-save"), enabled = !saving && title.isNotBlank(), onClick = {
                 val parsedBudget = budget.trim().takeIf { it.isNotBlank() }?.toLongOrNull()
                 if (budget.isNotBlank() && parsedBudget == null) { error = "Enter budget as integer minor units."; return@Button }
                 scope.launch {
@@ -832,16 +833,16 @@ private fun BuyerRequirementLineItemDialog(
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(requirementTitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
-                OutlinedTextField(name, { name = it.take(200); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_product_name)) }, singleLine = true)
+                OutlinedTextField(name, { name = it.take(200); error = null }, modifier = Modifier.fillMaxWidth().testTag("buyer-line-item-name"), label = { Text(stringResource(R.string.buyer_product_name)) }, singleLine = true)
                 OutlinedTextField(specification, { specification = it.take(2_000) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_specification)) }, minLines = 2, maxLines = 4)
-                OutlinedTextField(quantity, { quantity = it.take(40); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_quantity)) }, singleLine = true)
-                OutlinedTextField(unit, { unit = it.take(40) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_unit)) }, singleLine = true)
+                OutlinedTextField(quantity, { quantity = it.take(40); error = null }, modifier = Modifier.fillMaxWidth().testTag("buyer-line-item-quantity"), label = { Text(stringResource(R.string.buyer_quantity)) }, singleLine = true)
+                OutlinedTextField(unit, { unit = it.take(40) }, modifier = Modifier.fillMaxWidth().testTag("buyer-line-item-unit"), label = { Text(stringResource(R.string.buyer_unit)) }, singleLine = true)
                 OutlinedTextField(targetPrice, { targetPrice = it.take(18); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_target_price_minor)) }, singleLine = true)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = {
-            Button(enabled = !saving && name.isNotBlank(), onClick = {
+            Button(modifier = Modifier.testTag("buyer-line-item-save"), enabled = !saving && name.isNotBlank(), onClick = {
                 val price = targetPrice.trim().takeIf { it.isNotBlank() }?.toLongOrNull()
                 if (targetPrice.isNotBlank() && price == null) { error = "Enter target price as integer minor units."; return@Button }
                 scope.launch {
