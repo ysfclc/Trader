@@ -41,7 +41,16 @@ class TraderSourcingJourneySmokeTest {
 
         // Create both organizations through the same form and repository path used by an operator.
         createCompany("Supplier Co", "Türkiye", "Manufacturer")
-        composeRule.onNodeWithTag("company-back-to-list").performClick()
+        composeRule.onNodeWithTag("company-add-source").performScrollTo().performClick()
+        composeRule.onNodeWithTag("company-source-title").performTextInput("Supplier specification sheet")
+        composeRule.onNodeWithTag("company-source-url").performTextInput("https://supplier.example/specification")
+        composeRule.onNodeWithTag("company-source-excerpt").performTextInput("Published supplier product specification.")
+        composeRule.onNodeWithTag("company-source-save").performClick()
+        val supplierSource = runBlocking(Dispatchers.IO) { app.database.organizationSourceDao().getAll().single() }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("company-source-${supplierSource.id}").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("company-back-to-list").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("companies-create").fetchSemanticsNodes().isNotEmpty()
         }
@@ -106,6 +115,11 @@ class TraderSourcingJourneySmokeTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("sourcing-offer-title").fetchSemanticsNodes().isNotEmpty()
         }
+        val supplierEvidenceTag = "sourcing-offer-source-${supplierSource.id}"
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag(supplierEvidenceTag).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag(supplierEvidenceTag).performScrollTo().performClick()
         composeRule.onNodeWithTag("sourcing-offer-title").performScrollTo().performTextInput("Supplier carbide offer")
         composeRule.onNodeWithTag("sourcing-offer-product").performScrollTo().performTextInput("Carbide milling cutter")
         composeRule.onNodeWithTag("sourcing-offer-save").performClick()
@@ -132,12 +146,20 @@ class TraderSourcingJourneySmokeTest {
         val buyerItems = runBlocking(Dispatchers.IO) { app.database.buyerRequirementLineItemDao().getAll() }
         val offer = runBlocking(Dispatchers.IO) { app.database.supplierOfferDao().getAll().single() }
         val reviews = runBlocking(Dispatchers.IO) { app.database.sourcingReviewDao().getAll() }
+        val evidence = runBlocking(Dispatchers.IO) { app.database.supplierOfferEvidenceDao().getAll().single() }
+        val savedSource = runBlocking(Dispatchers.IO) { app.database.organizationSourceDao().getById(evidence.sourceId) }
 
         assertEquals(buyerId, requirement.organizationId)
         assertEquals("Carbide milling cutters", requirement.title)
         assertEquals(1, buyerItems.size)
         assertEquals(requirement.id, buyerItems.single().requirementId)
         assertEquals(supplierId, offer.organizationId)
+        assertEquals("Supplier specification sheet", savedSource?.title)
+        assertEquals("https://supplier.example/specification", savedSource?.url)
+        assertEquals("Published supplier product specification.", savedSource?.excerpt)
+        assertEquals(supplierId, savedSource?.organizationId)
+        assertEquals(offer.id, evidence.offerId)
+        assertEquals(supplierSource.id, evidence.sourceId)
         assertEquals("Supplier carbide offer", offer.title)
         assertEquals(1, reviews.size)
         assertEquals(requirement.id, reviews.single().buyerRequirementId)

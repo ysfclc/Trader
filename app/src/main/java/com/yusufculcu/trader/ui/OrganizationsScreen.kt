@@ -460,7 +460,7 @@ private fun OrganizationDossierScreen(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.company_sources), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            TextButton(onClick = { showSourceDialog = true }) { Text(stringResource(R.string.company_add_source)) }
+            TextButton(onClick = { showSourceDialog = true }, modifier = Modifier.testTag("company-add-source")) { Text(stringResource(R.string.company_add_source)) }
         }
         if (sources.isEmpty()) {
             Text(stringResource(R.string.company_no_sources), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -469,7 +469,7 @@ private fun OrganizationDossierScreen(
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(if (source.sourceKind == OrganizationSourceKind.DISCOVERY_RESULT) R.string.company_source_discovery else R.string.company_source_manual), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                        Text(source.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(source.title, modifier = Modifier.testTag("company-source-${source.id}"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text(source.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                         if (source.excerpt.isNotBlank()) Text(source.excerpt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1127,9 +1127,9 @@ private fun OrganizationSourceDialog(
         title = { Text(stringResource(R.string.company_add_source)) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { title = it.take(300); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_source_title)) }, singleLine = true)
-                OutlinedTextField(url, { url = it.take(2_048); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_source_url)) }, singleLine = true)
-                OutlinedTextField(excerpt, { excerpt = it.take(8_000) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_source_excerpt)) }, minLines = 3, maxLines = 8)
+                OutlinedTextField(title, { title = it.take(300); error = null }, modifier = Modifier.fillMaxWidth().testTag("company-source-title"), label = { Text(stringResource(R.string.company_source_title)) }, singleLine = true)
+                OutlinedTextField(url, { url = it.take(2_048); error = null }, modifier = Modifier.fillMaxWidth().testTag("company-source-url"), label = { Text(stringResource(R.string.company_source_url)) }, singleLine = true)
+                OutlinedTextField(excerpt, { excerpt = it.take(8_000) }, modifier = Modifier.fillMaxWidth().testTag("company-source-excerpt"), label = { Text(stringResource(R.string.company_source_excerpt)) }, minLines = 3, maxLines = 8)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
@@ -1142,7 +1142,7 @@ private fun OrganizationSourceDialog(
                     saving = false
                     result.onSuccess(onSaved).onFailure { error = it.message ?: "Could not save source." }
                 }
-            }, enabled = !saving && title.isNotBlank() && url.isNotBlank()) { Text(stringResource(R.string.company_save)) }
+            }, modifier = Modifier.testTag("company-source-save"), enabled = !saving && title.isNotBlank() && url.isNotBlank()) { Text(stringResource(R.string.company_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.company_cancel)) } }
     )
