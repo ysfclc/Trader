@@ -81,11 +81,14 @@ class TraderSourcingJourneySmokeTest {
         composeRule.onNodeWithTag("buyer-line-item-unit").performTextInput("pcs")
         composeRule.onNodeWithTag("buyer-line-item-save").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("buyer-line-item-name").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("Carbide milling cutter").fetchSemanticsNodes().isNotEmpty()
         }
 
         composeRule.onNodeWithTag("nav-sourcing").performClick()
-        composeRule.onNodeWithTag("sourcing-add-offer").performScrollTo().performClick()
+        composeRule.onNodeWithTag("sourcing-add-offer").performClick()
         composeRule.onNodeWithTag("sourcing-select-supplier").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("sourcing-supplier-option-$supplierId").fetchSemanticsNodes().isNotEmpty()
@@ -94,8 +97,9 @@ class TraderSourcingJourneySmokeTest {
         composeRule.onNodeWithTag("sourcing-offer-title").performScrollTo().performTextInput("Supplier carbide offer")
         composeRule.onNodeWithTag("sourcing-offer-product").performScrollTo().performTextInput("Carbide milling cutter")
         composeRule.onNodeWithTag("sourcing-offer-save").performClick()
+        // The review action exists only after the saved offer has reached the list.
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Supplier carbide offer").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("sourcing-review-decision").fetchSemanticsNodes().isNotEmpty()
         }
 
         composeRule.onNodeWithTag("sourcing-review-decision").performScrollTo().performClick()
