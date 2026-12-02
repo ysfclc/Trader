@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -53,9 +54,9 @@ class TraderSourcingJourneySmokeTest {
         composeRule.onNodeWithTag("nav-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("company-card-$buyerId").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Buyer Co").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("company-card-$buyerId").performScrollTo().performClick()
+        composeRule.onNodeWithText("Buyer Co").performScrollTo().performClick()
 
         composeRule.onNodeWithTag("buyer-add-requirement").performScrollTo().performClick()
         composeRule.onNodeWithTag("buyer-requirement-title").performTextInput("Carbide milling cutters")
