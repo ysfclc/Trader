@@ -257,7 +257,7 @@ private fun OrganizationDossierScreen(
     val current = organization
     if (current == null) {
         Column(modifier.fillMaxSize().padding(20.dp)) {
-            TextButton(onClick = onBack) {
+            TextButton(onClick = onBack, modifier = Modifier.testTag("company-back-to-list")) {
                 androidx.compose.material3.Icon(Icons.Rounded.ArrowBack, contentDescription = null)
                 Text(stringResource(R.string.company_back_to_list))
             }
@@ -280,7 +280,7 @@ private fun OrganizationDossierScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onBack) {
+        TextButton(onClick = onBack, modifier = Modifier.testTag("company-back-to-list")) {
             androidx.compose.material3.Icon(Icons.Rounded.ArrowBack, contentDescription = null)
             Text(stringResource(R.string.company_back_to_list))
         }
@@ -1086,12 +1086,12 @@ private fun OrganizationEditorDialog(
                     Text(source.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                     Text(stringResource(R.string.company_source_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                OutlinedTextField(name, { name = it.take(200); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_name)) }, singleLine = true)
-                OutlinedTextField(website, { website = it.take(2_048); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_website)) }, singleLine = true)
-                OutlinedTextField(country, { country = it.take(120) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_country)) }, singleLine = true)
-                OutlinedTextField(city, { city = it.take(120) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_city)) }, singleLine = true)
-                OutlinedTextField(industry, { industry = it.take(160) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_industry)) }, singleLine = true)
-                OutlinedTextField(notes, { notes = it.take(4_000) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_notes)) }, minLines = 2, maxLines = 5)
+                OutlinedTextField(name, { name = it.take(200); error = null }, modifier = Modifier.fillMaxWidth().testTag("company-create-name"), label = { Text(stringResource(R.string.company_name)) }, singleLine = true)
+                OutlinedTextField(website, { website = it.take(2_048); error = null }, modifier = Modifier.fillMaxWidth().testTag("company-create-website"), label = { Text(stringResource(R.string.company_website)) }, singleLine = true)
+                OutlinedTextField(country, { country = it.take(120) }, modifier = Modifier.fillMaxWidth().testTag("company-create-country"), label = { Text(stringResource(R.string.company_country)) }, singleLine = true)
+                OutlinedTextField(city, { city = it.take(120) }, modifier = Modifier.fillMaxWidth().testTag("company-create-city"), label = { Text(stringResource(R.string.company_city)) }, singleLine = true)
+                OutlinedTextField(industry, { industry = it.take(160) }, modifier = Modifier.fillMaxWidth().testTag("company-create-industry"), label = { Text(stringResource(R.string.company_industry)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it.take(4_000) }, modifier = Modifier.fillMaxWidth().testTag("company-create-notes"), label = { Text(stringResource(R.string.company_notes)) }, minLines = 2, maxLines = 5)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
@@ -1104,7 +1104,7 @@ private fun OrganizationEditorDialog(
                     saving = false
                     result.onSuccess(onSaved).onFailure { error = it.message ?: "Could not save the company dossier." }
                 }
-            }, enabled = !saving && name.isNotBlank()) { Text(stringResource(R.string.company_save)) }
+            }, modifier = Modifier.testTag("company-create-save"), enabled = !saving && name.isNotBlank()) { Text(stringResource(R.string.company_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.company_cancel)) } }
     )

@@ -10,10 +10,8 @@ import androidx.compose.ui.test.performTextInput
 import com.yusufculcu.trader.MainActivity
 import com.yusufculcu.trader.R
 import com.yusufculcu.trader.TraderApplication
-import com.yusufculcu.trader.data.OrganizationDraft
 import com.yusufculcu.trader.data.SourcingReviewStatus
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -30,45 +28,31 @@ class TraderSourcingJourneySmokeTest {
 
     @Test
     fun bottomNavigationCompletesBuyerToSupplierShortlistJourney() {
-        // Recreate first, then seed through the Application attached to the active Activity.
-        composeRule.activityRule.scenario.recreate()
-        composeRule.waitForIdle()
         val app = composeRule.activity.application as TraderApplication
-        val (buyerId, supplierId) = runBlocking(Dispatchers.IO) {
-            app.database.clearAllTables()
-            val buyer = app.organizationRepository.createOrganization(
-                OrganizationDraft(
-                    canonicalName = "Buyer Co",
-                    country = "Poland",
-                    industry = "Industrial buyer"
-                )
-            )
-            val supplier = app.organizationRepository.createOrganization(
-                OrganizationDraft(
-                    canonicalName = "Supplier Co",
-                    country = "Türkiye",
-                    industry = "Manufacturer"
-                )
-            )
-            buyer.id to supplier.id
-        }
-
-        val persistedOrganizations = runBlocking(Dispatchers.IO) {
-            app.database.organizationDao().getAll()
-        }
-        assertEquals(setOf(buyerId, supplierId), persistedOrganizations.map { it.id }.toSet())
-        assertEquals(setOf("Buyer Co", "Supplier Co"), persistedOrganizations.map { it.canonicalName }.toSet())
-        val observedOrganizations = runBlocking(Dispatchers.IO) {
-            app.organizationRepository.observeOrganizations().first()
-        }
-        assertEquals(setOf(buyerId, supplierId), observedOrganizations.map { it.id }.toSet())
+        runBlocking(Dispatchers.IO) { app.database.clearAllTables() }
 
         composeRule.onNodeWithTag("nav-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("companies-create").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.waitForIdle()
+
+        // Create both organizations through the same form and repository path used by an operator.
+        createCompany("Supplier Co", "Türkiye", "Manufacturer")
+        composeRule.onNodeWithTag("company-back-to-list").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("companies-create").fetchSemanticsNodes().isNotEmpty()
+        }
+        createCompany("Buyer Co", "Poland", "Industrial buyer")
+
+        val organizations = runBlocking(Dispatchers.IO) { app.database.organizationDao().getAll() }
+        assertEquals(setOf("Buyer Co", "Supplier Co"), organizations.map { it.canonicalName }.toSet())
+        val buyerId = organizations.single { it.canonicalName == "Buyer Co" }.id
+        val supplierId = organizations.single { it.canonicalName == "Supplier Co" }.id
+
+        // Reopen the buyer from the persisted Companies list, rather than relying on
+        // the create dialog's immediate selected-dossier transition.
+        composeRule.onNodeWithTag("company-back-to-list").performClick()
         val buyerNameTag = "company-name-$buyerId"
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag(buyerNameTag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -94,6 +78,9 @@ class TraderSourcingJourneySmokeTest {
         composeRule.onNodeWithTag("nav-sourcing").performClick()
         composeRule.onNodeWithTag("sourcing-add-offer").performScrollTo().performClick()
         composeRule.onNodeWithTag("sourcing-select-supplier").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("sourcing-supplier-option-$supplierId").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("sourcing-supplier-option-$supplierId").performClick()
         composeRule.onNodeWithTag("sourcing-offer-title").performScrollTo().performTextInput("Supplier carbide offer")
         composeRule.onNodeWithTag("sourcing-offer-product").performScrollTo().performTextInput("Carbide milling cutter")
@@ -113,10 +100,10 @@ class TraderSourcingJourneySmokeTest {
             composeRule.onAllNodesWithText(reviewLabel).fetchSemanticsNodes().isNotEmpty()
         }
 
-        val requirement = runBlocking { app.database.buyerRequirementDao().getAll().single() }
-        val buyerItems = runBlocking { app.database.buyerRequirementLineItemDao().getAll() }
-        val offer = runBlocking { app.database.supplierOfferDao().getAll().single() }
-        val reviews = runBlocking { app.database.sourcingReviewDao().getAll() }
+        val requirement = runBlocking(Dispatchers.IO) { app.database.buyerRequirementDao().getAll().single() }
+        val buyerItems = runBlocking(Dispatchers.IO) { app.database.buyerRequirementLineItemDao().getAll() }
+        val offer = runBlocking(Dispatchers.IO) { app.database.supplierOfferDao().getAll().single() }
+        val reviews = runBlocking(Dispatchers.IO) { app.database.sourcingReviewDao().getAll() }
 
         assertEquals(buyerId, requirement.organizationId)
         assertEquals("Carbide milling cutters", requirement.title)
@@ -128,5 +115,16 @@ class TraderSourcingJourneySmokeTest {
         assertEquals(requirement.id, reviews.single().buyerRequirementId)
         assertEquals(offer.id, reviews.single().supplierOfferId)
         assertEquals(SourcingReviewStatus.SHORTLISTED, reviews.single().status)
+    }
+
+    private fun createCompany(name: String, country: String, industry: String) {
+        composeRule.onNodeWithTag("companies-create").performClick()
+        composeRule.onNodeWithTag("company-create-name").performTextInput(name)
+        composeRule.onNodeWithTag("company-create-country").performTextInput(country)
+        composeRule.onNodeWithTag("company-create-industry").performTextInput(industry)
+        composeRule.onNodeWithTag("company-create-save").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 }
