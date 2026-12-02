@@ -91,7 +91,7 @@ class TraderSourcingJourneySmokeTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("sourcing-add-offer").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("sourcing-add-offer").performClick()
+        composeRule.onNodeWithTag("sourcing-add-offer").performScrollTo().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("sourcing-select-supplier").fetchSemanticsNodes().isNotEmpty()
         }

@@ -82,6 +82,7 @@ fun SourcingDeskScreen(
     var evidenceEditorTarget by remember { mutableStateOf<SupplierOfferEntity?>(null) }
     var removeItemTarget by remember { mutableStateOf<Pair<SupplierOfferEntity, SupplierOfferLineItemEntity>?>(null) }
     var showTrash by rememberSaveable { mutableStateOf(false) }
+    var requestMenu by remember { mutableStateOf(false) }
     val selectedRequirement = requirements.firstOrNull { it.id == selectedRequirementId }
     LaunchedEffect(requirements) {
         if (selectedRequirementId == null || requirements.none { it.id == selectedRequirementId }) {
@@ -102,176 +103,182 @@ fun SourcingDeskScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    Column(modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.sourcing_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.sourcing_intro), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SummaryPill(stringResource(R.string.sourcing_requests), requirements.size.toString())
-            SummaryPill(stringResource(R.string.sourcing_offers), offers.size.toString())
-            SummaryPill(stringResource(R.string.sourcing_shortlisted), shortlisted.size.toString())
+    LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Spacer(Modifier.height(8.dp)) }
+        item { Text(stringResource(R.string.sourcing_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
+        item { Text(stringResource(R.string.sourcing_intro), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SummaryPill(stringResource(R.string.sourcing_requests), requirements.size.toString())
+                SummaryPill(stringResource(R.string.sourcing_offers), offers.size.toString())
+                SummaryPill(stringResource(R.string.sourcing_shortlisted), shortlisted.size.toString())
+            }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = { showTrash = !showTrash }) {
-                Text(stringResource(if (showTrash) R.string.sourcing_back_to_active else R.string.sourcing_recently_deleted))
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { showTrash = !showTrash }) {
+                    Text(stringResource(if (showTrash) R.string.sourcing_back_to_active else R.string.sourcing_recently_deleted))
+                }
             }
         }
         if (showTrash) {
-            Text(stringResource(R.string.sourcing_recently_deleted), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            item { Text(stringResource(R.string.sourcing_recently_deleted), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
             if (deletedRequirements.isEmpty() && deletedOffers.isEmpty()) {
-                Text(stringResource(R.string.sourcing_trash_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                item { Text(stringResource(R.string.sourcing_trash_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else {
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(deletedRequirements, key = { "requirement-${it.id}" }) { requirement ->
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(requirement.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                    Text(stringResource(R.string.sourcing_deleted_requirement), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                TextButton(onClick = {
-                                    scope.launch {
-                                        runCatching { buyerRepository.restoreRequirement(requirement.id) }
-                                            .onSuccess { selectedRequirementId = requirement.id; Toast.makeText(context, R.string.sourcing_record_restored, Toast.LENGTH_SHORT).show() }
-                                            .onFailure { Toast.makeText(context, R.string.sourcing_restore_failed, Toast.LENGTH_LONG).show() }
-                                    }
-                                }) { Text(stringResource(R.string.sourcing_restore_record)) }
+                items(deletedRequirements, key = { "requirement-${it.id}" }) { requirement ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(requirement.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.sourcing_deleted_requirement), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            TextButton(onClick = {
+                                scope.launch {
+                                    runCatching { buyerRepository.restoreRequirement(requirement.id) }
+                                        .onSuccess { selectedRequirementId = requirement.id; Toast.makeText(context, R.string.sourcing_record_restored, Toast.LENGTH_SHORT).show() }
+                                        .onFailure { Toast.makeText(context, R.string.sourcing_restore_failed, Toast.LENGTH_LONG).show() }
+                                }
+                            }) { Text(stringResource(R.string.sourcing_restore_record)) }
                         }
                     }
-                    items(deletedOffers, key = { "offer-${it.id}" }) { offer ->
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(offer.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                    Text(stringResource(R.string.sourcing_deleted_offer), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                TextButton(onClick = {
-                                    scope.launch {
-                                        runCatching { supplierRepository.restoreOffer(offer.id) }
-                                            .onSuccess { Toast.makeText(context, R.string.sourcing_record_restored, Toast.LENGTH_SHORT).show() }
-                                            .onFailure { Toast.makeText(context, R.string.sourcing_restore_failed, Toast.LENGTH_LONG).show() }
-                                    }
-                                }) { Text(stringResource(R.string.sourcing_restore_record)) }
+                }
+                items(deletedOffers, key = { "offer-${it.id}" }) { offer ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(offer.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.sourcing_deleted_offer), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            TextButton(onClick = {
+                                scope.launch {
+                                    runCatching { supplierRepository.restoreOffer(offer.id) }
+                                        .onSuccess { Toast.makeText(context, R.string.sourcing_record_restored, Toast.LENGTH_SHORT).show() }
+                                        .onFailure { Toast.makeText(context, R.string.sourcing_restore_failed, Toast.LENGTH_LONG).show() }
+                                }
+                            }) { Text(stringResource(R.string.sourcing_restore_record)) }
                         }
                     }
                 }
             }
         } else if (requirements.isEmpty()) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.sourcing_no_requests), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(R.string.sourcing_create_request_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SourcingOpenCompaniesButton(onClick = onOpenCompanies, primary = true)
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.sourcing_no_requests), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.sourcing_create_request_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SourcingOpenCompaniesButton(onClick = onOpenCompanies, primary = true)
+                    }
                 }
             }
         } else {
-            var requestMenu by remember { mutableStateOf(false) }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.sourcing_active_request), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
-                TextButton(onClick = { requestMenu = true }) {
-                    Text(selectedRequirement?.title ?: stringResource(R.string.sourcing_choose_request))
-                }
-                DropdownMenu(expanded = requestMenu, onDismissRequest = { requestMenu = false }) {
-                    requirements.forEach { requirement ->
-                        DropdownMenuItem(
-                            text = { Text(requirement.title) },
-                            onClick = { selectedRequirementId = requirement.id; requestMenu = false }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.sourcing_active_request), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+                    TextButton(onClick = { requestMenu = true }) {
+                        Text(selectedRequirement?.title ?: stringResource(R.string.sourcing_choose_request))
+                    }
+                    DropdownMenu(expanded = requestMenu, onDismissRequest = { requestMenu = false }) {
+                        requirements.forEach { requirement ->
+                            DropdownMenuItem(
+                                text = { Text(requirement.title) },
+                                onClick = { selectedRequirementId = requirement.id; requestMenu = false }
+                            )
+                        }
+                    }
+                    selectedRequirement?.let { request ->
+                        val buyerName = organizationById[request.organizationId]?.canonicalName.orEmpty()
+                        Text(
+                            listOfNotNull(buyerName.takeIf { it.isNotBlank() }, request.destinationCity, request.destinationCountry, request.requiredByText).joinToString(" · "),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Text(stringResource(R.string.sourcing_line_items_count, buyerItems.size), style = MaterialTheme.typography.labelSmall)
+                        TextButton(onClick = {
+                            scope.launch {
+                                runCatching { buyerRepository.deleteRequirement(request.id) }
+                                    .onSuccess { selectedRequirementId = null; Toast.makeText(context, R.string.sourcing_requirement_archived, Toast.LENGTH_SHORT).show() }
+                                    .onFailure { Toast.makeText(context, R.string.sourcing_archive_failed, Toast.LENGTH_LONG).show() }
+                            }
+                        }) { Text(stringResource(R.string.sourcing_move_to_trash)) }
                     }
                 }
-                selectedRequirement?.let { request ->
-                    val buyerName = organizationById[request.organizationId]?.canonicalName.orEmpty()
-                    Text(
-                        listOfNotNull(buyerName.takeIf { it.isNotBlank() }, request.destinationCity, request.destinationCountry, request.requiredByText).joinToString(" · "),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(stringResource(R.string.sourcing_line_items_count, buyerItems.size), style = MaterialTheme.typography.labelSmall)
-                    TextButton(onClick = {
-                        scope.launch {
-                            runCatching { buyerRepository.deleteRequirement(request.id) }
-                                .onSuccess { selectedRequirementId = null; Toast.makeText(context, R.string.sourcing_requirement_archived, Toast.LENGTH_SHORT).show() }
-                                .onFailure { Toast.makeText(context, R.string.sourcing_archive_failed, Toast.LENGTH_LONG).show() }
-                        }
-                    }) { Text(stringResource(R.string.sourcing_move_to_trash)) }
-                }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.sourcing_supplier_offers), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { showOfferDialog = true }, modifier = Modifier.testTag("sourcing-add-offer")) { Text(stringResource(R.string.sourcing_add_offer)) }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.sourcing_supplier_offers), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { showOfferDialog = true }, modifier = Modifier.testTag("sourcing-add-offer")) { Text(stringResource(R.string.sourcing_add_offer)) }
+                }
             }
             if (offers.isEmpty()) {
-                Text(stringResource(R.string.sourcing_no_offers), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SourcingOpenCompaniesButton(onClick = onOpenCompanies, primary = false)
+                item { Text(stringResource(R.string.sourcing_no_offers), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { SourcingOpenCompaniesButton(onClick = onOpenCompanies, primary = false) }
             } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(offers, key = { it.id }) { offer ->
-                        SupplierOfferComparisonCard(
-                            offer = offer,
-                            supplierName = organizationById[offer.organizationId]?.canonicalName ?: stringResource(R.string.sourcing_unknown_supplier),
-                            buyerRequirement = selectedRequirement!!,
-                            buyerItems = buyerItems,
-                            review = reviews.firstOrNull { it.supplierOfferId == offer.id },
-                            repository = supplierRepository,
-                            organizationRepository = organizationRepository,
-                            onReview = { reviewTarget = offer },
-                            onSetStatus = { status ->
-                                scope.launch {
-                                    runCatching { supplierRepository.setStatus(offer.id, status) }
-                                        .onFailure { Toast.makeText(context, it.message ?: "Could not update offer status.", Toast.LENGTH_LONG).show() }
-                                }
-                            },
-                            onEditOffer = { editOfferTarget = offer },
-                            onAddItem = { itemEditorTarget = offer to null },
-                            onEditItem = { item -> itemEditorTarget = offer to item },
-                            onDeleteItem = { item -> removeItemTarget = offer to item },
-                            onManageEvidence = { evidenceEditorTarget = offer },
-                            onArchiveOffer = {
-                                scope.launch {
-                                    runCatching { supplierRepository.deleteOffer(offer.id) }
-                                        .onSuccess { Toast.makeText(context, R.string.sourcing_offer_archived, Toast.LENGTH_SHORT).show() }
-                                        .onFailure { Toast.makeText(context, R.string.sourcing_archive_failed, Toast.LENGTH_LONG).show() }
-                                }
+                items(offers, key = { it.id }) { offer ->
+                    SupplierOfferComparisonCard(
+                        offer = offer,
+                        supplierName = organizationById[offer.organizationId]?.canonicalName ?: stringResource(R.string.sourcing_unknown_supplier),
+                        buyerRequirement = selectedRequirement!!,
+                        buyerItems = buyerItems,
+                        review = reviews.firstOrNull { it.supplierOfferId == offer.id },
+                        repository = supplierRepository,
+                        organizationRepository = organizationRepository,
+                        onReview = { reviewTarget = offer },
+                        onSetStatus = { status ->
+                            scope.launch {
+                                runCatching { supplierRepository.setStatus(offer.id, status) }
+                                    .onFailure { Toast.makeText(context, it.message ?: "Could not update offer status.", Toast.LENGTH_LONG).show() }
                             }
-                        )
-                    }
+                        },
+                        onEditOffer = { editOfferTarget = offer },
+                        onAddItem = { itemEditorTarget = offer to null },
+                        onEditItem = { item -> itemEditorTarget = offer to item },
+                        onDeleteItem = { item -> removeItemTarget = offer to item },
+                        onManageEvidence = { evidenceEditorTarget = offer },
+                        onArchiveOffer = {
+                            scope.launch {
+                                runCatching { supplierRepository.deleteOffer(offer.id) }
+                                    .onSuccess { Toast.makeText(context, R.string.sourcing_offer_archived, Toast.LENGTH_SHORT).show() }
+                                    .onFailure { Toast.makeText(context, R.string.sourcing_archive_failed, Toast.LENGTH_LONG).show() }
+                            }
+                        }
+                    )
                 }
             }
             if (shortlisted.isNotEmpty() && selectedRequirement != null) {
-                Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        val lines = buildList {
-                            add("Trader · Supplier shortlist")
-                            add("Buyer requirement: ${selectedRequirement.title}")
-                            selectedRequirement.description?.let { add("Context: $it") }
-                            add("")
-                            shortlisted.forEachIndexed { index, review ->
-                                val offer = offers.firstOrNull { it.id == review.supplierOfferId } ?: return@forEachIndexed
-                                val supplier = organizationById[offer.organizationId]?.canonicalName ?: "Supplier"
-                                add("${index + 1}. $supplier — ${offer.title}")
-                                review.rationale?.let { add("Review note: $it") }
-                                add("Decision: Shortlisted for human follow-up; not a verified qualification.")
+                item {
+                    Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            val lines = buildList {
+                                add("Trader · Supplier shortlist")
+                                add("Buyer requirement: ${selectedRequirement.title}")
+                                selectedRequirement.description?.let { add("Context: $it") }
                                 add("")
-                            }
-                            add("Prepared locally in Trader. Supplier statements and technical equivalence require independent verification.")
-                        }.joinToString("\n")
-                        runCatching {
-                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "Supplier shortlist — ${selectedRequirement.title}")
-                                putExtra(Intent.EXTRA_TEXT, lines)
-                            }, context.getString(R.string.sourcing_share_shortlist)))
-                        }.onFailure { Toast.makeText(context, R.string.sourcing_share_failed, Toast.LENGTH_SHORT).show() }
-                    }
-                ) { Text(stringResource(R.string.sourcing_share_shortlist)) }
+                                shortlisted.forEachIndexed { index, review ->
+                                    val offer = offers.firstOrNull { it.id == review.supplierOfferId } ?: return@forEachIndexed
+                                    val supplier = organizationById[offer.organizationId]?.canonicalName ?: "Supplier"
+                                    add("${index + 1}. $supplier — ${offer.title}")
+                                    review.rationale?.let { add("Review note: $it") }
+                                    add("Decision: Shortlisted for human follow-up; not a verified qualification.")
+                                    add("")
+                                }
+                                add("Prepared locally in Trader. Supplier statements and technical equivalence require independent verification.")
+                            }.joinToString("
+")
+                            runCatching {
+                                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "Supplier shortlist — ${selectedRequirement.title}")
+                                    putExtra(Intent.EXTRA_TEXT, lines)
+                                }, context.getString(R.string.sourcing_share_shortlist)))
+                            }.onFailure { Toast.makeText(context, R.string.sourcing_share_failed, Toast.LENGTH_SHORT).show() }
+                        }
+                    ) { Text(stringResource(R.string.sourcing_share_shortlist)) }
+                }
             }
         }
+        item { Spacer(Modifier.height(28.dp)) }
     }
 
     if (showOfferDialog) {
