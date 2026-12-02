@@ -163,7 +163,7 @@ fun OrganizationsScreen(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(organization.canonicalName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(organization.canonicalName, modifier = Modifier.testTag("company-name-${organization.id}"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 val location = listOfNotNull(organization.city, organization.country).joinToString(" · ")
                                 val meta = listOfNotNull(organization.domain, location.takeIf { it.isNotBlank() }).joinToString(" · ")
                                 if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)

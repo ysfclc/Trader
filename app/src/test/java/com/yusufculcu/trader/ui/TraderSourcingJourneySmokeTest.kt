@@ -30,6 +30,9 @@ class TraderSourcingJourneySmokeTest {
 
     @Test
     fun bottomNavigationCompletesBuyerToSupplierShortlistJourney() {
+        // Recreate first, then seed through the Application attached to the active Activity.
+        composeRule.activityRule.scenario.recreate()
+        composeRule.waitForIdle()
         val app = composeRule.activity.application as TraderApplication
         val (buyerId, supplierId) = runBlocking(Dispatchers.IO) {
             app.database.clearAllTables()
@@ -60,21 +63,17 @@ class TraderSourcingJourneySmokeTest {
         }
         assertEquals(setOf(buyerId, supplierId), observedOrganizations.map { it.id }.toSet())
 
-        // Recreate after seeding so the real screen subscribes from persisted state,
-        // rather than depending on a background invalidation racing the first composition.
-        composeRule.activityRule.scenario.recreate()
-        composeRule.waitForIdle()
         composeRule.onNodeWithTag("nav-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("companies-create").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
-        val buyerCardTag = "company-card-$buyerId"
+        val buyerNameTag = "company-name-$buyerId"
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag(buyerCardTag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag(buyerNameTag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag(buyerCardTag, useUnmergedTree = true).performScrollTo().performClick()
+        composeRule.onNodeWithTag(buyerNameTag, useUnmergedTree = true).performScrollTo().performClick()
 
         composeRule.onNodeWithTag("buyer-add-requirement").performScrollTo().performClick()
         composeRule.onNodeWithTag("buyer-requirement-title").performTextInput("Carbide milling cutters")
