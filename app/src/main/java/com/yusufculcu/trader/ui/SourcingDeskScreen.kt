@@ -264,8 +264,7 @@ fun SourcingDeskScreen(
                                     add("")
                                 }
                                 add("Prepared locally in Trader. Supplier statements and technical equivalence require independent verification.")
-                            }.joinToString("
-")
+                            }.joinToString("\n")
                             runCatching {
                                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
