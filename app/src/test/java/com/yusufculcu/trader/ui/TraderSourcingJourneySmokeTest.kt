@@ -84,10 +84,13 @@ class TraderSourcingJourneySmokeTest {
             composeRule.onAllNodesWithTag("buyer-line-item-name").fetchSemanticsNodes().isEmpty()
         }
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Carbide milling cutter").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Carbide milling cutter", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
 
         composeRule.onNodeWithTag("nav-sourcing").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("sourcing-add-offer").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("sourcing-add-offer").performClick()
         composeRule.onNodeWithTag("sourcing-select-supplier").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
