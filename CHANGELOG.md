@@ -1,3 +1,10 @@
+## 2026-12-02 — T6.0f supplier source evidence through the Sourcing UI (CI-verified)
+
+- Added stable Compose semantics for supplier source capture, source title/URL/excerpt, the saved source card and source selection in the supplier-offer editor.
+- Extended the real-MainActivity Robolectric journey to create a manual supplier source in the dossier, attach it to the supplier offer, and assert the persisted evidence row points to a source owned by the same supplier. The journey also retains buyer requirement/line-item and human shortlist assertions.
+- CI #751 exposed an asynchronous test race: the test queried the source table before the source editor had closed after the repository write. The test now waits for the editor to close before reading the saved source. Final CI [#752](https://github.com/ysfclc/Trader/actions/runs/46877117736) passed unit tests, debug build, lint, coverage floor, SBOM/OSV, package/version and pinned-certificate verification.
+- Stable Trader development signing secrets are configured and the pinned certificate was verified in CI #750 and #752. The push-triggered #752 run skipped installable APK publication because the workflow requires explicit `workflow_dispatch` approval. Physical-device update/migration/restore and the full multi-offer sourcing gate remain open.
+
 ## 2026-12-01 — T4.12 evidence-backed company/person profile context (CI-verified)
 
 - Added a deterministic dossier context builder that includes only SUPPORTED company claims and person facts with current same-company ownership, a grounded excerpt, matching source-capture timestamp, valid extraction metadata and an explicit human-review timestamp.

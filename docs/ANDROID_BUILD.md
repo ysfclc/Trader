@@ -24,11 +24,11 @@ The debug APK is written to:
 
 `app/build/outputs/apk/debug/app-debug.apk`
 
-The debug build has the stable application ID `com.yusufculcu.trader.debug` and version code 2 (`0.2.0-debug`). The package ID is intentionally unchanged across updates. When the dedicated Trader development keystore is configured in GitHub Actions, every installable debug APK is signed with that same certificate; Android can update the app in place and retain its Room database and app-private preferences. The debug key is not a production release identity.
+The feature candidate is `0.16.0-debug`, versionCode 17, with stable application ID `com.yusufculcu.trader.debug`. The package ID is intentionally unchanged across updates. The dedicated Trader development keystore is configured in GitHub Actions; CI #750 and #752 verified that the APK certificate matches the pinned certificate. The debug key is not a production release identity. The latest published installable artifact remains `0.14.0-debug` until the manual publication gate is approved.
 
 ## CI
 
-GitHub Actions runs the same Gradle tasks on pushes to `main`, `build/**` and `feature/**`, and on pull requests targeting `main` or `feature/**`. It uploads `trader-installable-apk` only when both `TRADER_KEYSTORE_BASE64` and `TRADER_KEYSTORE_PASSWORD` repository Actions secrets are configured. Without them, it uploads `trader-ci-debug-apk-not-for-installation`; that ephemeral CI signature must never be sideloaded as an update target.
+GitHub Actions runs tests, coverage, debug assembly, lint, SBOM/OSV and package/signature verification on pushes and pull requests. The stable certificate is checked whenever the dedicated key is available. `trader-installable-apk` is uploaded only for `workflow_dispatch` when stable signing is ready and `approve_installable_apk=true`; ordinary push/PR runs deliberately skip installable publication. Never sideload a CI-only artifact as an update target.
 
 
 Robolectric tests use Maven Central's canonical `repo.maven.apache.org` host for Android SDK artifacts rather than the default `repo1.maven.org` checksum endpoint, which returned intermittent 404 responses in CI.
@@ -40,7 +40,7 @@ A dedicated development keystore is generated for Trader and is deliberately not
 - `TRADER_KEYSTORE_BASE64`: base64-encoded contents of the supplied `trader-upload.jks` file (the setup bundle includes the exact base64 text).
 - `TRADER_KEYSTORE_PASSWORD`: the password in the setup bundle. Alias is fixed as `trader-upload`; key password equals store password.
 
-The certificate SHA-256 fingerprint pinned in `.github/workflows/android.yml` and `CERTIFICATE_FINGERPRINT.txt` in the private signing bundle`. After setting both secrets, rerun the Android workflow. The workflow will produce the installable artifact only when the stable key is present. Keep the keystore and password in a secure password manager and retain an offline backup. Never reuse signing identities from VaultOS, Memo or another project.
+The certificate SHA-256 fingerprint is pinned in `.github/workflows/android.yml` and recorded in the private signing bundle. As of 2026-12-02, both repository secrets are configured; feature CI #750 and #752 report `STABLE_SIGNING_READY=true` and pass the exact certificate comparison. Keep the keystore and password in a secure password manager and retain an offline backup. Never reuse signing identities from VaultOS, Memo or another project. Installable artifact publication still requires the explicit workflow-dispatch approval described above.
 
 **Important migration boundary:** an APK previously signed with a different ephemeral CI debug key cannot be updated in place with this new key. Do not uninstall it casually. First export a verified encrypted Trader workspace backup (snapshot v2 includes public discovery feed settings); only then plan a one-time signature transition. Once installed from the stable-signed artifact, future versionCode increments update in place and retain app data. Release signing remains a separate future identity and must not silently replace this development key.
 
