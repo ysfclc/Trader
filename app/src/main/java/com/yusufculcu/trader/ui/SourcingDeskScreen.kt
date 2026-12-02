@@ -103,7 +103,7 @@ fun SourcingDeskScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp).testTag("sourcing-screen-list"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Spacer(Modifier.height(8.dp)) }
         item { Text(stringResource(R.string.sourcing_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
         item { Text(stringResource(R.string.sourcing_intro), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

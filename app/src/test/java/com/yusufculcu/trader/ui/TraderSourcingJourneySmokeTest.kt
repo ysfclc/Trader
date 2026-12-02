@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import com.yusufculcu.trader.MainActivity
 import com.yusufculcu.trader.R
@@ -88,10 +89,12 @@ class TraderSourcingJourneySmokeTest {
         }
 
         composeRule.onNodeWithTag("nav-sourcing").performClick()
+        // The offer action is a later LazyColumn item; scroll it into composition before locating it.
+        composeRule.onNodeWithTag("sourcing-screen-list").performScrollToIndex(6)
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("sourcing-add-offer").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("sourcing-add-offer").performScrollTo().performClick()
+        composeRule.onNodeWithTag("sourcing-add-offer").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("sourcing-select-supplier").fetchSemanticsNodes().isNotEmpty()
         }
