@@ -188,23 +188,19 @@ fun TraderApp(
                 onBack = { selectedId = null },
                 modifier = Modifier.padding(padding)
             )
-            tab == AppTab.WORK -> Column(Modifier.fillMaxSize().padding(padding)) {
-                WorkSectionNavigation(selected = workSection, onSelect = { workSection = it })
-                when (workSection) {
-                    WorkSection.INBOX -> InboxContent(
-                problems = if (showArchived) archivedProblems else problems,
-                showArchived = showArchived,
-                onShowArchived = { showArchived = it },
-                onOpen = { selectedId = it.id },
-                modifier = Modifier.weight(1f)
-                    )
-                    WorkSection.PIPELINE -> PipelineWorkspaceContent(
+            tab == AppTab.DISCOVER -> DiscoveryScreen(
                 repository = (context.applicationContext as TraderApplication).repository,
                 sourceStore = (context.applicationContext as TraderApplication).discoverySourceStore,
                 runRepository = (context.applicationContext as TraderApplication).discoveryRunRepository,
                 strategyRepository = (context.applicationContext as TraderApplication).discoveryStrategyRepository,
                 onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.LIVE },
-                onCreateOrganizationFromDiscovery = { document -> pendingDiscoveryDocument = document; pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); workSection = WorkSection.PIPELINE; tab = AppTab.WORK },
+                onCreateOrganizationFromDiscovery = {
+                    document ->
+                    pendingDiscoveryDocument = document
+                    pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES)
+                    workSection = WorkSection.PIPELINE
+                    tab = AppTab.WORK
+                },
                 modifier = Modifier.padding(padding)
             )
             tab == AppTab.LIVE -> TraderBrowserScreen(
@@ -217,31 +213,45 @@ fun TraderApp(
                 }
             )
             tab == AppTab.STUDIO -> TraderModelHubScreen(Modifier.padding(padding))
-            WorkSection.SOURCING == workSection -> SourcingDeskScreen(
-                buyerRepository = (context.applicationContext as TraderApplication).buyerRequirementRepository,
-                supplierRepository = (context.applicationContext as TraderApplication).supplierOfferRepository,
-                organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
-                onOpenCompanies = { pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); workSection = WorkSection.PIPELINE; tab = AppTab.WORK },
-                modifier = Modifier.weight(1f)
-            )
-            WorkSection.PIPELINE == workSection -> PipelineWorkspaceContent(
-                opportunities = opportunities,
-                onOpenOpportunity = { selectedId = it.id },
-                organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
-                strategyRepository = (context.applicationContext as TraderApplication).discoveryStrategyRepository,
-                fitAssessmentRepository = (context.applicationContext as TraderApplication).fitAssessmentRepository,
-                incomingDocument = pendingDiscoveryDocument,
-                onIncomingDocumentHandled = { pendingDiscoveryDocument = null },
-                section = pipelineSection,
-                onSectionChange = { pipelineSection = it },
-                onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.LIVE },
-                modifier = Modifier.weight(1f)
-            )
-            WorkSection.ACTIVITY == workSection -> ActivityContent(events, businessEvents, Modifier.weight(1f))
-            else -> Unit
+            tab == AppTab.WORK -> Column(Modifier.fillMaxSize().padding(padding)) {
+                WorkSectionNavigation(
+                    selected = workSection,
+                    onSelect = { workSection = it }
+                )
+                when (workSection) {
+                    WorkSection.INBOX -> InboxContent(
+                        problems = if (showArchived) archivedProblems else problems,
+                        showArchived = showArchived,
+                        onShowArchived = { showArchived = it },
+                        onOpen = { selectedId = it.id },
+                        modifier = Modifier.weight(1f)
+                    )
+                    WorkSection.PIPELINE -> PipelineWorkspaceContent(
+                        opportunities = opportunities,
+                        onOpenOpportunity = { selectedId = it.id },
+                        organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
+                        strategyRepository = (context.applicationContext as TraderApplication).discoveryStrategyRepository,
+                        fitAssessmentRepository = (context.applicationContext as TraderApplication).fitAssessmentRepository,
+                        incomingDocument = pendingDiscoveryDocument,
+                        onIncomingDocumentHandled = { pendingDiscoveryDocument = null },
+                        section = pipelineSection,
+                        onSectionChange = { pipelineSection = it },
+                        onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.LIVE },
+                        modifier = Modifier.weight(1f)
+                    )
+                    WorkSection.SOURCING -> SourcingDeskScreen(
+                        buyerRepository = (context.applicationContext as TraderApplication).buyerRequirementRepository,
+                        supplierRepository = (context.applicationContext as TraderApplication).supplierOfferRepository,
+                        organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
+                        onOpenCompanies = {
+                            pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES)
+                            workSection = WorkSection.PIPELINE
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    WorkSection.ACTIVITY -> ActivityContent(events, businessEvents, Modifier.weight(1f))
                 }
             }
-            tab == AppTab.DISCOVER -> DiscoveryScreen(
         }
     }
 
@@ -293,6 +303,46 @@ fun TraderApp(
     }
 }
  
+
+@Composable
+private fun WorkSectionNavigation(
+    selected: WorkSection,
+    onSelect: (WorkSection) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FilterChip(
+            selected = selected == WorkSection.INBOX,
+            onClick = { onSelect(WorkSection.INBOX) },
+            modifier = Modifier.testTag("work-section-inbox"),
+            label = { Text(stringResource(R.string.inbox)) }
+        )
+        FilterChip(
+            selected = selected == WorkSection.PIPELINE,
+            onClick = { onSelect(WorkSection.PIPELINE) },
+            modifier = Modifier.testTag("work-section-pipeline"),
+            label = { Text(stringResource(R.string.pipeline)) }
+        )
+        FilterChip(
+            selected = selected == WorkSection.SOURCING,
+            onClick = { onSelect(WorkSection.SOURCING) },
+            modifier = Modifier.testTag("work-section-sourcing"),
+            label = { Text(stringResource(R.string.sourcing_nav)) }
+        )
+        FilterChip(
+            selected = selected == WorkSection.ACTIVITY,
+            onClick = { onSelect(WorkSection.ACTIVITY) },
+            modifier = Modifier.testTag("work-section-activity"),
+            label = { Text(stringResource(R.string.activity)) }
+        )
+    }
+}
 
 @Composable
 private fun SharedBrowserCaptureReviewDialog(
