@@ -62,6 +62,12 @@ class TraderBackupManagerTest {
             assertEquals(3, target.sourceRunDao().getForRun("discovery-run-1").single().resultCount)
             assertEquals(1, target.discoveryDocumentDao().getAll().size)
             assertEquals("Buyer requirement", target.discoveryDocumentDao().getAll().single().title)
+            assertEquals(1, target.captureDao().getAll().size)
+            assertEquals("Shared note", target.captureDao().getAll().single().title)
+            assertEquals(CaptureTriageStatus.UNREVIEWED, target.captureDao().getAll().single().triageStatus)
+            assertEquals(CaptureClassificationState.UNCLASSIFIED, target.captureDao().getAll().single().classificationState)
+            assertEquals(null, target.captureDao().getAll().single().confirmedType)
+            assertEquals(null, target.captureDao().getAll().single().promotedEntityType)
             assertEquals(1, target.organizationDao().getAll().size)
             assertEquals("Acme Industrial", target.organizationDao().getAll().single().canonicalName)
             assertEquals(1, target.organizationSourceDao().getAll().size)
@@ -332,6 +338,16 @@ class TraderBackupManagerTest {
         database.discoveryRunDao().insert(DiscoveryRunEntity("discovery-run-1", null, "Find buyer requirements", "COMPLETED", now + 7, now + 8, now + 10, null, null))
         database.sourceRunDao().insert(SourceRunEntity("source-run-1", "discovery-run-1", "source-1", "rss.atom", "SUCCEEDED", now + 8, now + 9, 3, null, null))
         database.discoveryDocumentDao().insert(DiscoveryDocumentEntity("finding-1", "discovery-run-1", "source-1", "Example Feed", "native-1", "Buyer requirement", "https://example.test/requirement", "CNC machining requirement", now + 7, now + 9))
+        CaptureRepository(database).capture(
+            CaptureDraft(
+                captureMethod = CaptureMethod.SHARED_TEXT,
+                title = "Shared note",
+                content = "A supplier sent a catalogue link; review before classifying.",
+                sourceUri = "https://supplier.example/catalogue?session=discard-me",
+                sourceLabel = "Android share",
+                capturedAt = now + 9
+            )
+        )
         database.organizationDao().insert(
             OrganizationEntity("org-1", "Acme Industrial", "https://acme.example", "acme.example", "Poland", "Kraków", "Industrial machining", "User-entered note", now + 10, now + 11)
         )

@@ -54,6 +54,7 @@ class TraderBackupManager(
                     discoveryRuns = database.discoveryRunDao().getAll(),
                     sourceRuns = database.sourceRunDao().getAll(),
                     discoveryDocuments = database.discoveryDocumentDao().getAll(),
+                    captures = database.captureDao().getAll(),
                     organizations = database.organizationDao().getAll(),
                     organizationSources = database.organizationSourceDao().getAll(),
                     organizationClaims = database.organizationClaimDao().getAll(),
@@ -156,6 +157,7 @@ class TraderBackupManager(
                         database.organizationClaimDao().deleteAll()
                         database.organizationSourceDao().deleteAll()
                         database.organizationDao().deleteAll()
+                        database.captureDao().deleteAll()
                         database.discoveryDocumentDao().deleteAll()
                         database.sourceRunDao().deleteAll()
                         database.discoveryRunDao().deleteAll()
@@ -182,6 +184,7 @@ class TraderBackupManager(
                         database.discoveryRunDao().insertAll(snapshot.discoveryRuns)
                         database.sourceRunDao().insertAll(snapshot.sourceRuns)
                         database.discoveryDocumentDao().insertAll(snapshot.discoveryDocuments)
+                        database.captureDao().insertAll(snapshot.captures)
                         database.organizationDao().insertAll(snapshot.organizations)
                         database.organizationSourceDao().insertAll(snapshot.organizationSources)
                         database.productDao().insertAll(snapshot.products)
@@ -269,6 +272,7 @@ class TraderBackupManager(
             .put("discoveryRuns", jsonArray(snapshot.discoveryRuns, ::encodeDiscoveryRun))
             .put("sourceRuns", jsonArray(snapshot.sourceRuns, ::encodeSourceRun))
             .put("discoveryDocuments", jsonArray(snapshot.discoveryDocuments, ::encodeDiscoveryDocument))
+            .put("captures", jsonArray(snapshot.captures, ::encodeCapture))
             .put("organizations", jsonArray(snapshot.organizations, ::encodeOrganization))
             .put("organizationSources", jsonArray(snapshot.organizationSources, ::encodeOrganizationSource))
             .put("organizationClaims", jsonArray(snapshot.organizationClaims, ::encodeOrganizationClaim))
@@ -320,6 +324,15 @@ class TraderBackupManager(
             discoveryRuns = if (backupSchemaVersion >= 6 && root.has("discoveryRuns")) decodeArray(root, "discoveryRuns", ::decodeDiscoveryRun) else emptyList(),
             sourceRuns = if (backupSchemaVersion >= 6 && root.has("sourceRuns")) decodeArray(root, "sourceRuns", ::decodeSourceRun) else emptyList(),
             discoveryDocuments = if (backupSchemaVersion >= 7 && root.has("discoveryDocuments")) decodeArray(root, "discoveryDocuments", ::decodeDiscoveryDocument) else emptyList(),
+            captures = if (backupSchemaVersion >= 18) {
+                require(root.has("captures")) { "Backup is missing neutral capture records." }
+                decodeArray(root, "captures") { row ->
+                    if (backupSchemaVersion >= 19) {
+                        require(row.has("classificationState")) { "Backup capture is missing its classification state." }
+                    }
+                    decodeCapture(row)
+                }
+            } else emptyList(),
             organizations = if (backupSchemaVersion >= 8 && root.has("organizations")) decodeArray(root, "organizations", ::decodeOrganization) else emptyList(),
             organizationSources = if (backupSchemaVersion >= 8 && root.has("organizationSources")) decodeArray(root, "organizationSources", ::decodeOrganizationSource) else emptyList(),
             organizationClaims = if (backupSchemaVersion >= 8 && root.has("organizationClaims")) decodeArray(root, "organizationClaims", ::decodeOrganizationClaim) else emptyList(),
@@ -347,7 +360,7 @@ class TraderBackupManager(
     private fun validateSnapshot(snapshot: BackupSnapshot) {
         val rowCount = snapshot.problems.size.toLong() + snapshot.planSteps.size +
             snapshot.activityEvents.size + snapshot.evidence.size + snapshot.opportunities.size + snapshot.workflowRuns.size +
-            snapshot.workflowSteps.size + snapshot.workflowEvents.size + snapshot.discoverySources.size + snapshot.proofAssets.size + snapshot.discoveryStrategies.size + snapshot.discoveryRuns.size + snapshot.sourceRuns.size + snapshot.discoveryDocuments.size + snapshot.organizations.size + snapshot.organizationSources.size + snapshot.organizationClaims.size + snapshot.organizationPeople.size + snapshot.organizationPersonAliases.size + snapshot.organizationPersonIdentityDecisions.size + snapshot.buyerRequirements.size + snapshot.buyerRequirementItems.size + snapshot.buyerRequirementEvidence.size + snapshot.supplierOffers.size + snapshot.supplierOfferItems.size + snapshot.supplierOfferEvidence.size + snapshot.sourcingReviews.size + snapshot.businessActivityEvents.size + snapshot.products.size + snapshot.productEvidence.size + snapshot.fitAssessments.size +
+            snapshot.workflowSteps.size + snapshot.workflowEvents.size + snapshot.discoverySources.size + snapshot.proofAssets.size + snapshot.discoveryStrategies.size + snapshot.discoveryRuns.size + snapshot.sourceRuns.size + snapshot.discoveryDocuments.size + snapshot.captures.size + snapshot.organizations.size + snapshot.organizationSources.size + snapshot.organizationClaims.size + snapshot.organizationPeople.size + snapshot.organizationPersonAliases.size + snapshot.organizationPersonIdentityDecisions.size + snapshot.buyerRequirements.size + snapshot.buyerRequirementItems.size + snapshot.buyerRequirementEvidence.size + snapshot.supplierOffers.size + snapshot.supplierOfferItems.size + snapshot.supplierOfferEvidence.size + snapshot.sourcingReviews.size + snapshot.businessActivityEvents.size + snapshot.products.size + snapshot.productEvidence.size + snapshot.fitAssessments.size +
             snapshot.fitAssessmentEvidence.size + snapshot.fitAssessmentOverrides.size
         require(rowCount <= MAX_ROWS) { "Backup contains more records than this version supports." }
 
@@ -370,6 +383,8 @@ class TraderBackupManager(
         unique(snapshot.discoveryRuns.map { it.id }, "discovery run")
         unique(snapshot.sourceRuns.map { it.id }, "source run")
         unique(snapshot.discoveryDocuments.map { it.id }, "discovery document")
+        unique(snapshot.captures.map { it.id }, "capture")
+        unique(snapshot.captures.map { it.dedupeKey }, "capture deduplication key")
         unique(snapshot.organizations.map { it.id }, "organization")
         unique(snapshot.organizationSources.map { it.id }, "organization source")
         unique(snapshot.organizationSources.map { it.organizationId + "|" + it.url }, "organization source URL")
@@ -442,6 +457,39 @@ class TraderBackupManager(
         val discoveryRuns = snapshot.discoveryRuns.associateBy { it.id }
         require(snapshot.sourceRuns.all { it.id.isNotBlank() && it.discoveryRunId in discoveryRuns && it.sourceId.isNotBlank() && it.adapterId.isNotBlank() && it.resultCount >= 0 && it.status in setOf(SourceRunStatus.PENDING, SourceRunStatus.RUNNING, SourceRunStatus.SUCCEEDED, SourceRunStatus.FAILED, SourceRunStatus.SKIPPED, SourceRunStatus.CANCELLED) && (it.errorCode == null || it.errorCode.length <= 80) && (it.errorMessage == null || it.errorMessage.length <= 2000) }) { "Backup contains an invalid source run." }
         require(snapshot.discoveryDocuments.all { it.id.isNotBlank() && it.discoveryRunId in discoveryRuns && it.sourceId.isNotBlank() && it.sourceId.length <= 128 && it.sourceName.isNotBlank() && it.sourceName.length <= 200 && it.nativeId.length <= 4096 && it.title.length <= 300 && it.url.startsWith("https://") && it.url.length <= 2048 && it.summary.length <= 4000 && it.retrievedAt >= 0 && (it.publishedAt == null || it.publishedAt >= 0) }) { "Backup contains an invalid discovery document." }
+        require(snapshot.captures.all { row ->
+            row.id.isNotBlank() && row.id.length <= 128 &&
+                row.captureMethod in CaptureMethod.ALL &&
+                row.title.isNotBlank() && row.title.length <= CaptureRules.MAX_TITLE_CHARS &&
+                row.content.isNotBlank() && row.content.length <= CaptureRules.MAX_CONTENT_CHARS &&
+                (row.sourceUri == null || runCatching { CaptureRules.normalizeSourceUri(row.sourceUri) == row.sourceUri }.getOrDefault(false)) &&
+                (row.sourceLabel == null || row.sourceLabel.length <= 120) &&
+                row.capturedAt >= 0 && (row.sourceTimestamp == null || row.sourceTimestamp >= 0) &&
+                Regex("^[a-f0-9]{64}$").matches(row.contentHash) &&
+                Regex("^[a-f0-9]{64}$").matches(row.dedupeKey) &&
+                row.triageStatus in CaptureTriageStatus.ALL &&
+                row.classificationState in CaptureClassificationState.ALL &&
+                (row.suggestedType == null || row.suggestedType in CaptureType.ALL) &&
+                (row.suggestionReason == null || row.suggestionReason.length <= 1_000) &&
+                (row.suggestionConfidence == null || row.suggestionConfidence in 0f..1f) &&
+                (row.confirmedType == null || row.confirmedType in CaptureType.ALL) &&
+                (row.promotedEntityType == null) == (row.promotedEntityId == null) &&
+                (row.promotedEntityType == null || row.promotedEntityType.length <= 80) &&
+                (row.promotedEntityId == null || row.promotedEntityId.length <= 128) &&
+                (row.reviewedAt == null || row.reviewedAt >= 0) && row.updatedAt >= row.capturedAt &&
+                when (row.classificationState) {
+                    CaptureClassificationState.UNCLASSIFIED ->
+                        row.suggestedType == null && row.suggestionReason == null && row.suggestionConfidence == null &&
+                            row.confirmedType == null && row.promotedEntityType == null && row.promotedEntityId == null
+                    CaptureClassificationState.SUGGESTED ->
+                        row.suggestedType != null && row.confirmedType == null && row.promotedEntityType == null && row.promotedEntityId == null
+                    CaptureClassificationState.CONFIRMED ->
+                        row.confirmedType != null && row.promotedEntityType == null && row.promotedEntityId == null
+                    CaptureClassificationState.PROMOTED ->
+                        row.confirmedType != null && row.promotedEntityType != null && row.promotedEntityId != null
+                    else -> false
+                }
+        }) { "Backup contains an invalid neutral capture." }
         val organizationIds = snapshot.organizations.map { it.id }.toSet()
         val organizationSources = snapshot.organizationSources.associateBy { it.id }
         val peopleById = snapshot.organizationPeople.associateBy { it.id }
@@ -758,6 +806,30 @@ class TraderBackupManager(
     )
     private fun encodeDiscoveryDocument(row: DiscoveryDocumentEntity) = json("id" to row.id, "discoveryRunId" to row.discoveryRunId, "sourceId" to row.sourceId, "sourceName" to row.sourceName, "nativeId" to row.nativeId, "title" to row.title, "url" to row.url, "summary" to row.summary, "publishedAt" to row.publishedAt, "retrievedAt" to row.retrievedAt)
     private fun decodeDiscoveryDocument(o: JSONObject) = DiscoveryDocumentEntity(o.getString("id"), o.getString("discoveryRunId"), o.getString("sourceId"), o.getString("sourceName"), o.getString("nativeId"), o.getString("title"), o.getString("url"), o.getString("summary"), o.longOrNull("publishedAt"), o.getLong("retrievedAt"))
+    private fun encodeCapture(row: CaptureEntity) = json(
+        "id" to row.id, "captureMethod" to row.captureMethod, "title" to row.title, "content" to row.content,
+        "sourceUri" to row.sourceUri, "sourceLabel" to row.sourceLabel, "capturedAt" to row.capturedAt,
+        "sourceTimestamp" to row.sourceTimestamp, "contentHash" to row.contentHash, "dedupeKey" to row.dedupeKey,
+        "triageStatus" to row.triageStatus, "classificationState" to row.classificationState,
+        "suggestedType" to row.suggestedType,
+        "suggestionReason" to row.suggestionReason, "suggestionConfidence" to row.suggestionConfidence,
+        "confirmedType" to row.confirmedType, "promotedEntityType" to row.promotedEntityType,
+        "promotedEntityId" to row.promotedEntityId, "reviewedAt" to row.reviewedAt, "updatedAt" to row.updatedAt
+    )
+    private fun decodeCapture(o: JSONObject) = CaptureEntity(
+        id = o.getString("id"), captureMethod = o.getString("captureMethod"), title = o.getString("title"),
+        content = o.getString("content"), sourceUri = o.stringOrNull("sourceUri"), sourceLabel = o.stringOrNull("sourceLabel"),
+        capturedAt = o.getLong("capturedAt"), sourceTimestamp = o.longOrNull("sourceTimestamp"),
+        contentHash = o.getString("contentHash"), dedupeKey = o.getString("dedupeKey"),
+        triageStatus = o.getString("triageStatus"),
+        classificationState = o.stringOrNull("classificationState") ?: CaptureClassificationState.UNCLASSIFIED,
+        suggestedType = o.stringOrNull("suggestedType"),
+        suggestionReason = o.stringOrNull("suggestionReason"),
+        suggestionConfidence = if (o.isNull("suggestionConfidence")) null else o.getDouble("suggestionConfidence").toFloat(),
+        confirmedType = o.stringOrNull("confirmedType"), promotedEntityType = o.stringOrNull("promotedEntityType"),
+        promotedEntityId = o.stringOrNull("promotedEntityId"), reviewedAt = o.longOrNull("reviewedAt"),
+        updatedAt = o.getLong("updatedAt")
+    )
 
     private fun encodeOrganization(row: OrganizationEntity) = json(
         "id" to row.id, "canonicalName" to row.canonicalName, "websiteUrl" to row.websiteUrl,
@@ -945,6 +1017,7 @@ class TraderBackupManager(
         val discoveryRuns: List<DiscoveryRunEntity> = emptyList(),
         val sourceRuns: List<SourceRunEntity> = emptyList(),
         val discoveryDocuments: List<DiscoveryDocumentEntity> = emptyList(),
+        val captures: List<CaptureEntity> = emptyList(),
         val organizations: List<OrganizationEntity> = emptyList(),
         val organizationSources: List<OrganizationSourceEntity> = emptyList(),
         val organizationClaims: List<OrganizationClaimEntity> = emptyList(),
@@ -968,8 +1041,8 @@ class TraderBackupManager(
 
     companion object {
         private const val MIN_SNAPSHOT_VERSION = 1
-        private const val SNAPSHOT_VERSION = 13
-        private const val DATABASE_SCHEMA_VERSION = 17
+        private const val SNAPSHOT_VERSION = 15
+        private const val DATABASE_SCHEMA_VERSION = 19
         private const val MIN_SUPPORTED_DATABASE_SCHEMA_VERSION = 3
         private const val FORMAT_VERSION: Byte = 1
         private val MAGIC = "TRDBKUP!".toByteArray(StandardCharsets.US_ASCII)
