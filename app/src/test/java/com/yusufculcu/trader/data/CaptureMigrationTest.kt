@@ -97,8 +97,6 @@ class CaptureMigrationTest {
 
     private fun textScalar(db: SupportSQLiteDatabase, sql: String): String? =
         db.query(sql).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-}
-
 
     @Test
     fun migration18To19AddsExplicitUnclassifiedStateAndPreservesExistingRows() {
@@ -142,3 +140,4 @@ class CaptureMigrationTest {
             helper.close()
         }
     }
+}
