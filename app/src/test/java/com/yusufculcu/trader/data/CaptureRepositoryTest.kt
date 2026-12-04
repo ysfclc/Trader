@@ -110,6 +110,28 @@ class CaptureRepositoryTest {
     }
 
     @Test
+    fun sharedUrlNeverPersistsCredentialBearingQueryOrFragmentText() = runBlocking {
+        val database = newDatabase()
+        try {
+            val capture = CaptureRepository(database).capture(
+                CaptureDraft(
+                    captureMethod = CaptureMethod.SHARED_URL,
+                    title = "Supplier catalogue",
+                    content = "https://supplier.example/catalogue?access_token=secret#session=private",
+                    sourceUri = "https://supplier.example/catalogue?access_token=secret#session=private",
+                    capturedAt = 100
+                )
+            )
+            assertEquals("https://supplier.example/catalogue", capture.sourceUri)
+            assertEquals("https://supplier.example/catalogue", capture.content)
+            assertFalse(capture.content.contains("secret"))
+            assertFalse(capture.content.contains("session"))
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun capturesWithoutSourceRemainDistinctByCaptureMethod() = runBlocking {
         val database = newDatabase()
         try {
