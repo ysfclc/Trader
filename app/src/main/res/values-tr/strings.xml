@@ -595,4 +595,20 @@
     <string name="company_identity_mark_distinct">Farklı kişiler</string>
     <string name="company_identity_reopen">Yeniden aç</string>
     <string name="company_identity_history">Kimlik inceleme geçmişi</string>
+    <string name="pending_captures_count">%1$d içerik inceleme bekliyor</string>
+    <string name="review_capture">İncele</string>
+    <string name="capture_review_title">Paylaşılan içeriği incele</string>
+    <string name="capture_review_hint">Orijinal içeriği kontrol et ve neye dönüşeceğini seç. Hiçbir şey otomatik olarak teklife veya göreve dönüştürülmez.</string>
+    <string name="capture_source_value">Kaynak: %1$s</string>
+    <string name="capture_title_label">Başlık</string>
+    <string name="capture_content_label">İçerik</string>
+    <string name="save_as_case">Vaka olarak kaydet</string>
+    <string name="attach_to_existing_case">Vakaya ekle</string>
+    <string name="choose_case">Bir vaka seç</string>
+    <string name="keep_for_later">Daha sonra incele</string>
+    <string name="discard_capture">Reddet</string>
+    <string name="discard_capture_confirmation">Bu içerik reddedildi olarak işaretlenecek. Orijinal içerik ve kaynak çalışma alanı geçmişinde kalacak.</string>
+    <string name="capture_save_failed">İçerik kaydedilemedi. Gelen kutusunda kalacak.</string>
+    <string name="capture_attach_failed">İçerik eklenemedi. Seçilen vakanın hâlâ etkin olduğunu kontrol et.</string>
+    <string name="capture_dismiss_failed">İçerik reddedilemedi.</string>
 </resources>
