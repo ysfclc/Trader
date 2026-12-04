@@ -80,6 +80,152 @@ class TraderRepository(private val database: TraderDatabase) {
         return id
     }
 
+    fun observePendingCaptures(): Flow<List<CaptureEntity>> = database.captureDao().observePending()
+
+    /** Stores the original Android share as unclassified intake; no case or commercial record is created. */
+    suspend fun captureIncomingShare(content: String): String? {
+        val raw = content.trim()
+        if (raw.isBlank() || raw.length > 100_000) return null
+        val parsed = runCatching { java.net.URI(raw) }.getOrNull()
+        val isHttpUrl = parsed != null && parsed.scheme?.lowercase() in setOf("http", "https") &&
+            !parsed.host.isNullOrBlank() && parsed.rawUserInfo == null
+        val safeSourceUri = if (isHttpUrl) {
+            runCatching {
+                java.net.URI(parsed!!.scheme.lowercase(), null, parsed.host, parsed.port, parsed.path, null, null)
+                    .toASCIIString().takeIf { it.length <= 2_048 }
+            }.getOrNull()
+        } else null
+        val sourceKind = if (safeSourceUri != null) CaptureSourceKind.ANDROID_SHARE_URL else CaptureSourceKind.ANDROID_SHARE_TEXT
+        val title = if (safeSourceUri != null) parsed?.host.orEmpty() else raw.lineSequence().firstOrNull().orEmpty().take(100)
+        val now = System.currentTimeMillis()
+        val hash = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val capture = CaptureEntity(
+            id = UUID.randomUUID().toString(),
+            schemaVersion = 1,
+            sourceKind = sourceKind,
+            sourceUri = safeSourceUri,
+            sourceLabel = "Android share",
+            titleAtCapture = title.ifBlank { "Shared content" },
+            rawText = raw,
+            payloadHash = hash,
+            capturedAt = now,
+            reviewState = CaptureReviewState.UNCLASSIFIED,
+            destinationType = null,
+            destinationId = null,
+            reviewedTitle = null,
+            reviewedText = null,
+            reviewedAt = null,
+            dismissedAt = null,
+            dispositionNote = null
+        )
+        database.captureDao().insert(capture)
+        return capture.id
+    }
+
+    suspend fun markCaptureInReview(captureId: String): Boolean = database.withTransaction {
+        val capture = database.captureDao().getById(captureId) ?: return@withTransaction false
+        if (capture.reviewState == CaptureReviewState.IN_REVIEW) return@withTransaction true
+        if (capture.reviewState != CaptureReviewState.UNCLASSIFIED) return@withTransaction false
+        database.captureDao().update(capture.copy(reviewState = CaptureReviewState.IN_REVIEW))
+        true
+    }
+
+    /** Resolves intake to a neutral ProblemCase only after an explicit user choice. */
+    suspend fun resolveCaptureToCase(captureId: String, title: String, reviewedText: String): Boolean =
+        database.withTransaction {
+            val capture = database.captureDao().getById(captureId) ?: return@withTransaction false
+            if (capture.reviewState !in setOf(CaptureReviewState.UNCLASSIFIED, CaptureReviewState.IN_REVIEW)) return@withTransaction false
+            val cleanTitle = ProblemRules.normalizeTitle(title).take(180)
+            val cleanText = reviewedText.trim().take(100_000)
+            if (cleanTitle.isBlank() || cleanText.isBlank()) return@withTransaction false
+            val now = System.currentTimeMillis()
+            val problemId = UUID.randomUUID().toString()
+            database.problemDao().insert(
+                ProblemEntity(
+                    id = problemId,
+                    title = cleanTitle,
+                    description = cleanText,
+                    desiredOutcome = "Review and decide what to do with this",
+                    constraintsText = "",
+                    category = "Captured",
+                    status = ProblemStatus.OPEN.name,
+                    inputKind = capture.sourceKind.lowercase(),
+                    originalContent = capture.rawText,
+                    sourceUri = capture.sourceUri,
+                    outcomeNote = "",
+                    createdAt = now,
+                    updatedAt = now
+                )
+            )
+            database.captureDao().update(capture.copy(
+                reviewState = CaptureReviewState.RESOLVED,
+                destinationType = CaptureDestinationType.PROBLEM_CASE,
+                destinationId = problemId,
+                reviewedTitle = cleanTitle,
+                reviewedText = cleanText,
+                reviewedAt = now,
+                dismissedAt = null
+            ))
+            addEvent(problemId, "capture_resolved", "Capture saved as a case", capture.sourceLabel ?: capture.sourceKind, now)
+            true
+        }
+
+    /** Attaches reviewed source content as unreviewed evidence to an explicitly selected active case. */
+    suspend fun attachCaptureToCase(captureId: String, problemId: String, title: String, reviewedText: String): Boolean =
+        database.withTransaction {
+            val capture = database.captureDao().getById(captureId) ?: return@withTransaction false
+            if (capture.reviewState !in setOf(CaptureReviewState.UNCLASSIFIED, CaptureReviewState.IN_REVIEW)) return@withTransaction false
+            val problem = database.problemDao().getById(problemId) ?: return@withTransaction false
+            if (problem.archivedAt != null) return@withTransaction false
+            val cleanTitle = ProblemRules.normalizeTitle(title).take(180)
+            val cleanText = reviewedText.trim().take(100_000)
+            if (cleanTitle.isBlank() || cleanText.isBlank()) return@withTransaction false
+            val now = System.currentTimeMillis()
+            val evidenceId = UUID.randomUUID().toString()
+            database.evidenceDao().insert(
+                EvidenceEntity(
+                    id = evidenceId,
+                    problemId = problemId,
+                    title = cleanTitle,
+                    content = cleanText,
+                    sourceUri = capture.sourceUri,
+                    sourceKind = capture.sourceKind,
+                    verificationState = "UNREVIEWED",
+                    capturedAt = capture.capturedAt
+                )
+            )
+            database.captureDao().update(capture.copy(
+                reviewState = CaptureReviewState.RESOLVED,
+                destinationType = CaptureDestinationType.EVIDENCE,
+                destinationId = evidenceId,
+                reviewedTitle = cleanTitle,
+                reviewedText = cleanText,
+                reviewedAt = now,
+                dismissedAt = null
+            ))
+            database.problemDao().touch(problemId, now)
+            addEvent(problemId, "capture_attached", "Capture attached as evidence", cleanTitle, now)
+            true
+        }
+
+    suspend fun dismissCapture(captureId: String, reason: String): Boolean = database.withTransaction {
+        val capture = database.captureDao().getById(captureId) ?: return@withTransaction false
+        if (capture.reviewState !in setOf(CaptureReviewState.UNCLASSIFIED, CaptureReviewState.IN_REVIEW)) return@withTransaction false
+        val cleanReason = reason.trim().take(1_000)
+        if (cleanReason.isBlank()) return@withTransaction false
+        val now = System.currentTimeMillis()
+        database.captureDao().update(capture.copy(
+            reviewState = CaptureReviewState.DISMISSED,
+            destinationType = null,
+            destinationId = null,
+            reviewedAt = null,
+            dismissedAt = now,
+            dispositionNote = cleanReason
+        ))
+        true
+    }
+
     /**
      * Persists a public discovery result as source-linked, unreviewed research evidence.
      * Repeated saves of the same canonical URL return the existing research case.
