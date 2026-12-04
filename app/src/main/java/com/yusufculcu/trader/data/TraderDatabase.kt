@@ -491,6 +491,7 @@ data class CaptureEntity(
     val contentHash: String,
     val dedupeKey: String,
     val triageStatus: String,
+    val classificationState: String,
     val suggestedType: String?,
     val suggestionReason: String?,
     val suggestionConfidence: Float?,
@@ -909,7 +910,7 @@ interface CaptureDao {
         FitAssessmentEvidenceEntity::class,
         FitAssessmentOverrideEntity::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = true
 )
 abstract class TraderDatabase : RoomDatabase() {
@@ -1304,5 +1305,14 @@ val MIGRATION_17_18 = object : Migration(17, 18) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_triageStatus ON captures (triageStatus)")
         db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_contentHash ON captures (contentHash)")
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_captures_dedupeKey ON captures (dedupeKey)")
+    }
+}
+
+
+/** Adds an explicit classification discriminator; existing captures remain unclassified. */
+val MIGRATION_18_19 = object : Migration(18, 19) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE captures ADD COLUMN classificationState TEXT NOT NULL DEFAULT 'UNCLASSIFIED'")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_classificationState ON captures (classificationState)")
     }
 }
