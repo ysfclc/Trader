@@ -83,6 +83,86 @@ class CapturePersistenceTest {
     }
 
     @Test
+    fun ordinaryShareCreatesUnclassifiedCaptureWithoutCreatingCommercialRecords() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val raw = "https://supplier.example/catalog?session=private#details"
+            val id = TraderRepository(database).captureIncomingShare(raw)
+            assertNotNull(id)
+            val capture = database.captureDao().getById(id!!)
+            assertNotNull(capture)
+            assertEquals(CaptureSourceKind.ANDROID_SHARE_URL, capture?.sourceKind)
+            assertEquals("https://supplier.example/catalog", capture?.sourceUri)
+            assertEquals(raw, capture?.rawText)
+            assertEquals(CaptureReviewState.UNCLASSIFIED, capture?.reviewState)
+            assertTrue(capture?.destinationId == null)
+            assertTrue(database.problemDao().getAll().isEmpty())
+            assertTrue(database.organizationDao().getAll().isEmpty())
+            assertTrue(database.supplierOfferDao().getAll().isEmpty())
+            assertTrue(database.buyerRequirementDao().getAll().isEmpty())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun onlyExplicitReviewCanCreateCaseOrAttachEvidence() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val repository = TraderRepository(database)
+            val rawCase = "A general note from another app"
+            val caseCaptureId = repository.captureIncomingShare(rawCase)!!
+            assertTrue(repository.markCaptureInReview(caseCaptureId))
+            assertTrue(repository.resolveCaptureToCase(caseCaptureId, "A user-reviewed case", "Edited case context"))
+            val caseCapture = database.captureDao().getById(caseCaptureId)!!
+            val case = database.problemDao().getById(caseCapture.destinationId!!)!!
+            assertEquals(CaptureReviewState.RESOLVED, caseCapture.reviewState)
+            assertEquals(CaptureDestinationType.PROBLEM_CASE, caseCapture.destinationType)
+            assertEquals(rawCase, case.originalContent)
+            assertEquals("Edited case context", case.description)
+            assertEquals("shared_text", case.inputKind)
+
+            val rawEvidence = "https://example.test/reference"
+            val evidenceCaptureId = repository.captureIncomingShare(rawEvidence)!!
+            assertTrue(repository.attachCaptureToCase(evidenceCaptureId, case.id, "Reference", "Reviewed excerpt"))
+            val evidenceCapture = database.captureDao().getById(evidenceCaptureId)!!
+            val evidence = database.evidenceDao().findBySourceUri("https://example.test/reference")
+            assertNotNull(evidence)
+            assertEquals(CaptureReviewState.RESOLVED, evidenceCapture.reviewState)
+            assertEquals(CaptureDestinationType.EVIDENCE, evidenceCapture.destinationType)
+            assertEquals(evidence?.id, evidenceCapture.destinationId)
+            assertEquals("UNREVIEWED", evidence?.verificationState)
+            assertEquals("Reviewed excerpt", evidence?.content)
+            assertTrue(database.supplierOfferDao().getAll().isEmpty())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun dismissalRetainsPayloadAndCannotLaterResolve() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val repository = TraderRepository(database)
+            val raw = "Do not turn this into an offer"
+            val id = repository.captureIncomingShare(raw)!!
+            assertTrue(repository.dismissCapture(id, "Not relevant"))
+            assertFalse(repository.resolveCaptureToCase(id, "Should fail", raw))
+            val dismissed = database.captureDao().getById(id)!!
+            assertEquals(raw, dismissed.rawText)
+            assertEquals(CaptureReviewState.DISMISSED, dismissed.reviewState)
+            assertEquals("Not relevant", dismissed.dispositionNote)
+            assertNotNull(dismissed.dismissedAt)
+            assertTrue(database.problemDao().getAll().isEmpty())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun capturePayloadAndDispositionAreNotSilentlyChangedByDaoUpdates() = runBlocking {
         val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
             .allowMainThreadQueries().build()
