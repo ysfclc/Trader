@@ -1,3 +1,10 @@
+## 2026-12-04 — Sourcing vertical-slice UI smoke coverage
+
+- Merged [PR #28](https://github.com/ysfclc/Trader/pull/28) into canonical `main` as [d85463f](https://github.com/ysfclc/Trader/commit/d85463fbf7a2c551c3363f423186971a795db03c).
+- Added a Robolectric Compose smoke test using the real TraderApp, TraderApplication, Room database and repositories. It exercises Pipeline → Companies → buyer dossier → requirement and line item → supplier offer with source evidence → explicit SHORTLISTED decision, then verifies persisted records and shortlist handoff availability. The test does not launch Android Sharesheet or send anything externally.
+- PR CI [47312338038](https://github.com/ysfclc/Trader/actions/runs/47312338038) and final main CI [47313458206](https://github.com/ysfclc/Trader/actions/runs/47313458206) passed 208 Android tests (0 failures, 0 errors, 0 skipped), the historical coverage floor, clean build, lint, SBOM/OSV (0 findings), and persistent package/signature checks. The verified build identity is `com.yusufculcu.trader.debug`, `0.14.1-debug`, versionCode 15.
+- The main push-triggered CI did not publish an installable APK. The latest installable artifact remains `0.14.0-debug`; explicit manual workflow approval and physical-device install/update, migration, backup/restore and real sourcing acceptance remain open.
+
 ## 2026-11-27 — Trader 0.14.1 candidate and Sourcing navigation fix
 
 - Merged [PR #23](https://github.com/ysfclc/Trader/pull/23) into canonical `main` as [b34a863](https://github.com/ysfclc/Trader/commit/b34a8635c47a70ed8e52d41f2a0ab4255969daca). Pipeline workspace selection is now parent-owned; Sourcing's `Open Companies` entry and discovery-created organization entry both select Companies through one explicit destination reducer.
