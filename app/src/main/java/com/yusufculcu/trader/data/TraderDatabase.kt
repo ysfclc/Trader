@@ -476,6 +476,7 @@ data class DiscoveryDocumentEntity(
     indices = [
         Index(value = ["capturedAt"]),
         Index(value = ["triageStatus"]),
+        Index(value = ["classificationState"]),
         Index(value = ["contentHash"]),
         Index(value = ["dedupeKey"], unique = true)
     ]
