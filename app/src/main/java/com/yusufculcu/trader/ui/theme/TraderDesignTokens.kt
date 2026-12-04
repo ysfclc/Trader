@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -98,19 +99,19 @@ data class TraderSemanticColors(
 
 internal val LocalTraderSemanticColors = staticCompositionLocalOf {
     TraderSemanticColors(
-        surfaceRaised = Color.White,
-        border = Color.LightGray,
-        textPrimary = Color.Black,
-        textSecondary = Color.DarkGray,
-        textDisabled = Color.Gray,
-        success = Color(0xFF237A4B),
-        warning = Color(0xFF8A5A00),
-        danger = Color(0xFFBA1A1A),
-        info = Color(0xFF245F9A)
+        surfaceRaised = Color.Unspecified,
+        border = Color.Unspecified,
+        textPrimary = Color.Unspecified,
+        textSecondary = Color.Unspecified,
+        textDisabled = Color.Unspecified,
+        success = Color.Unspecified,
+        warning = Color.Unspecified,
+        danger = Color.Unspecified,
+        info = Color.Unspecified
     )
 }
 
-val androidx.compose.material3.MaterialTheme.traderColors: TraderSemanticColors
+val MaterialTheme.traderColors: TraderSemanticColors
     @Composable
     @ReadOnlyComposable
     get() = LocalTraderSemanticColors.current
