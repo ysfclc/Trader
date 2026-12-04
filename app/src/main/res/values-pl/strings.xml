@@ -611,4 +611,5 @@
     <string name="capture_save_failed">Nie udało się zapisać. Element pozostaje w skrzynce odbiorczej.</string>
     <string name="capture_attach_failed">Nie udało się dołączyć elementu. Sprawdź, czy wybrana sprawa jest nadal aktywna.</string>
     <string name="capture_dismiss_failed">Nie udało się odrzucić elementu.</string>
+    <string name="pending_captures_hint">Sprawdź powyższe elementy, aby zdecydować, czy utworzyć sprawę, czy dołączyć dowód.</string>
 </resources>
