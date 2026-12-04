@@ -612,4 +612,10 @@
     <string name="capture_attach_failed">Nie udało się dołączyć elementu. Sprawdź, czy wybrana sprawa jest nadal aktywna.</string>
     <string name="capture_dismiss_failed">Nie udało się odrzucić elementu.</string>
     <string name="pending_captures_hint">Sprawdź powyższe elementy, aby zdecydować, czy utworzyć sprawę, czy dołączyć dowód.</string>
+    <string name="inbox_description">Zbieraj otwarte pytania, przydatne znaleziska i kolejne kroki w jednym miejscu.</string>
+    <string name="source_shared_link">Udostępniony link</string>
+    <string name="source_shared_text">Udostępniony tekst</string>
+    <string name="source_discovery">Odkrywanie</string>
+    <string name="source_created_in_trader">Utworzono w Trader</string>
+    <string name="source_other">Źródło nieokreślone</string>
 </resources>
