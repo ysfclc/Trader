@@ -627,11 +627,9 @@ class TraderBackupManager(
                     else -> false
                 }
         }) { "Backup contains an invalid capture or capture disposition." }
-        val problemIds = snapshot.problems.map { it.id }.toSet()
-        val evidenceIds = snapshot.evidence.map { it.id }.toSet()
         require(snapshot.captures.filter { it.reviewState == CaptureReviewState.RESOLVED }.all { capture ->
             when (capture.destinationType) {
-                CaptureDestinationType.PROBLEM_CASE -> capture.destinationId != null && capture.destinationId in problemIds
+                CaptureDestinationType.PROBLEM_CASE -> capture.destinationId != null && capture.destinationId in problems
                 CaptureDestinationType.EVIDENCE -> capture.destinationId != null && capture.destinationId in evidenceIds
                 else -> false
             }
