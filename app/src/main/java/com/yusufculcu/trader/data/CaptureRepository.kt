@@ -103,7 +103,7 @@ class CaptureRepository(private val database: TraderDatabase) {
         require(title.isNotBlank() && title.length <= CaptureRules.MAX_TITLE_CHARS) {
             "Capture title must contain 1–${CaptureRules.MAX_TITLE_CHARS} characters."
         }
-        val content = draft.content.trim()
+        val content = draft.content
         require(content.isNotBlank() && content.length <= CaptureRules.MAX_CONTENT_CHARS) {
             "Capture content must contain 1–${CaptureRules.MAX_CONTENT_CHARS} characters."
         }
