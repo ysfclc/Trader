@@ -18,6 +18,7 @@ import com.yusufculcu.trader.data.TraderBackupManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -150,6 +151,7 @@ fun TraderApp(
         if (selectedCaptureId == null && pendingCaptures.isNotEmpty()) {
             tab = AppTab.WORK
             workSection = WorkSection.INBOX
+            selectedId = null
             selectedCaptureId = pendingCaptures.first().id
         }
     }
@@ -690,7 +692,7 @@ private fun WorkSectionNavigation(
     onSelect: (WorkSection) -> Unit
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         FilterChip(
@@ -782,7 +784,7 @@ private fun InboxContent(
                 }
             }
         }
-        if (!showArchived && pendingCaptures.isNotEmpty()) {
+        if (!showArchived && search.isBlank() && pendingCaptures.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -809,6 +811,7 @@ private fun InboxContent(
         when {
             visible.isEmpty() && search.isNotBlank() -> Text(stringResource(R.string.no_search_results), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 28.dp))
             visible.isEmpty() && showArchived -> Text(stringResource(R.string.no_archived_cases), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 28.dp))
+            visible.isEmpty() && pendingCaptures.isNotEmpty() -> Text(stringResource(R.string.pending_captures_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 18.dp))
             visible.isEmpty() -> EmptyState()
             else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 100.dp)) {
                 items(visible, key = { it.id }) { problem -> ProblemCard(problem, showArchived) { onOpen(problem) } }
