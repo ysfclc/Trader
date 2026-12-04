@@ -608,7 +608,7 @@ class TraderBackupManager(
             capture.id.isNotBlank() && capture.schemaVersion == 1 && capture.sourceKind in CaptureSourceKind.ALL &&
                 (capture.sourceUri == null || (capture.sourceUri.length <= 2048 && runCatching {
                     val uri = java.net.URI(capture.sourceUri)
-                    uri.scheme?.lowercase() in setOf("http", "https") && !uri.host.isNullOrBlank() && uri.rawUserInfo == null
+                    (uri.scheme?.lowercase() == "http" || uri.scheme?.lowercase() == "https") && !uri.host.isNullOrBlank() && uri.rawUserInfo == null
                 }.getOrDefault(false))) &&
                 (capture.sourceLabel == null || capture.sourceLabel.length <= 200) &&
                 (capture.titleAtCapture == null || capture.titleAtCapture.length <= 300) &&
@@ -622,7 +622,7 @@ class TraderBackupManager(
                 (capture.dispositionNote == null || capture.dispositionNote.length <= 1_000) &&
                 when (capture.reviewState) {
                     CaptureReviewState.UNCLASSIFIED, CaptureReviewState.IN_REVIEW -> capture.destinationType == null && capture.destinationId == null && capture.reviewedAt == null && capture.dismissedAt == null
-                    CaptureReviewState.RESOLVED -> capture.destinationType in CaptureDestinationType.ALL && !capture.destinationId.isNullOrBlank() && capture.reviewedAt != null && capture.dismissedAt == null
+                    CaptureReviewState.RESOLVED -> capture.destinationType != null && capture.destinationType in CaptureDestinationType.ALL && !capture.destinationId.isNullOrBlank() && capture.reviewedAt != null && capture.dismissedAt == null
                     CaptureReviewState.DISMISSED -> capture.destinationType == null && capture.destinationId == null && capture.dismissedAt != null
                     else -> false
                 }
@@ -631,8 +631,8 @@ class TraderBackupManager(
         val evidenceIds = snapshot.evidence.map { it.id }.toSet()
         require(snapshot.captures.filter { it.reviewState == CaptureReviewState.RESOLVED }.all { capture ->
             when (capture.destinationType) {
-                CaptureDestinationType.PROBLEM_CASE -> capture.destinationId in problemIds
-                CaptureDestinationType.EVIDENCE -> capture.destinationId in evidenceIds
+                CaptureDestinationType.PROBLEM_CASE -> capture.destinationId != null && capture.destinationId in problemIds
+                CaptureDestinationType.EVIDENCE -> capture.destinationId != null && capture.destinationId in evidenceIds
                 else -> false
             }
         }) { "A resolved capture points to a missing or unsupported destination." }
