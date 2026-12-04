@@ -595,4 +595,20 @@
     <string name="company_identity_mark_distinct">Różne osoby</string>
     <string name="company_identity_reopen">Otwórz ponownie</string>
     <string name="company_identity_history">Historia weryfikacji tożsamości</string>
+    <string name="pending_captures_count">%1$d elementów oczekuje na sprawdzenie</string>
+    <string name="review_capture">Sprawdź</string>
+    <string name="capture_review_title">Sprawdź udostępnioną treść</string>
+    <string name="capture_review_hint">Sprawdź oryginalną treść i wybierz, czym ma się stać. Nic nie zostanie automatycznie zamienione w ofertę ani zadanie.</string>
+    <string name="capture_source_value">Źródło: %1$s</string>
+    <string name="capture_title_label">Tytuł</string>
+    <string name="capture_content_label">Treść</string>
+    <string name="save_as_case">Zapisz jako sprawę</string>
+    <string name="attach_to_existing_case">Dołącz do sprawy</string>
+    <string name="choose_case">Wybierz sprawę</string>
+    <string name="keep_for_later">Zostaw na później</string>
+    <string name="discard_capture">Odrzuć</string>
+    <string name="discard_capture_confirmation">Element zostanie oznaczony jako odrzucony. Oryginalna treść i źródło pozostaną w historii obszaru roboczego.</string>
+    <string name="capture_save_failed">Nie udało się zapisać. Element pozostaje w skrzynce odbiorczej.</string>
+    <string name="capture_attach_failed">Nie udało się dołączyć elementu. Sprawdź, czy wybrana sprawa jest nadal aktywna.</string>
+    <string name="capture_dismiss_failed">Nie udało się odrzucić elementu.</string>
 </resources>
