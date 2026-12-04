@@ -83,6 +83,30 @@ The following are grounded in the existing Kotlin data classes/repositories:
 
 Field-level validators must live in repositories/domain rules, not only in Compose form validation. Monetary values use integer minor units plus ISO currency; dates retain source text if parsing is uncertain; phone numbers and URLs are normalized without discarding the original evidence.
 
+### 2.4 Proposed schemas for currently unsupported entity types
+
+These are product contracts, not claims that the tables already exist. Promotion remains disabled until each table, DAO, repository, migration, backup codec, validation and tests ship together.
+
+| Entity | Required fields | Optional fields / validation | Relationships |
+|---|---|---|---|
+| SupplierCapabilityEntity | id: UUID; organizationId: FK; capabilityName: String; status: enum; createdAt/updatedAt: epoch ms | process, capabilityCategory, materials, equipmentDescription, specificationText, toleranceText, capacityDescription, locationText, limitations, notes: nullable strings; status DRAFT/REVIEWED/ACTIVE/ARCHIVED | belongs to one supplier Organization; CapabilityEvidence links it to OrganizationSource records; reviewed/active capability requires at least one source |
+| JobPostingEntity | id: UUID; organizationId: FK; title: String; status: enum; createdAt/updatedAt: epoch ms | description, employmentType, locationText, remotePolicy, compensationMinMinorUnits, compensationMaxMinorUnits, currency, publishedAt, closesAt: nullable; currency ISO-4217; amounts non-negative and min ≤ max; status DRAFT/OPEN/CLOSED/ARCHIVED | belongs to one employer Organization; source evidence relation; never becomes a supplier offer |
+| ServiceNeedEntity | id: UUID; organizationId: FK; title: String; status: enum; createdAt/updatedAt: epoch ms | description, category, scopeText, locationText, requiredByText, budgetMinorUnits, currency, notes: nullable; amount non-negative; currency ISO-4217; status DRAFT/OPEN/ON_HOLD/CLOSED | belongs to one requesting Organization; source evidence relation; distinct from operator ProblemEntity |
+| CommunicationEntity | id: UUID; channel: enum; direction: enum; happenedAt: epoch ms; createdAt/updatedAt: epoch ms | subject, body, externalReference: nullable; direction INBOUND/OUTBOUND/INTERNAL; channel EMAIL/PHONE/MEETING/CHAT/LETTER/NOTE | participants are normalized CommunicationParticipant rows; optional Organization/Person links; originating Capture retained; never send automatically |
+| TaskEntity | id: UUID; title: String; status: enum; createdAt/updatedAt: epoch ms | description, dueAt, completedAt, priority: nullable; status OPEN/IN_PROGRESS/WAITING/DONE/CANCELLED; due/completed times epoch ms | owner is a local user/profile; optional relatedEntityType + relatedEntityId must be paired; source capture retained |
+
+These schemas intentionally do not use a generic “other” type. New entity categories require an explicit discriminator, their own validation contract and a migration/repository/test slice before promotion becomes available.
+
+### 2.5 Supporting record contracts
+
+- OrganizationSource is a source snapshot attached to exactly one Organization; source URL, title, excerpt, kind and capture time are required.
+- OrganizationClaim belongs to one Organization and one OrganizationSource; field, statement and review state are required. Claim review states remain explicit and source-backed.
+- BuyerRequirementLineItem belongs to one BuyerRequirement; product name is required; specification, quantity, unit and target unit price are optional.
+- SupplierOfferLineItem belongs to one SupplierOffer; product name is required; specification, material, available quantity/unit, MOQ, unit price/currency and lead time are optional.
+- ProductEvidence links one Product to one OrganizationSource; it does not assert stock, price or buyer fit.
+- SourcingReview links one BuyerRequirement to one SupplierOffer; status and rationale are review data, not proof of equivalence.
+- OpportunityEntity is an optional one-to-one profile on ProblemEntity, explicitly created by the operator. It is not a capture type or canonical company record.
+
 ### 2.4 Relationships and invariants
 
 - Capture has no foreign key to a domain record: it must survive rejected suggestions and deleted/merged targets.
