@@ -470,6 +470,37 @@ data class DiscoveryDocumentEntity(
     val publishedAt: Long?, val retrievedAt: Long
 )
 
+@Entity(
+    tableName = "captures",
+    indices = [
+        Index(value = ["capturedAt"]),
+        Index(value = ["triageStatus"]),
+        Index(value = ["contentHash"]),
+        Index(value = ["dedupeKey"], unique = true)
+    ]
+)
+data class CaptureEntity(
+    @PrimaryKey val id: String,
+    val captureMethod: String,
+    val title: String,
+    val content: String,
+    val sourceUri: String?,
+    val sourceLabel: String?,
+    val capturedAt: Long,
+    val sourceTimestamp: Long?,
+    val contentHash: String,
+    val dedupeKey: String,
+    val triageStatus: String,
+    val suggestedType: String?,
+    val suggestionReason: String?,
+    val suggestionConfidence: Float?,
+    val confirmedType: String?,
+    val promotedEntityType: String?,
+    val promotedEntityId: String?,
+    val reviewedAt: Long?,
+    val updatedAt: Long
+)
+
 @Entity(tableName = "organizations", indices = [Index(value = ["updatedAt"]), Index(value = ["domain"])])
 data class OrganizationEntity(
     @PrimaryKey val id: String,
@@ -815,6 +846,33 @@ interface FitAssessmentOverrideDao {
     suspend fun deleteAll()
 }
 
+@Dao
+interface CaptureDao {
+    @Query("SELECT * FROM captures WHERE triageStatus = 'UNREVIEWED' ORDER BY capturedAt DESC, id ASC")
+    fun observeInbox(): Flow<List<CaptureEntity>>
+
+    @Query("SELECT * FROM captures ORDER BY capturedAt DESC, id ASC")
+    fun observeAll(): Flow<List<CaptureEntity>>
+
+    @Query("SELECT * FROM captures WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): CaptureEntity?
+
+    @Query("SELECT * FROM captures WHERE dedupeKey = :dedupeKey LIMIT 1")
+    suspend fun findByDedupeKey(dedupeKey: String): CaptureEntity?
+
+    @Query("SELECT * FROM captures")
+    suspend fun getAll(): List<CaptureEntity>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(capture: CaptureEntity)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(items: List<CaptureEntity>)
+
+    @Query("DELETE FROM captures")
+    suspend fun deleteAll()
+}
+
 @Database(
     entities = [
         ProblemEntity::class,
@@ -830,6 +888,7 @@ interface FitAssessmentOverrideDao {
         DiscoveryRunEntity::class,
         SourceRunEntity::class,
         DiscoveryDocumentEntity::class,
+        CaptureEntity::class,
         OrganizationEntity::class,
         OrganizationSourceEntity::class,
         OrganizationClaimEntity::class,
@@ -850,7 +909,7 @@ interface FitAssessmentOverrideDao {
         FitAssessmentEvidenceEntity::class,
         FitAssessmentOverrideEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = true
 )
 abstract class TraderDatabase : RoomDatabase() {
@@ -867,6 +926,7 @@ abstract class TraderDatabase : RoomDatabase() {
     abstract fun discoveryRunDao(): DiscoveryRunDao
     abstract fun sourceRunDao(): SourceRunDao
     abstract fun discoveryDocumentDao(): DiscoveryDocumentDao
+    abstract fun captureDao(): CaptureDao
     abstract fun organizationDao(): OrganizationDao
     abstract fun organizationSourceDao(): OrganizationSourceDao
     abstract fun organizationClaimDao(): OrganizationClaimDao
@@ -1211,5 +1271,38 @@ val MIGRATION_16_17 = object : Migration(16, 17) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_identity_decisions_secondPersonId ON organization_person_identity_decisions (secondPersonId)")
         db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_identity_decisions_sourceId ON organization_person_identity_decisions (sourceId)")
         db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_identity_decisions_organizationId_firstPersonId_secondPersonId_reviewedAt ON organization_person_identity_decisions (organizationId, firstPersonId, secondPersonId, reviewedAt)")
+    }
+}
+
+
+/** Adds neutral, unclassified capture storage without rewriting any existing domain records. */
+val MIGRATION_17_18 = object : Migration(17, 18) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS captures (
+            id TEXT NOT NULL,
+            captureMethod TEXT NOT NULL,
+            title TEXT NOT NULL,
+            content TEXT NOT NULL,
+            sourceUri TEXT,
+            sourceLabel TEXT,
+            capturedAt INTEGER NOT NULL,
+            sourceTimestamp INTEGER,
+            contentHash TEXT NOT NULL,
+            dedupeKey TEXT NOT NULL,
+            triageStatus TEXT NOT NULL,
+            suggestedType TEXT,
+            suggestionReason TEXT,
+            suggestionConfidence REAL,
+            confirmedType TEXT,
+            promotedEntityType TEXT,
+            promotedEntityId TEXT,
+            reviewedAt INTEGER,
+            updatedAt INTEGER NOT NULL,
+            PRIMARY KEY(id)
+        )""".trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_capturedAt ON captures (capturedAt)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_triageStatus ON captures (triageStatus)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_contentHash ON captures (contentHash)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_captures_dedupeKey ON captures (dedupeKey)")
     }
 }
