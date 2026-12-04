@@ -709,7 +709,7 @@ private fun InboxContent(
         if (!showArchived && pendingCaptures.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.pending_captures_count, pendingCaptures.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     pendingCaptures.forEach { capture ->
                         Row(
