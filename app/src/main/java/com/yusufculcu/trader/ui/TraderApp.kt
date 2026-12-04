@@ -685,7 +685,6 @@ private fun BackupDialog(
 }
 
 @Composable
-@Composable
 private fun WorkSectionNavigation(
     selected: WorkSection,
     onSelect: (WorkSection) -> Unit
