@@ -91,7 +91,7 @@ class TraderRepository(private val database: TraderDatabase) {
             !parsed.host.isNullOrBlank() && parsed.rawUserInfo == null
         val safeSourceUri = if (isHttpUrl) {
             runCatching {
-                java.net.URI(parsed!!.scheme.lowercase(), null, parsed.host, parsed.port, parsed.path, null, null)
+                java.net.URI(parsed!!.scheme!!.lowercase(), null, parsed.host, parsed.port, parsed.path, null, null)
                     .toASCIIString().takeIf { it.length <= 2_048 }
             }.getOrNull()
         } else null
@@ -150,7 +150,7 @@ class TraderRepository(private val database: TraderDatabase) {
                     constraintsText = "",
                     category = "Captured",
                     status = ProblemStatus.OPEN.name,
-                    inputKind = capture.sourceKind.lowercase(),
+                    inputKind = if (capture.sourceKind == CaptureSourceKind.ANDROID_SHARE_URL) "shared_url" else "shared_text",
                     originalContent = capture.rawText,
                     sourceUri = capture.sourceUri,
                     outcomeNote = "",
