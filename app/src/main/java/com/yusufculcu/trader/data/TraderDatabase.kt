@@ -851,7 +851,7 @@ interface FitAssessmentOverrideDao {
         FitAssessmentEvidenceEntity::class,
         FitAssessmentOverrideEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = true
 )
 abstract class TraderDatabase : RoomDatabase() {
