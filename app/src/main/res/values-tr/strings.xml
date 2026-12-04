@@ -612,4 +612,10 @@
     <string name="capture_attach_failed">İçerik eklenemedi. Seçilen vakanın hâlâ etkin olduğunu kontrol et.</string>
     <string name="capture_dismiss_failed">İçerik reddedilemedi.</string>
     <string name="pending_captures_hint">Yukarıdaki içerikleri inceleyerek bir vaka oluşturacağına veya kanıt ekleyeceğine karar ver.</string>
+    <string name="inbox_description">Açık soruları, yararlı bulguları ve sonraki adımları tek yerde tut.</string>
+    <string name="source_shared_link">Paylaşılan bağlantı</string>
+    <string name="source_shared_text">Paylaşılan metin</string>
+    <string name="source_discovery">Keşif</string>
+    <string name="source_created_in_trader">Trader içinde oluşturuldu</string>
+    <string name="source_other">Kaynak belirtilmedi</string>
 </resources>
