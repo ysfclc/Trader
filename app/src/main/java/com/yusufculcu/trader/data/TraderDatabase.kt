@@ -1,5 +1,6 @@
 package com.yusufculcu.trader.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -491,7 +492,7 @@ data class CaptureEntity(
     val contentHash: String,
     val dedupeKey: String,
     val triageStatus: String,
-    val classificationState: String,
+    @ColumnInfo(defaultValue = "'UNCLASSIFIED'") val classificationState: String,
     val suggestedType: String?,
     val suggestionReason: String?,
     val suggestionConfidence: Float?,
