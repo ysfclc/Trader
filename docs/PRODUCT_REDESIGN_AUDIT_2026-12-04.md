@@ -136,13 +136,14 @@ The UI must distinguish:
 | Organization | A real company or institution | Identity must be reviewed; an article headline is not a company name |
 | Person | A person connected to an organization | Preserve source and identity uncertainty; never silently merge |
 | Buyer requirement | A buyer's expressed need/request | Evidence must support buyer-side demand |
-| Supplier capability / offer | A supplier's stated ability or willingness to supply | Must be supplier-side; preserve exact statement, item, source and uncertainty |
+| Supplier capability | A supplier's process, equipment, material or production capability | Separate capability schema required; do not imply stock, price or a commercial commitment |
+| Supplier offer | A supplier's explicit willingness to supply a specified item | Existing SupplierOffer + line item; require supplier organization and source evidence; do not infer missing commercial terms |
 | Product / SKU | A product identity or catalogue item | Does not imply stock, price, capacity or availability |
 | Job / role | An employer's vacancy or hiring need | Keep employer, role and source distinct |
 | Service need | An organization's problem that a service may address | Do not convert a general article into a sales opportunity |
 | Task / follow-up | An intentional next action | Must have an explicit owner/action; never inferred as completed |
 
-A supplier offer is never the catch-all for a commercial-looking page. Buyer demand, supplier capability, product identity, company identity and generic research are separate concepts.
+A supplier offer is never the catch-all for a commercial-looking page. Buyer demand, supplier capability, supplier offer, product identity, company identity and generic research are separate concepts.
 
 ### Human review and AI boundaries
 
