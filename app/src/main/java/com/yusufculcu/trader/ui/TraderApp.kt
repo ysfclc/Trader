@@ -995,7 +995,6 @@ private fun ProblemCard(problem: ProblemEntity, isArchived: Boolean, onClick: ()
 }
 
 @Composable
-@Composable
 private fun inputSourceLabel(inputKind: String): String = when (inputKind) {
     "shared_url" -> stringResource(R.string.source_shared_link)
     "shared_text" -> stringResource(R.string.source_shared_text)
