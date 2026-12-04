@@ -151,10 +151,10 @@ fun OrganizationsScreen(
                     items(visible, key = { it.id }) { organization ->
                         Card(
                             onClick = { selectedOrganizationId = organization.id },
-                            modifier = Modifier.fillMaxWidth().testTag("company-card-${organization.id}"),
+                            modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Column(Modifier.padding(16.dp).testTag("company-card-${organization.id}"), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(organization.canonicalName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 val location = listOfNotNull(organization.city, organization.country).joinToString(" · ")
                                 val meta = listOfNotNull(organization.domain, location.takeIf { it.isNotBlank() }).joinToString(" · ")
