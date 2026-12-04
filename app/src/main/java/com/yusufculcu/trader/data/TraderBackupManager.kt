@@ -326,7 +326,12 @@ class TraderBackupManager(
             discoveryDocuments = if (backupSchemaVersion >= 7 && root.has("discoveryDocuments")) decodeArray(root, "discoveryDocuments", ::decodeDiscoveryDocument) else emptyList(),
             captures = if (backupSchemaVersion >= 18) {
                 require(root.has("captures")) { "Backup is missing neutral capture records." }
-                decodeArray(root, "captures", ::decodeCapture)
+                decodeArray(root, "captures") { row ->
+                    if (backupSchemaVersion >= 19) {
+                        require(row.has("classificationState")) { "Backup capture is missing its classification state." }
+                    }
+                    decodeCapture(row)
+                }
             } else emptyList(),
             organizations = if (backupSchemaVersion >= 8 && root.has("organizations")) decodeArray(root, "organizations", ::decodeOrganization) else emptyList(),
             organizationSources = if (backupSchemaVersion >= 8 && root.has("organizationSources")) decodeArray(root, "organizationSources", ::decodeOrganizationSource) else emptyList(),
@@ -463,6 +468,7 @@ class TraderBackupManager(
                 Regex("^[a-f0-9]{64}$").matches(row.contentHash) &&
                 Regex("^[a-f0-9]{64}$").matches(row.dedupeKey) &&
                 row.triageStatus in CaptureTriageStatus.ALL &&
+                row.classificationState in CaptureClassificationState.ALL &&
                 (row.suggestedType == null || row.suggestedType in CaptureType.ALL) &&
                 (row.suggestionReason == null || row.suggestionReason.length <= 1_000) &&
                 (row.suggestionConfidence == null || row.suggestionConfidence in 0f..1f) &&
@@ -470,7 +476,18 @@ class TraderBackupManager(
                 (row.promotedEntityType == null) == (row.promotedEntityId == null) &&
                 (row.promotedEntityType == null || row.promotedEntityType.length <= 80) &&
                 (row.promotedEntityId == null || row.promotedEntityId.length <= 128) &&
-                (row.reviewedAt == null || row.reviewedAt >= 0) && row.updatedAt >= row.capturedAt
+                (row.reviewedAt == null || row.reviewedAt >= 0) && row.updatedAt >= row.capturedAt &&
+                when (row.classificationState) {
+                    CaptureClassificationState.UNCLASSIFIED ->
+                        row.confirmedType == null && row.promotedEntityType == null && row.promotedEntityId == null
+                    CaptureClassificationState.SUGGESTED ->
+                        row.suggestedType != null && row.confirmedType == null && row.promotedEntityType == null && row.promotedEntityId == null
+                    CaptureClassificationState.CONFIRMED ->
+                        row.confirmedType != null && row.promotedEntityType == null && row.promotedEntityId == null
+                    CaptureClassificationState.PROMOTED ->
+                        row.confirmedType != null && row.promotedEntityType != null && row.promotedEntityId != null
+                    else -> false
+                }
         }) { "Backup contains an invalid neutral capture." }
         val organizationIds = snapshot.organizations.map { it.id }.toSet()
         val organizationSources = snapshot.organizationSources.associateBy { it.id }
@@ -792,7 +809,8 @@ class TraderBackupManager(
         "id" to row.id, "captureMethod" to row.captureMethod, "title" to row.title, "content" to row.content,
         "sourceUri" to row.sourceUri, "sourceLabel" to row.sourceLabel, "capturedAt" to row.capturedAt,
         "sourceTimestamp" to row.sourceTimestamp, "contentHash" to row.contentHash, "dedupeKey" to row.dedupeKey,
-        "triageStatus" to row.triageStatus, "suggestedType" to row.suggestedType,
+        "triageStatus" to row.triageStatus, "classificationState" to row.classificationState,
+        "suggestedType" to row.suggestedType,
         "suggestionReason" to row.suggestionReason, "suggestionConfidence" to row.suggestionConfidence,
         "confirmedType" to row.confirmedType, "promotedEntityType" to row.promotedEntityType,
         "promotedEntityId" to row.promotedEntityId, "reviewedAt" to row.reviewedAt, "updatedAt" to row.updatedAt
@@ -802,7 +820,9 @@ class TraderBackupManager(
         content = o.getString("content"), sourceUri = o.stringOrNull("sourceUri"), sourceLabel = o.stringOrNull("sourceLabel"),
         capturedAt = o.getLong("capturedAt"), sourceTimestamp = o.longOrNull("sourceTimestamp"),
         contentHash = o.getString("contentHash"), dedupeKey = o.getString("dedupeKey"),
-        triageStatus = o.getString("triageStatus"), suggestedType = o.stringOrNull("suggestedType"),
+        triageStatus = o.getString("triageStatus"),
+        classificationState = o.stringOrNull("classificationState") ?: CaptureClassificationState.UNCLASSIFIED,
+        suggestedType = o.stringOrNull("suggestedType"),
         suggestionReason = o.stringOrNull("suggestionReason"),
         suggestionConfidence = if (o.isNull("suggestionConfidence")) null else o.getDouble("suggestionConfidence").toFloat(),
         confirmedType = o.stringOrNull("confirmedType"), promotedEntityType = o.stringOrNull("promotedEntityType"),
@@ -1020,8 +1040,8 @@ class TraderBackupManager(
 
     companion object {
         private const val MIN_SNAPSHOT_VERSION = 1
-        private const val SNAPSHOT_VERSION = 14
-        private const val DATABASE_SCHEMA_VERSION = 18
+        private const val SNAPSHOT_VERSION = 15
+        private const val DATABASE_SCHEMA_VERSION = 19
         private const val MIN_SUPPORTED_DATABASE_SCHEMA_VERSION = 3
         private const val FORMAT_VERSION: Byte = 1
         private val MAGIC = "TRDBKUP!".toByteArray(StandardCharsets.US_ASCII)
