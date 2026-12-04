@@ -611,4 +611,5 @@
     <string name="capture_save_failed">Could not save this capture. It remains in your inbox.</string>
     <string name="capture_attach_failed">Could not attach this capture. Check that the selected case is still active.</string>
     <string name="capture_dismiss_failed">Could not dismiss this capture.</string>
+    <string name="pending_captures_hint">Review the captures above to decide whether to create a case or attach evidence.</string>
 </resources>
