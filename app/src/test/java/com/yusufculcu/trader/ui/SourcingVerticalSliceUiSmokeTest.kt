@@ -118,7 +118,7 @@ class SourcingVerticalSliceUiSmokeTest {
         // Real bottom navigation -> Companies workspace -> buyer dossier.
         composeRule.onNodeWithTag("tab-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
-        composeRule.onNodeWithText("Buyer Co").performClick()
+        composeRule.onNodeWithText("Buyer Co", useUnmergedTree = true).performClick()
         awaitTag("buyer-add-requirement")
 
         // Create a buyer requirement and a structured requirement line item.
