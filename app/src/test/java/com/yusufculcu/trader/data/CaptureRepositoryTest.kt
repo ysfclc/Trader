@@ -59,6 +59,7 @@ class CaptureRepositoryTest {
             assertEquals(originalText, capture.content)
             assertEquals("https://supplier.example/catalogue", capture.sourceUri)
             assertEquals(CaptureTriageStatus.UNREVIEWED, capture.triageStatus)
+            assertEquals(CaptureClassificationState.UNCLASSIFIED, capture.classificationState)
             assertNull(capture.suggestedType)
             assertNull(capture.suggestionReason)
             assertNull(capture.suggestionConfidence)
