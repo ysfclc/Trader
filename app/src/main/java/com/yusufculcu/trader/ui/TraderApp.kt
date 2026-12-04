@@ -77,7 +77,8 @@ import java.util.Date
 import java.util.Calendar
 import java.util.Locale
 
-private enum class AppTab { DISCOVER, WORK, LIVE, STUDIO }
+// Keep legacy enum constants so Android can deserialize saved instance state from older app versions.
+private enum class AppTab { DISCOVER, WORK, LIVE, STUDIO, INBOX, SOURCING, PIPELINE, ACTIVITY, BROWSER, AI }
 private enum class WorkSection { INBOX, SOURCING, PIPELINE, ACTIVITY }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -147,6 +148,17 @@ fun TraderApp(
     }
     val selected = (problems + archivedProblems).firstOrNull { it.id == selectedId }
     val selectedCapture = pendingCaptures.firstOrNull { it.id == selectedCaptureId }
+    LaunchedEffect(tab) {
+        when (tab) {
+            AppTab.INBOX -> { workSection = WorkSection.INBOX; tab = AppTab.WORK }
+            AppTab.SOURCING -> { workSection = WorkSection.SOURCING; tab = AppTab.WORK }
+            AppTab.PIPELINE -> { workSection = WorkSection.PIPELINE; tab = AppTab.WORK }
+            AppTab.ACTIVITY -> { workSection = WorkSection.ACTIVITY; tab = AppTab.WORK }
+            AppTab.BROWSER -> tab = AppTab.LIVE
+            AppTab.AI -> tab = AppTab.STUDIO
+            else -> Unit
+        }
+    }
     LaunchedEffect(pendingCaptures.map { it.id }) {
         if (selectedCaptureId == null && pendingCaptures.isNotEmpty()) {
             tab = AppTab.WORK
