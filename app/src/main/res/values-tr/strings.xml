@@ -611,4 +611,5 @@
     <string name="capture_save_failed">İçerik kaydedilemedi. Gelen kutusunda kalacak.</string>
     <string name="capture_attach_failed">İçerik eklenemedi. Seçilen vakanın hâlâ etkin olduğunu kontrol et.</string>
     <string name="capture_dismiss_failed">İçerik reddedilemedi.</string>
+    <string name="pending_captures_hint">Yukarıdaki içerikleri inceleyerek bir vaka oluşturacağına veya kanıt ekleyeceğine karar ver.</string>
 </resources>
