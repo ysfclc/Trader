@@ -43,6 +43,9 @@
     <string name="action_label">Działanie</string>
     <string name="add">Dodaj</string>
     <string name="inbox">Skrzynka</string>
+    <string name="work_nav">Praca</string>
+    <string name="live_nav">Na żywo</string>
+    <string name="studio_nav">Studio</string>
     <string name="outcome_confirmed_by_user">Użytkownik potwierdził rezultat</string>
 
     <string name="event_problem_captured">Zapisano problem</string>
@@ -592,4 +595,27 @@
     <string name="company_identity_mark_distinct">Różne osoby</string>
     <string name="company_identity_reopen">Otwórz ponownie</string>
     <string name="company_identity_history">Historia weryfikacji tożsamości</string>
+    <string name="pending_captures_count">%1$d elementów oczekuje na sprawdzenie</string>
+    <string name="review_capture">Sprawdź</string>
+    <string name="capture_review_title">Sprawdź udostępnioną treść</string>
+    <string name="capture_review_hint">Sprawdź oryginalną treść i wybierz, czym ma się stać. Nic nie zostanie automatycznie zamienione w ofertę ani zadanie.</string>
+    <string name="capture_source_value">Źródło: %1$s</string>
+    <string name="capture_title_label">Tytuł</string>
+    <string name="capture_content_label">Treść</string>
+    <string name="save_as_case">Zapisz jako sprawę</string>
+    <string name="attach_to_existing_case">Dołącz do sprawy</string>
+    <string name="choose_case">Wybierz sprawę</string>
+    <string name="keep_for_later">Zostaw na później</string>
+    <string name="discard_capture">Odrzuć</string>
+    <string name="discard_capture_confirmation">Element zostanie oznaczony jako odrzucony. Oryginalna treść i źródło pozostaną w historii obszaru roboczego.</string>
+    <string name="capture_save_failed">Nie udało się zapisać. Element pozostaje w skrzynce odbiorczej.</string>
+    <string name="capture_attach_failed">Nie udało się dołączyć elementu. Sprawdź, czy wybrana sprawa jest nadal aktywna.</string>
+    <string name="capture_dismiss_failed">Nie udało się odrzucić elementu.</string>
+    <string name="pending_captures_hint">Sprawdź powyższe elementy, aby zdecydować, czy utworzyć sprawę, czy dołączyć dowód.</string>
+    <string name="inbox_description">Zbieraj otwarte pytania, przydatne znaleziska i kolejne kroki w jednym miejscu.</string>
+    <string name="source_shared_link">Udostępniony link</string>
+    <string name="source_shared_text">Udostępniony tekst</string>
+    <string name="source_discovery">Odkrywanie</string>
+    <string name="source_created_in_trader">Utworzono w Trader</string>
+    <string name="source_other">Źródło nieokreślone</string>
 </resources>

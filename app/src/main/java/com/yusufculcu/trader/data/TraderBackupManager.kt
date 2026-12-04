@@ -41,6 +41,7 @@ class TraderBackupManager(
             val snapshot = database.withTransaction {
                 BackupSnapshot(
                     problems = database.problemDao().getAll(),
+                    captures = database.captureDao().getAll(),
                     planSteps = database.planStepDao().getAll(),
                     activityEvents = database.activityDao().getAll(),
                     evidence = database.evidenceDao().getAll(),
@@ -137,6 +138,7 @@ class TraderBackupManager(
                     discoverySourceStore?.replaceAll(snapshot.discoverySources)
                     database.withTransaction {
                         database.workflowEventDao().deleteAll()
+                        database.captureDao().deleteAll()
                         database.fitAssessmentOverrideDao().deleteAll()
                         database.fitAssessmentEvidenceDao().deleteAll()
                         database.fitAssessmentDao().deleteAll()
@@ -170,6 +172,7 @@ class TraderBackupManager(
                         database.problemDao().deleteAll()
 
                         database.problemDao().insertAll(snapshot.problems)
+                        database.captureDao().insertAll(snapshot.captures)
                         database.opportunityDao().insertAll(snapshot.opportunities)
                         database.planStepDao().insertAll(snapshot.planSteps)
                         database.activityDao().insertAll(snapshot.activityEvents)
@@ -256,6 +259,7 @@ class TraderBackupManager(
             .put("databaseSchemaVersion", DATABASE_SCHEMA_VERSION)
             .put("createdAt", System.currentTimeMillis())
             .put("problems", jsonArray(snapshot.problems, ::encodeProblem))
+            .put("captures", jsonArray(snapshot.captures, ::encodeCapture))
             .put("planSteps", jsonArray(snapshot.planSteps, ::encodePlanStep))
             .put("activityEvents", jsonArray(snapshot.activityEvents, ::encodeActivity))
             .put("evidence", jsonArray(snapshot.evidence, ::encodeEvidence))
@@ -307,6 +311,7 @@ class TraderBackupManager(
         }
         val snapshot = BackupSnapshot(
             problems = decodeArray(root, "problems", ::decodeProblem),
+            captures = if (backupSchemaVersion >= 18) { require(root.has("captures")) { "Backup is missing its capture intake records." }; decodeArray(root, "captures", ::decodeCapture) } else emptyList(),
             planSteps = decodeArray(root, "planSteps", ::decodePlanStep),
             activityEvents = decodeArray(root, "activityEvents", ::decodeActivity),
             evidence = decodeArray(root, "evidence", ::decodeEvidence),
@@ -345,7 +350,7 @@ class TraderBackupManager(
     }
 
     private fun validateSnapshot(snapshot: BackupSnapshot) {
-        val rowCount = snapshot.problems.size.toLong() + snapshot.planSteps.size +
+        val rowCount = snapshot.problems.size.toLong() + snapshot.captures.size + snapshot.planSteps.size +
             snapshot.activityEvents.size + snapshot.evidence.size + snapshot.opportunities.size + snapshot.workflowRuns.size +
             snapshot.workflowSteps.size + snapshot.workflowEvents.size + snapshot.discoverySources.size + snapshot.proofAssets.size + snapshot.discoveryStrategies.size + snapshot.discoveryRuns.size + snapshot.sourceRuns.size + snapshot.discoveryDocuments.size + snapshot.organizations.size + snapshot.organizationSources.size + snapshot.organizationClaims.size + snapshot.organizationPeople.size + snapshot.organizationPersonAliases.size + snapshot.organizationPersonIdentityDecisions.size + snapshot.buyerRequirements.size + snapshot.buyerRequirementItems.size + snapshot.buyerRequirementEvidence.size + snapshot.supplierOffers.size + snapshot.supplierOfferItems.size + snapshot.supplierOfferEvidence.size + snapshot.sourcingReviews.size + snapshot.businessActivityEvents.size + snapshot.products.size + snapshot.productEvidence.size + snapshot.fitAssessments.size +
             snapshot.fitAssessmentEvidence.size + snapshot.fitAssessmentOverrides.size
@@ -355,6 +360,7 @@ class TraderBackupManager(
             require(values.size == values.toSet().size) { "Backup contains duplicate $label identifiers." }
         }
         unique(snapshot.problems.map { it.id }, "case")
+        unique(snapshot.captures.map { it.id }, "capture")
         unique(snapshot.planSteps.map { it.id }, "plan-step")
         unique(snapshot.activityEvents.map { it.id }, "activity-event")
         unique(snapshot.evidence.map { it.id }, "evidence")
@@ -598,6 +604,37 @@ class TraderBackupManager(
             run != null && (event.stepId == null || steps[event.stepId]?.workflowRunId == run.id)
         }) { "A workflow event points to a missing run or unrelated step." }
 
+        require(snapshot.captures.all { capture ->
+            capture.id.isNotBlank() && capture.schemaVersion == 1 && capture.sourceKind in CaptureSourceKind.ALL &&
+                (capture.sourceUri == null || (capture.sourceUri.length <= 2048 && runCatching {
+                    val uri = java.net.URI(capture.sourceUri)
+                    (uri.scheme?.lowercase() == "http" || uri.scheme?.lowercase() == "https") && !uri.host.isNullOrBlank() && uri.rawUserInfo == null
+                }.getOrDefault(false))) &&
+                (capture.sourceLabel == null || capture.sourceLabel.length <= 200) &&
+                (capture.titleAtCapture == null || capture.titleAtCapture.length <= 300) &&
+                capture.rawText.isNotBlank() && capture.rawText.length <= 100_000 &&
+                Regex("^[a-f0-9]{64}$").matches(capture.payloadHash) && capture.capturedAt >= 0 &&
+                capture.reviewState in CaptureReviewState.ALL &&
+                (capture.reviewedTitle == null || capture.reviewedTitle.length <= 300) &&
+                (capture.reviewedText == null || capture.reviewedText.length <= 100_000) &&
+                (capture.reviewedAt == null || capture.reviewedAt >= 0) &&
+                (capture.dismissedAt == null || capture.dismissedAt >= 0) &&
+                (capture.dispositionNote == null || capture.dispositionNote.length <= 1_000) &&
+                when (capture.reviewState) {
+                    CaptureReviewState.UNCLASSIFIED, CaptureReviewState.IN_REVIEW -> capture.destinationType == null && capture.destinationId == null && capture.reviewedAt == null && capture.dismissedAt == null
+                    CaptureReviewState.RESOLVED -> capture.destinationType != null && capture.destinationType in CaptureDestinationType.ALL && !capture.destinationId.isNullOrBlank() && capture.reviewedAt != null && capture.dismissedAt == null
+                    CaptureReviewState.DISMISSED -> capture.destinationType == null && capture.destinationId == null && capture.dismissedAt != null
+                    else -> false
+                }
+        }) { "Backup contains an invalid capture or capture disposition." }
+        require(snapshot.captures.filter { it.reviewState == CaptureReviewState.RESOLVED }.all { capture ->
+            when (capture.destinationType) {
+                CaptureDestinationType.PROBLEM_CASE -> capture.destinationId != null && capture.destinationId in problems
+                CaptureDestinationType.EVIDENCE -> capture.destinationId != null && capture.destinationId in evidenceIds
+                else -> false
+            }
+        }) { "A resolved capture points to a missing or unsupported destination." }
+
         requireUniquePositions(snapshot.planSteps.map { it.problemId to it.position }, "plan-step")
         requireUniquePositions(snapshot.workflowSteps.map { it.workflowRunId to it.position }, "workflow-step")
     }
@@ -614,6 +651,24 @@ class TraderBackupManager(
         require(array.length() <= MAX_ROWS) { "Backup contains too many $key records." }
         return List(array.length()) { index -> decode(array.getJSONObject(index)) }
     }
+
+    private fun encodeCapture(row: CaptureEntity) = json(
+        "id" to row.id, "schemaVersion" to row.schemaVersion, "sourceKind" to row.sourceKind,
+        "sourceUri" to row.sourceUri, "sourceLabel" to row.sourceLabel, "titleAtCapture" to row.titleAtCapture,
+        "rawText" to row.rawText, "payloadHash" to row.payloadHash, "capturedAt" to row.capturedAt,
+        "reviewState" to row.reviewState, "destinationType" to row.destinationType, "destinationId" to row.destinationId,
+        "reviewedTitle" to row.reviewedTitle, "reviewedText" to row.reviewedText, "reviewedAt" to row.reviewedAt,
+        "dismissedAt" to row.dismissedAt, "dispositionNote" to row.dispositionNote
+    )
+
+    private fun decodeCapture(o: JSONObject) = CaptureEntity(
+        id = o.getString("id"), schemaVersion = o.getInt("schemaVersion"), sourceKind = o.getString("sourceKind"),
+        sourceUri = o.stringOrNull("sourceUri"), sourceLabel = o.stringOrNull("sourceLabel"), titleAtCapture = o.stringOrNull("titleAtCapture"),
+        rawText = o.getString("rawText"), payloadHash = o.getString("payloadHash"), capturedAt = o.getLong("capturedAt"),
+        reviewState = o.getString("reviewState"), destinationType = o.stringOrNull("destinationType"), destinationId = o.stringOrNull("destinationId"),
+        reviewedTitle = o.stringOrNull("reviewedTitle"), reviewedText = o.stringOrNull("reviewedText"), reviewedAt = o.longOrNull("reviewedAt"),
+        dismissedAt = o.longOrNull("dismissedAt"), dispositionNote = o.stringOrNull("dispositionNote")
+    )
 
     private fun encodeProblem(row: ProblemEntity) = json(
         "id" to row.id, "title" to row.title, "description" to row.description,
@@ -932,6 +987,7 @@ class TraderBackupManager(
 
     internal data class BackupSnapshot(
         val problems: List<ProblemEntity>,
+        val captures: List<CaptureEntity> = emptyList(),
         val planSteps: List<PlanStepEntity>,
         val activityEvents: List<ActivityEventEntity>,
         val evidence: List<EvidenceEntity>,
@@ -968,8 +1024,8 @@ class TraderBackupManager(
 
     companion object {
         private const val MIN_SNAPSHOT_VERSION = 1
-        private const val SNAPSHOT_VERSION = 13
-        private const val DATABASE_SCHEMA_VERSION = 17
+        private const val SNAPSHOT_VERSION = 14
+        private const val DATABASE_SCHEMA_VERSION = 18
         private const val MIN_SUPPORTED_DATABASE_SCHEMA_VERSION = 3
         private const val FORMAT_VERSION: Byte = 1
         private val MAGIC = "TRDBKUP!".toByteArray(StandardCharsets.US_ASCII)
