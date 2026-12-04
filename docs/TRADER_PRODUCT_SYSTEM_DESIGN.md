@@ -57,7 +57,8 @@ A discriminator is a specific semantic assertion, not a convenient storage bucke
 | ORGANIZATION | A real company or institution | OrganizationEntity; canonical name required; domain/website optional and verified separately |
 | PERSON | An identifiable person | OrganizationPersonEntity; requires a confirmed organization relationship; do not infer identity from a name alone |
 | BUYER_REQUIREMENT | A buyer-side request or need | BuyerRequirementEntity plus one or more BuyerRequirementLineItemEntity; requires a buyer organization and source evidence |
-| SUPPLIER_CAPABILITY_OR_OFFER | A supplier-side statement of what it can supply | SupplierOfferEntity plus one or more SupplierOfferLineItemEntity; requires a supplier organization and source evidence |
+| SUPPLIER_CAPABILITY | A supplier's demonstrated or claimed process/equipment/material capability | Separate SupplierCapabilityEntity; requires a supplier organization; evidence-backed capability claims remain unverified until reviewed |
+| SUPPLIER_OFFER | A supplier's explicit willingness to supply a specified item under commercial terms | SupplierOfferEntity plus one or more SupplierOfferLineItemEntity; requires a supplier organization and source evidence; price/quantity/lead time are optional and never inferred |
 | PRODUCT | A product master/catalogue identity | ProductEntity; requires owning organization and product name; stock, availability, price and buyer fit are not implied |
 | JOB_OR_ROLE | A hiring vacancy or role | Separate JobPostingEntity schema required before promotion; never map to supplier offer or buyer requirement |
 | SERVICE_NEED | An organization's need for a service | Separate ServiceNeedEntity schema required before promotion; never map to a generic opportunity |
@@ -74,6 +75,7 @@ The following are grounded in the existing Kotlin data classes/repositories:
 - Person: id, organizationId, fullName required; role, email, phone, profileUrl, notes optional; timestamps required. Person must belong to a confirmed organization.
 - Buyer requirement: id, organizationId, title, status, timestamps required; description, destination country/city, required-by text, currency, budget in minor units and notes optional. Each line item has productName required and optional specification, quantity, unit and target price in minor units.
 - Supplier offer: id, organizationId, title, status, timestamps required; description, currency, origin country/city and notes optional. Each line item has product name required and optional specification, material, available quantity/unit, MOQ, unit price in minor units/currency and lead time days.
+- Supplier capability (proposed, not yet implemented): id, organizationId and capabilityName required; process, material set, equipment description, specification text, tolerance text, capacity description, location, limitations and notes optional; status and timestamps required. Evidence is linked through a dedicated capability-evidence relation. This is not a supplier offer and contains no implied price, available stock or commitment.
 - Product: id, organizationId, name, status, timestamps required; SKU code/key, description, specification, material and unit optional. Product is distinct from a supplier offer and buyer requirement line item.
 - Problem/goal: id, title, category, status, input kind, original content and timestamps required; description, desired outcome, constraints, source URI, outcome note and archived timestamp optional.
 - Evidence/source: must retain source URL, exact excerpt/content, source kind and capture time; verification is an explicit separate decision. A captured claim is not automatically verified.
@@ -217,7 +219,7 @@ Capture is a persistent primary action, not a fifth workspace. Sourcing and Pipe
 
 - Neutral CaptureEntity, DAO, Room 17→18 migration and encrypted backup schema 14 were added in the preceding persistence increment.
 - CaptureRepository stores original content, provenance, source-safe URL, hashes and deduplicated neutral records. A capture starts UNREVIEWED with no suggested or confirmed type and creates no commercial domain records.
-- Removed OTHER from CaptureType.ALL. Added a registry test that asserts the exact supported discriminator set and absence of catch-all classification.
+- Removed OTHER from CaptureType.ALL and split the former combined supplier-capability-or-offer discriminator into SUPPLIER_CAPABILITY and SUPPLIER_OFFER. Added a registry test that asserts the exact supported discriminator set and absence of catch-all classification.
 - Added a token foundation in TraderDesignTokens.kt: 4dp spacing scale, density modes, radii, elevation, motion curves/durations, z-order and width breakpoints.
 - Added semantic light/dark Android color resources and connected TraderTheme to Material 3 color schemes, five typography sizes and the shared shape scale. Checked key foreground/background pairs mathematically; the light disabled-text token was darkened to #68736A (4.59:1 on the app canvas).
 - Replaced native system-bar hex literals with semantic resources and added night-qualified system-bar styles.
