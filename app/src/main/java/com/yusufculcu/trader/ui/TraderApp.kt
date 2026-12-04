@@ -749,12 +749,9 @@ private fun InboxContent(
     }
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(18.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            Column {
-                Text(stringResource(R.string.your_workspace), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, letterSpacing = 1.8.sp)
-                Text(stringResource(if (showArchived) R.string.archived_cases else R.string.problem_inbox), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            }
-            Text(stringResource(R.string.problems_captured, problems.size), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(stringResource(R.string.your_workspace), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+            Text(stringResource(if (showArchived) R.string.archived_cases else R.string.problem_inbox), style = MaterialTheme.typography.headlineMedium)
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -771,18 +768,12 @@ private fun InboxContent(
             placeholder = { Text(stringResource(R.string.search_cases)) }
         )
         if (!showArchived && search.isBlank()) {
-            Spacer(Modifier.height(18.dp))
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFF1C3430), Color(0xFF172226)))).padding(18.dp)) {
-                    Column {
-                        Text(stringResource(R.string.start_with_real_thing), color = Color(0xFF9DE7C9), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.4.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Text(stringResource(R.string.what_needs_to_move), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = Color.White)
-                        Spacer(Modifier.height(5.dp))
-                        Text(stringResource(R.string.capture_intro), color = Color(0xFFB9C9C4), style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            }
+            Text(
+                stringResource(R.string.inbox_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+            )
         }
         if (!showArchived && search.isBlank() && pendingCaptures.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
@@ -982,7 +973,7 @@ private fun ProblemCard(problem: ProblemEntity, isArchived: Boolean, onClick: ()
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(when (problem.category) { "General" -> R.string.category_general; "Captured" -> R.string.category_captured; else -> R.string.category_other }), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, letterSpacing = 1.2.sp)
+                Text(stringResource(when (problem.category) { "General" -> R.string.category_general; "Captured" -> R.string.category_captured; else -> R.string.category_other }), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 if (!isArchived) StatusPill(ProblemStatus.from(problem.status))
                 else Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text(stringResource(R.string.archived_label), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
@@ -995,9 +986,22 @@ private fun ProblemCard(problem: ProblemEntity, isArchived: Boolean, onClick: ()
                 Text(problem.description, maxLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.updated_at, formatDate(problem.updatedAt)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(inputSourceLabel(problem.inputKind), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.updated_at, formatDate(problem.updatedAt)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
+}
+
+@Composable
+@Composable
+private fun inputSourceLabel(inputKind: String): String = when (inputKind) {
+    "shared_url" -> stringResource(R.string.source_shared_link)
+    "shared_text" -> stringResource(R.string.source_shared_text)
+    "discovery" -> stringResource(R.string.source_discovery)
+    "manual" -> stringResource(R.string.source_created_in_trader)
+    else -> stringResource(R.string.source_other)
 }
 
 @Composable
@@ -1005,7 +1009,7 @@ private fun StatusPill(status: ProblemStatus) {
     val tint = when (status) {
         ProblemStatus.VERIFIED -> MaterialTheme.colorScheme.secondary
         ProblemStatus.RESOLVED -> MaterialTheme.colorScheme.primary
-        ProblemStatus.WAITING -> Color(0xFFE7BE74)
+        ProblemStatus.WAITING -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(shape = CircleShape, color = tint.copy(alpha = 0.13f)) {
@@ -1036,8 +1040,9 @@ private fun ProblemDetail(
         contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp)
     ) {
         item {
-            Text(stringResource(when (problem.category) { "General" -> R.string.category_general; "Captured" -> R.string.category_captured; else -> R.string.category_other }), color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelMedium, letterSpacing = 1.5.sp)
-            Text(problem.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(when (problem.category) { "General" -> R.string.category_general; "Captured" -> R.string.category_captured; else -> R.string.category_other }), color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelMedium)
+            Text(inputSourceLabel(problem.inputKind), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            Text(problem.title, style = MaterialTheme.typography.headlineSmall)
             if (isArchived) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text(stringResource(R.string.archived_label), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
