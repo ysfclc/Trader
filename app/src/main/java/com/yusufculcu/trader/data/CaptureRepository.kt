@@ -17,6 +17,14 @@ object CaptureMethod {
     val ALL = setOf(MANUAL_NOTE, SHARED_TEXT, SHARED_URL, BROWSER_PAGE, MEMO_BROWSER_SHARE, PUBLIC_DISCOVERY)
 }
 
+object CaptureClassificationState {
+    const val UNCLASSIFIED = "UNCLASSIFIED"
+    const val SUGGESTED = "SUGGESTED"
+    const val CONFIRMED = "CONFIRMED"
+    const val PROMOTED = "PROMOTED"
+    val ALL = setOf(UNCLASSIFIED, SUGGESTED, CONFIRMED, PROMOTED)
+}
+
 object CaptureTriageStatus {
     const val UNREVIEWED = "UNREVIEWED"
     const val REVIEWED = "REVIEWED"
@@ -131,6 +139,7 @@ class CaptureRepository(private val database: TraderDatabase) {
             contentHash = contentHash,
             dedupeKey = dedupeKey,
             triageStatus = CaptureTriageStatus.UNREVIEWED,
+            classificationState = CaptureClassificationState.UNCLASSIFIED,
             suggestedType = null,
             suggestionReason = null,
             suggestionConfidence = null,
