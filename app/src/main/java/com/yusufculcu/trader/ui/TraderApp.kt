@@ -327,7 +327,6 @@ fun TraderApp(
  
 
 @Composable
-@Composable
 private fun CaptureReviewDialog(
     capture: CaptureEntity,
     problems: List<ProblemEntity>,
