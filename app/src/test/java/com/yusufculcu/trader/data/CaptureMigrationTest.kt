@@ -98,3 +98,47 @@ class CaptureMigrationTest {
     private fun textScalar(db: SupportSQLiteDatabase, sql: String): String? =
         db.query(sql).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
 }
+
+
+    @Test
+    fun migration18To19AddsExplicitUnclassifiedStateAndPreservesExistingRows() {
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(null)
+                .callback(object : SupportSQLiteOpenHelper.Callback(18) {
+                    override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                })
+                .build()
+        )
+        try {
+            val db = helper.writableDatabase
+            db.execSQL("""CREATE TABLE captures (
+                id TEXT NOT NULL PRIMARY KEY, captureMethod TEXT NOT NULL, title TEXT NOT NULL,
+                content TEXT NOT NULL, sourceUri TEXT, sourceLabel TEXT, capturedAt INTEGER NOT NULL,
+                sourceTimestamp INTEGER, contentHash TEXT NOT NULL, dedupeKey TEXT NOT NULL,
+                triageStatus TEXT NOT NULL, suggestedType TEXT, suggestionReason TEXT,
+                suggestionConfidence REAL, confirmedType TEXT, promotedEntityType TEXT,
+                promotedEntityId TEXT, reviewedAt INTEGER, updatedAt INTEGER NOT NULL
+            )""")
+            db.execSQL("""INSERT INTO captures (
+                id, captureMethod, title, content, capturedAt, contentHash, dedupeKey, triageStatus, updatedAt
+            ) VALUES (
+                'legacy-capture', 'MANUAL_NOTE', 'Existing note', 'Preserve this content', 10,
+                'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+                'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+                'UNREVIEWED', 10
+            )""")
+
+            MIGRATION_18_19.migrate(db)
+
+            assertEquals("UNCLASSIFIED", textScalar(db, "SELECT classificationState FROM captures WHERE id = 'legacy-capture'"))
+            val indexes = mutableSetOf<String>()
+            db.query("PRAGMA index_list(captures)").use { cursor ->
+                while (cursor.moveToNext()) indexes += cursor.getString(cursor.getColumnIndexOrThrow("name"))
+            }
+            assertTrue(indexes.contains("index_captures_classificationState"))
+        } finally {
+            helper.close()
+        }
+    }
