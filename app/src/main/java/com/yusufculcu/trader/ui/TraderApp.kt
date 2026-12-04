@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.yusufculcu.trader.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yusufculcu.trader.data.CaptureEntity
 import com.yusufculcu.trader.data.EvidenceEntity
 import com.yusufculcu.trader.data.OpportunityDraft
 import com.yusufculcu.trader.data.OpportunityEntity
@@ -85,6 +86,7 @@ fun TraderApp(
     onBrowserCaptureHandled: () -> Unit = {}
 ) {
     val problems by viewModel.problems.collectAsState()
+    val pendingCaptures by viewModel.pendingCaptures.collectAsState()
     val archivedProblems by viewModel.archivedProblems.collectAsState()
     val events by viewModel.activity.collectAsState()
     val businessEvents by viewModel.businessActivity.collectAsState()
@@ -94,6 +96,7 @@ fun TraderApp(
     var requestedBrowserUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDiscoveryDocument by remember { mutableStateOf<DiscoveryDocument?>(null) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedCaptureId by rememberSaveable { mutableStateOf<String?>(null) }
     var showCreate by rememberSaveable { mutableStateOf(false) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
     var showBackupDialog by rememberSaveable { mutableStateOf(false) }
@@ -140,6 +143,14 @@ fun TraderApp(
         }
     }
     val selected = (problems + archivedProblems).firstOrNull { it.id == selectedId }
+    val selectedCapture = pendingCaptures.firstOrNull { it.id == selectedCaptureId }
+    LaunchedEffect(pendingCaptures.map { it.id }) {
+        if (selectedCaptureId == null && pendingCaptures.isNotEmpty()) {
+            tab = AppTab.INBOX
+            selectedCaptureId = pendingCaptures.first().id
+        }
+    }
+    LaunchedEffect(selectedCaptureId) { selectedCaptureId?.let(viewModel::markCaptureInReview) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -192,6 +203,8 @@ fun TraderApp(
                 problems = if (showArchived) archivedProblems else problems,
                 showArchived = showArchived,
                 onShowArchived = { showArchived = it },
+                pendingCaptures = pendingCaptures,
+                onReviewCapture = { selectedCaptureId = it },
                 onOpen = { selectedId = it.id },
                 modifier = Modifier.padding(padding)
             )
@@ -236,6 +249,32 @@ fun TraderApp(
             )
             else -> ActivityContent(events, businessEvents, Modifier.padding(padding))
         }
+    }
+
+    selectedCapture?.let { capture ->
+        CaptureReviewDialog(
+            capture = capture,
+            problems = problems,
+            onDismiss = { selectedCaptureId = null },
+            onResolveToCase = { captureId, title, content, onSaved ->
+                viewModel.resolveCaptureToCase(captureId, title, content) { saved ->
+                    if (saved) selectedCaptureId = null
+                    onSaved(saved)
+                }
+            },
+            onAttachToCase = { captureId, problemId, title, content, onSaved ->
+                viewModel.attachCaptureToCase(captureId, problemId, title, content) { saved ->
+                    if (saved) selectedCaptureId = null
+                    onSaved(saved)
+                }
+            },
+            onDiscard = { captureId, onSaved ->
+                viewModel.dismissCapture(captureId, "Reviewed and dismissed by user") { saved ->
+                    if (saved) selectedCaptureId = null
+                    onSaved(saved)
+                }
+            }
+        )
     }
 
     incomingBrowserCapture?.let { capture ->
@@ -286,6 +325,131 @@ fun TraderApp(
     }
 }
  
+
+@Composable
+@Composable
+private fun CaptureReviewDialog(
+    capture: CaptureEntity,
+    problems: List<ProblemEntity>,
+    onDismiss: () -> Unit,
+    onResolveToCase: (String, String, String, (Boolean) -> Unit) -> Unit,
+    onAttachToCase: (String, String, String, String, (Boolean) -> Unit) -> Unit,
+    onDiscard: (String, (Boolean) -> Unit) -> Unit
+) {
+    var title by remember(capture.id) { mutableStateOf((capture.titleAtCapture ?: "Shared content").take(180)) }
+    var content by remember(capture.id) { mutableStateOf(capture.rawText.take(100_000)) }
+    var selectedProblemId by remember(capture.id) { mutableStateOf<String?>(null) }
+    var destinationExpanded by remember(capture.id) { mutableStateOf(false) }
+    var saving by remember(capture.id) { mutableStateOf(false) }
+    var showDiscardConfirmation by remember(capture.id) { mutableStateOf(false) }
+    var error by remember(capture.id) { mutableStateOf<String?>(null) }
+    val canSave = title.isNotBlank() && content.isNotBlank() && !saving
+
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        title = { Text(stringResource(R.string.capture_review_title)) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(stringResource(R.string.capture_review_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.capture_source_value, capture.sourceLabel ?: capture.sourceKind),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                capture.sourceUri?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it.take(180); error = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.capture_title_label)) },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = content,
+                    onValueChange = { content = it.take(100_000); error = null },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp, max = 260.dp),
+                    label = { Text(stringResource(R.string.capture_content_label)) },
+                    minLines = 5
+                )
+                if (problems.isNotEmpty()) {
+                    Box {
+                        OutlinedButton(onClick = { destinationExpanded = true }, enabled = !saving) {
+                            Text(
+                                selectedProblemId?.let { id -> problems.firstOrNull { it.id == id }?.title }
+                                    ?: stringResource(R.string.choose_case)
+                            )
+                        }
+                        DropdownMenu(expanded = destinationExpanded, onDismissRequest = { destinationExpanded = false }) {
+                            problems.filter { it.archivedAt == null }.forEach { problem ->
+                                DropdownMenuItem(
+                                    text = { Text(problem.title, maxLines = 1) },
+                                    onClick = { selectedProblemId = problem.id; destinationExpanded = false }
+                                )
+                            }
+                        }
+                    }
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showDiscardConfirmation = true }, enabled = !saving) {
+                    Text(stringResource(R.string.discard_capture), color = MaterialTheme.colorScheme.error)
+                }
+                Button(
+                    onClick = {
+                        saving = true
+                        onResolveToCase(capture.id, title.trim(), content.trim()) { saved ->
+                            saving = false
+                            if (!saved) error = "Could not save this capture. It remains in your inbox."
+                        }
+                    },
+                    enabled = canSave
+                ) { Text(stringResource(R.string.save_as_case)) }
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.keep_for_later)) }
+                TextButton(
+                    onClick = {
+                        val target = selectedProblemId
+                        if (target != null && canSave) {
+                            saving = true
+                            onAttachToCase(capture.id, target, title.trim(), content.trim()) { saved ->
+                                saving = false
+                                if (!saved) error = "Could not attach this capture. Check that the selected case is still active."
+                            }
+                        }
+                    },
+                    enabled = selectedProblemId != null && canSave
+                ) { Text(stringResource(R.string.attach_to_existing_case)) }
+            }
+        }
+    )
+    if (showDiscardConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDiscardConfirmation = false },
+            title = { Text(stringResource(R.string.discard_capture)) },
+            text = { Text(stringResource(R.string.discard_capture_confirmation)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    saving = true
+                    showDiscardConfirmation = false
+                    onDiscard(capture.id) { saved ->
+                        saving = false
+                        if (!saved) error = "Could not dismiss this capture."
+                    }
+                }) { Text(stringResource(R.string.discard_capture)) }
+            },
+            dismissButton = { TextButton(onClick = { showDiscardConfirmation = false }) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
+}
 
 @Composable
 private fun SharedBrowserCaptureReviewDialog(
@@ -482,6 +646,8 @@ private fun InboxContent(
     problems: List<ProblemEntity>,
     showArchived: Boolean,
     onShowArchived: (Boolean) -> Unit,
+    pendingCaptures: List<CaptureEntity>,
+    onReviewCapture: (String) -> Unit,
     onOpen: (ProblemEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -533,6 +699,27 @@ private fun InboxContent(
                         Text(stringResource(R.string.what_needs_to_move), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = Color.White)
                         Spacer(Modifier.height(5.dp))
                         Text(stringResource(R.string.capture_intro), color = Color(0xFFB9C9C4), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+        if (!showArchived && pendingCaptures.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.pending_captures_count, pendingCaptures.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    pendingCaptures.take(3).forEach { capture ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onReviewCapture(capture.id) }.padding(vertical = 5.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(capture.titleAtCapture ?: stringResource(R.string.capture_review_title), maxLines = 1, style = MaterialTheme.typography.bodyMedium)
+                                Text(capture.sourceLabel ?: capture.sourceKind, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            TextButton(onClick = { onReviewCapture(capture.id) }) { Text(stringResource(R.string.review_capture)) }
+                        }
                     }
                 }
             }
