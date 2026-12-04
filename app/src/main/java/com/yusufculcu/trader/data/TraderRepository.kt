@@ -87,7 +87,8 @@ class TraderRepository(private val database: TraderDatabase) {
         val raw = content.trim()
         if (raw.isBlank() || raw.length > 100_000) return null
         val parsed = runCatching { java.net.URI(raw) }.getOrNull()
-        val isHttpUrl = parsed != null && parsed.scheme?.lowercase() in setOf("http", "https") &&
+        val scheme = parsed?.scheme?.lowercase()
+        val isHttpUrl = parsed != null && (scheme == "http" || scheme == "https") &&
             !parsed.host.isNullOrBlank() && parsed.rawUserInfo == null
         val safeSourceUri = if (isHttpUrl) {
             runCatching {
