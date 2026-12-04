@@ -107,7 +107,7 @@ These schemas intentionally do not use a generic “other” type. New entity ca
 - SourcingReview links one BuyerRequirement to one SupplierOffer; status and rationale are review data, not proof of equivalence.
 - OpportunityEntity is an optional one-to-one profile on ProblemEntity, explicitly created by the operator. It is not a capture type or canonical company record.
 
-### 2.4 Relationships and invariants
+### 2.6 Relationships and invariants
 
 - Capture has no foreign key to a domain record: it must survive rejected suggestions and deleted/merged targets.
 - Capture promotion is a separate transaction: validate the target schema, create/link the domain record, attach provenance, then mark the capture promoted.
