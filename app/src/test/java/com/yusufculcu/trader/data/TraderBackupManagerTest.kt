@@ -65,6 +65,7 @@ class TraderBackupManagerTest {
             assertEquals(1, target.captureDao().getAll().size)
             assertEquals("Shared note", target.captureDao().getAll().single().title)
             assertEquals(CaptureTriageStatus.UNREVIEWED, target.captureDao().getAll().single().triageStatus)
+            assertEquals(CaptureClassificationState.UNCLASSIFIED, target.captureDao().getAll().single().classificationState)
             assertEquals(null, target.captureDao().getAll().single().confirmedType)
             assertEquals(null, target.captureDao().getAll().single().promotedEntityType)
             assertEquals(1, target.organizationDao().getAll().size)
