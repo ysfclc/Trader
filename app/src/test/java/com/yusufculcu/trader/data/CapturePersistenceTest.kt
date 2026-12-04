@@ -87,7 +87,7 @@ class CapturePersistenceTest {
         val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
             .allowMainThreadQueries().build()
         try {
-            val raw = "https://supplier.example/catalog?session=private#details"
+            val raw = "  https://supplier.example/catalog?session=private#details  "
             val id = TraderRepository(database).captureIncomingShare(raw)
             assertNotNull(id)
             val capture = database.captureDao().getById(id!!)
@@ -95,6 +95,7 @@ class CapturePersistenceTest {
             assertEquals(CaptureSourceKind.ANDROID_SHARE_URL, capture?.sourceKind)
             assertEquals("https://supplier.example/catalog", capture?.sourceUri)
             assertEquals(raw, capture?.rawText)
+            assertEquals(capture("expected-hash", raw, 0).payloadHash, capture?.payloadHash)
             assertEquals(CaptureReviewState.UNCLASSIFIED, capture?.reviewState)
             assertTrue(capture?.destinationId == null)
             assertTrue(database.problemDao().getAll().isEmpty())
