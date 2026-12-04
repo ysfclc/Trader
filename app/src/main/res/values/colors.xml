@@ -31,7 +31,7 @@
     <color name="trader_border">#D0D8CE</color>
     <color name="trader_text_primary">#17201B</color>
     <color name="trader_text_secondary">#46524A</color>
-    <color name="trader_text_disabled">#747E75</color>
+    <color name="trader_text_disabled">#68736A</color>
     <color name="trader_success">#237A4B</color>
     <color name="trader_warning">#8A5A00</color>
     <color name="trader_danger">#BA1A1A</color>
