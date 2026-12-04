@@ -43,6 +43,9 @@
     <string name="action_label">Eylem</string>
     <string name="add">Ekle</string>
     <string name="inbox">Gelen kutusu</string>
+    <string name="work_nav">Çalışma</string>
+    <string name="live_nav">Canlı</string>
+    <string name="studio_nav">Stüdyo</string>
     <string name="outcome_confirmed_by_user">Sonuç kullanıcı tarafından onaylandı</string>
 
     <string name="event_problem_captured">Problem kaydedildi</string>
