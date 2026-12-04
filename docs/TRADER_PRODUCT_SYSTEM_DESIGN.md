@@ -211,14 +211,28 @@ Capture is a persistent primary action, not a fifth workspace. Sourcing and Pipe
 6. Task-first screen rebuild: redesign one workspace at a time; remove old entry points only after parity and regression tests.
 7. Device validation: 320, 360, 600, 840, 1024, 1440, 1920 dp; light/dark; font scale; TalkBack; offline; process death; Android share; Redmi Note 12 Pro 5G.
 
-## 7. Self-audit and known gaps
+## 7. Implementation increment and self-audit
 
-- Current capture envelope has no OTHER-free enforced classification contract yet; this is a known Gate B breach to fix before review UI.
-- Current capture repository stores neutral records but does not yet expose confirmation/promotion lifecycle; not a complete capture workflow.
-- Current theme only defines dark colors; no tokenized typography/shape/spacing/motion or light theme.
-- Current screens still contain hardcoded color values and inconsistent layout composition; token foundation alone does not clear the visual gate.
-- No visual/device acceptance has been run for this design revision.
-- Dedicated JobPosting, ServiceNeed, Communication and Task records do not yet exist; promotion is explicitly blocked for those types.
+### Implemented in this branch
+
+- Neutral CaptureEntity, DAO, Room 17→18 migration and encrypted backup schema 14 were added in the preceding persistence increment.
+- CaptureRepository stores original content, provenance, source-safe URL, hashes and deduplicated neutral records. A capture starts UNREVIEWED with no suggested or confirmed type and creates no commercial domain records.
+- Removed OTHER from CaptureType.ALL. Added a registry test that asserts the exact supported discriminator set and absence of catch-all classification.
+- Added a token foundation in TraderDesignTokens.kt: 4dp spacing scale, density modes, radii, elevation, motion curves/durations, z-order and width breakpoints.
+- Added semantic light/dark Android color resources and connected TraderTheme to Material 3 color schemes, five typography sizes and the shared shape scale.
+- Replaced native system-bar hex literals with semantic resources and added night-qualified system-bar styles.
+- Documented capture schema, type destinations, field requirements, relationship invariants, component states, workspace IA and per-screen states in this file.
+
+### Remaining gaps — both gates remain closed
+
+- CaptureRepository still does not expose a complete suggestion → operator confirmation → typed promotion lifecycle, audit trail or reversible linking.
+- The capture envelope's type allowlist exists, but type-specific schemas for JobPosting, ServiceNeed, Communication and Task are not implemented. Their promotion remains disabled by product contract.
+- The current screens still contain raw color values and ad-hoc spacing/layout. The new tokens are not yet migrated through the full component tree.
+- The four-workspace shell, capture queue, review screen and reusable component library are not implemented.
+- No visual snapshots, accessibility instrumentation, TalkBack audit, light/dark device review or target-device acceptance has been run.
+- Build/test verification for the current branch head is pending; a previous CI attempt exposed a missing MIGRATION_17_18 registration in one legacy-upgrade test, which has been corrected in the latest commit but is not yet verified.
 - No new APK is authorized by this design increment.
 
-Gate status at design baseline: Gate A FAIL (existing UI not redesigned or device-reviewed). Gate B FAIL (capture lifecycle incomplete; catch-all type present). This document defines the work required; it does not claim either gate passes.
+**Gate A — FAIL:** the existing interface has not yet been rebuilt or device-reviewed.  
+**Gate B — PARTIAL / NOT PASSED:** neutral storage and catch-all removal are implemented; end-to-end typed promotion and full provenance lifecycle remain incomplete.  
+This is a foundation increment, not a finished product or release candidate.
