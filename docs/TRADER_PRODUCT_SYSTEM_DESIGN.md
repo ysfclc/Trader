@@ -104,7 +104,7 @@ The system is intentionally quiet, editorial and tool-like: warm mineral light s
 | Border | #D0D8CE | #3E4A41 | Dividers, outlines |
 | Text primary | #17201B | #E8EFE9 | Main content |
 | Text secondary | #46524A | #B6C2B8 | Supporting content |
-| Text disabled | #747E75 | #87938A | Disabled content |
+| Text disabled | #68736A | #87938A | Disabled content |
 | Accent | #45651E | #C4EF78 | Primary action, selected state |
 | Success | #237A4B | #8FD5A8 | Confirmed/success |
 | Warning | #8A5A00 | #F4C36D | Uncertain/attention |
@@ -219,7 +219,7 @@ Capture is a persistent primary action, not a fifth workspace. Sourcing and Pipe
 - CaptureRepository stores original content, provenance, source-safe URL, hashes and deduplicated neutral records. A capture starts UNREVIEWED with no suggested or confirmed type and creates no commercial domain records.
 - Removed OTHER from CaptureType.ALL. Added a registry test that asserts the exact supported discriminator set and absence of catch-all classification.
 - Added a token foundation in TraderDesignTokens.kt: 4dp spacing scale, density modes, radii, elevation, motion curves/durations, z-order and width breakpoints.
-- Added semantic light/dark Android color resources and connected TraderTheme to Material 3 color schemes, five typography sizes and the shared shape scale.
+- Added semantic light/dark Android color resources and connected TraderTheme to Material 3 color schemes, five typography sizes and the shared shape scale. Checked key foreground/background pairs mathematically; the light disabled-text token was darkened to #68736A (4.59:1 on the app canvas).
 - Replaced native system-bar hex literals with semantic resources and added night-qualified system-bar styles.
 - Documented capture schema, type destinations, field requirements, relationship invariants, component states, workspace IA and per-screen states in this file.
 
