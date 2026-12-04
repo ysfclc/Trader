@@ -54,6 +54,19 @@ class SourcingVerticalSliceUiSmokeTest {
         assertTrue("Expected Compose test tag '$tag' to become available. Current semantics tree:\n$tree", found)
     }
 
+    private fun awaitClickableText(text: String) {
+        val found = runCatching {
+            composeRule.waitUntil(10_000) {
+                runCatching {
+                    composeRule.onNode(hasClickAction() and hasText(text, substring = true)).fetchSemanticsNode()
+                    true
+                }.getOrDefault(false)
+            }
+        }.isSuccess
+        val tree = if (found) "" else runCatching { composeRule.onRoot().printToString() }.getOrDefault("Semantics tree unavailable")
+        assertTrue("Expected clickable Compose text '$text' to become available. Current semantics tree:\n$tree", found)
+    }
+
     private fun awaitText(text: String) {
         val found = runCatching {
             composeRule.waitUntil(10_000) {
@@ -120,6 +133,7 @@ class SourcingVerticalSliceUiSmokeTest {
         // Real bottom navigation -> Companies workspace -> buyer dossier.
         composeRule.onNodeWithTag("tab-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
+        awaitClickableText("Buyer Co")
         composeRule.onNode(hasClickAction() and hasText("Buyer Co", substring = true)).performClick()
         awaitTag("buyer-add-requirement")
 
