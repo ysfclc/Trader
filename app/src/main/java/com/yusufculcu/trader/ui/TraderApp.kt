@@ -17,6 +17,7 @@ import com.yusufculcu.trader.data.TraderBackupManager
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -75,7 +76,8 @@ import java.util.Date
 import java.util.Calendar
 import java.util.Locale
 
-private enum class AppTab { INBOX, DISCOVER, SOURCING, PIPELINE, ACTIVITY, BROWSER, AI }
+private enum class AppTab { DISCOVER, WORK, LIVE, STUDIO }
+private enum class WorkSection { INBOX, PIPELINE, SOURCING, ACTIVITY }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +92,7 @@ fun TraderApp(
     val businessEvents by viewModel.businessActivity.collectAsState()
     val opportunities by viewModel.opportunities.collectAsState()
     var tab by rememberSaveable { mutableStateOf(AppTab.DISCOVER) }
+    var workSection by rememberSaveable { mutableStateOf(WorkSection.INBOX) }
     var pipelineSection by rememberSaveable { mutableStateOf(PipelineWorkspaceSection.OPPORTUNITIES) }
     var requestedBrowserUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDiscoveryDocument by remember { mutableStateOf<DiscoveryDocument?>(null) }
@@ -164,17 +167,14 @@ fun TraderApp(
         },
         bottomBar = {
             if (selected == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                NavigationBarItem(tab == AppTab.INBOX, { tab = AppTab.INBOX }, icon = { Icon(Icons.Rounded.Inbox, null) }, label = { Text(stringResource(R.string.inbox)) })
-                NavigationBarItem(tab == AppTab.DISCOVER, { tab = AppTab.DISCOVER }, icon = { Icon(Icons.Rounded.Search, null) }, label = { Text(stringResource(R.string.discover_nav)) })
-                NavigationBarItem(tab == AppTab.SOURCING, { tab = AppTab.SOURCING }, modifier = Modifier.testTag("tab-sourcing"), icon = { Icon(Icons.Rounded.Inventory2, null) }, label = { Text(stringResource(R.string.sourcing_nav)) })
-                NavigationBarItem(tab == AppTab.PIPELINE, { tab = AppTab.PIPELINE }, modifier = Modifier.testTag("tab-pipeline"), icon = { Icon(Icons.Rounded.BusinessCenter, null) }, label = { Text(stringResource(R.string.pipeline)) })
-                NavigationBarItem(tab == AppTab.ACTIVITY, { tab = AppTab.ACTIVITY }, icon = { Icon(Icons.Rounded.Timeline, null) }, label = { Text(stringResource(R.string.activity)) })
-                NavigationBarItem(tab == AppTab.BROWSER, { tab = AppTab.BROWSER }, icon = { Icon(Icons.Rounded.Public, null) }, label = { Text("Browser") })
-                NavigationBarItem(tab == AppTab.AI, { tab = AppTab.AI }, icon = { Text("AI") }, label = { Text("Models") })
+                NavigationBarItem(tab == AppTab.DISCOVER, { tab = AppTab.DISCOVER }, modifier = Modifier.testTag("tab-discover"), icon = { Icon(Icons.Rounded.Search, null) }, label = { Text(stringResource(R.string.discover_nav)) })
+                NavigationBarItem(tab == AppTab.WORK, { tab = AppTab.WORK }, modifier = Modifier.testTag("tab-work"), icon = { Icon(Icons.Rounded.BusinessCenter, null) }, label = { Text(stringResource(R.string.work_nav)) })
+                NavigationBarItem(tab == AppTab.LIVE, { tab = AppTab.LIVE }, modifier = Modifier.testTag("tab-live"), icon = { Icon(Icons.Rounded.Public, null) }, label = { Text(stringResource(R.string.live_nav)) })
+                NavigationBarItem(tab == AppTab.STUDIO, { tab = AppTab.STUDIO }, modifier = Modifier.testTag("tab-studio"), icon = { Text("AI") }, label = { Text(stringResource(R.string.studio_nav)) })
             }
         },
         floatingActionButton = {
-            if (selected == null && tab == AppTab.INBOX && !showArchived) FloatingActionButton(
+            if (selected == null && tab == AppTab.WORK && workSection == WorkSection.INBOX && !showArchived) FloatingActionButton(
                 onClick = { showCreate = true },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -188,23 +188,26 @@ fun TraderApp(
                 onBack = { selectedId = null },
                 modifier = Modifier.padding(padding)
             )
-            tab == AppTab.INBOX -> InboxContent(
+            tab == AppTab.WORK -> Column(Modifier.fillMaxSize().padding(padding)) {
+                WorkSectionNavigation(selected = workSection, onSelect = { workSection = it })
+                when (workSection) {
+                    WorkSection.INBOX -> InboxContent(
                 problems = if (showArchived) archivedProblems else problems,
                 showArchived = showArchived,
                 onShowArchived = { showArchived = it },
                 onOpen = { selectedId = it.id },
-                modifier = Modifier.padding(padding)
-            )
-            tab == AppTab.DISCOVER -> DiscoveryScreen(
+                modifier = Modifier.weight(1f)
+                    )
+                    WorkSection.PIPELINE -> PipelineWorkspaceContent(
                 repository = (context.applicationContext as TraderApplication).repository,
                 sourceStore = (context.applicationContext as TraderApplication).discoverySourceStore,
                 runRepository = (context.applicationContext as TraderApplication).discoveryRunRepository,
                 strategyRepository = (context.applicationContext as TraderApplication).discoveryStrategyRepository,
-                onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.BROWSER },
-                onCreateOrganizationFromDiscovery = { document -> pendingDiscoveryDocument = document; pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); tab = AppTab.PIPELINE },
+                onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.LIVE },
+                onCreateOrganizationFromDiscovery = { document -> pendingDiscoveryDocument = document; pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); workSection = WorkSection.PIPELINE; tab = AppTab.WORK },
                 modifier = Modifier.padding(padding)
             )
-            tab == AppTab.BROWSER -> TraderBrowserScreen(
+            tab == AppTab.LIVE -> TraderBrowserScreen(
                 modifier = Modifier.padding(padding),
                 initialUrl = requestedBrowserUrl,
                 onInitialUrlHandled = { requestedBrowserUrl = null },
@@ -213,15 +216,15 @@ fun TraderApp(
                     viewModel.captureBrowserPage(problemId, title, url, content, onSaved)
                 }
             )
-            tab == AppTab.AI -> TraderModelHubScreen(Modifier.padding(padding))
-            tab == AppTab.SOURCING -> SourcingDeskScreen(
+            tab == AppTab.STUDIO -> TraderModelHubScreen(Modifier.padding(padding))
+            WorkSection.SOURCING == workSection -> SourcingDeskScreen(
                 buyerRepository = (context.applicationContext as TraderApplication).buyerRequirementRepository,
                 supplierRepository = (context.applicationContext as TraderApplication).supplierOfferRepository,
                 organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
-                onOpenCompanies = { pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); tab = AppTab.PIPELINE },
-                modifier = Modifier.padding(padding)
+                onOpenCompanies = { pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); workSection = WorkSection.PIPELINE; tab = AppTab.WORK },
+                modifier = Modifier.weight(1f)
             )
-            tab == AppTab.PIPELINE -> PipelineWorkspaceContent(
+            WorkSection.PIPELINE == workSection -> PipelineWorkspaceContent(
                 opportunities = opportunities,
                 onOpenOpportunity = { selectedId = it.id },
                 organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
@@ -231,10 +234,14 @@ fun TraderApp(
                 onIncomingDocumentHandled = { pendingDiscoveryDocument = null },
                 section = pipelineSection,
                 onSectionChange = { pipelineSection = it },
-                onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.BROWSER },
-                modifier = Modifier.padding(padding)
+                onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.LIVE },
+                modifier = Modifier.weight(1f)
             )
-            else -> ActivityContent(events, businessEvents, Modifier.padding(padding))
+            WorkSection.ACTIVITY == workSection -> ActivityContent(events, businessEvents, Modifier.weight(1f))
+            else -> Unit
+                }
+            }
+            tab == AppTab.DISCOVER -> DiscoveryScreen(
         }
     }
 
