@@ -344,6 +344,9 @@ private fun CaptureReviewDialog(
     var showDiscardConfirmation by remember(capture.id) { mutableStateOf(false) }
     var error by remember(capture.id) { mutableStateOf<String?>(null) }
     val canSave = title.isNotBlank() && content.isNotBlank() && !saving
+    val saveFailed = stringResource(R.string.capture_save_failed)
+    val attachFailed = stringResource(R.string.capture_attach_failed)
+    val dismissFailed = stringResource(R.string.capture_dismiss_failed)
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
@@ -405,7 +408,7 @@ private fun CaptureReviewDialog(
                         saving = true
                         onResolveToCase(capture.id, title.trim(), content.trim()) { saved ->
                             saving = false
-                            if (!saved) error = context.getString(R.string.capture_save_failed)
+                            if (!saved) error = saveFailed
                         }
                     },
                     enabled = canSave
@@ -422,7 +425,7 @@ private fun CaptureReviewDialog(
                             saving = true
                             onAttachToCase(capture.id, target, title.trim(), content.trim()) { saved ->
                                 saving = false
-                                if (!saved) error = context.getString(R.string.capture_attach_failed)
+                                if (!saved) error = attachFailed
                             }
                         }
                     },
@@ -442,7 +445,7 @@ private fun CaptureReviewDialog(
                     showDiscardConfirmation = false
                     onDiscard(capture.id) { saved ->
                         saving = false
-                        if (!saved) error = context.getString(R.string.capture_dismiss_failed)
+                        if (!saved) error = dismissFailed
                     }
                 }) { Text(stringResource(R.string.discard_capture)) }
             },
