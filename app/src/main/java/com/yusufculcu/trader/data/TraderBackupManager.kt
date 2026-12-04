@@ -479,7 +479,8 @@ class TraderBackupManager(
                 (row.reviewedAt == null || row.reviewedAt >= 0) && row.updatedAt >= row.capturedAt &&
                 when (row.classificationState) {
                     CaptureClassificationState.UNCLASSIFIED ->
-                        row.confirmedType == null && row.promotedEntityType == null && row.promotedEntityId == null
+                        row.suggestedType == null && row.suggestionReason == null && row.suggestionConfidence == null &&
+                            row.confirmedType == null && row.promotedEntityType == null && row.promotedEntityId == null
                     CaptureClassificationState.SUGGESTED ->
                         row.suggestedType != null && row.confirmedType == null && row.promotedEntityType == null && row.promotedEntityId == null
                     CaptureClassificationState.CONFIRMED ->
