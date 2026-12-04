@@ -84,9 +84,9 @@ class TraderRepository(private val database: TraderDatabase) {
 
     /** Stores the original Android share as unclassified intake; no case or commercial record is created. */
     suspend fun captureIncomingShare(content: String): String? {
-        val raw = content.trim()
+        val raw = content
         if (raw.isBlank() || raw.length > 100_000) return null
-        val parsed = runCatching { java.net.URI(raw) }.getOrNull()
+        val parsed = runCatching { java.net.URI(raw.trim()) }.getOrNull()
         val scheme = parsed?.scheme?.lowercase()
         val isHttpUrl = parsed != null && (scheme == "http" || scheme == "https") &&
             !parsed.host.isNullOrBlank() && parsed.rawUserInfo == null
