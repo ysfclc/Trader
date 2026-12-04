@@ -159,7 +159,15 @@ class SourcingVerticalSliceUiSmokeTest {
         awaitTag("sourcing-review-decision")
 
         // Record an explicit human shortlist decision; do not infer qualification.
-        composeRule.onNodeWithTag("sourcing-review-decision").performScrollTo().performClick()
+        // The review action sits near the bottom of the nested scrolling workspace.
+        // Scroll the actual viewport as a user would; performScrollTo is not reliable here.
+        val reviewButton = composeRule.onNodeWithTag("sourcing-review-decision")
+        for (attempt in 0 until 4) {
+            if (runCatching { reviewButton.assertIsDisplayed() }.isSuccess) break
+            composeRule.onNodeWithTag("sourcing-workspace-scroll").performTouchInput { swipeUp() }
+            composeRule.waitForIdle()
+        }
+        reviewButton.assertIsDisplayed().performClick()
         awaitTag("sourcing-review-${SourcingReviewStatus.SHORTLISTED}")
         composeRule.onNodeWithTag("sourcing-review-${SourcingReviewStatus.SHORTLISTED}").performClick()
         composeRule.onNodeWithText("Save").performClick()
