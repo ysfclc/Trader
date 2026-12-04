@@ -612,4 +612,10 @@
     <string name="capture_attach_failed">Could not attach this capture. Check that the selected case is still active.</string>
     <string name="capture_dismiss_failed">Could not dismiss this capture.</string>
     <string name="pending_captures_hint">Review the captures above to decide whether to create a case or attach evidence.</string>
+    <string name="inbox_description">Keep open questions, useful finds and next steps in one place.</string>
+    <string name="source_shared_link">Shared link</string>
+    <string name="source_shared_text">Shared text</string>
+    <string name="source_discovery">Discovery</string>
+    <string name="source_created_in_trader">Created in Trader</string>
+    <string name="source_other">Source not specified</string>
 </resources>
