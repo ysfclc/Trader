@@ -1018,25 +1018,31 @@ private fun ProblemDetail(
         }
 
 
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.opportunity_section), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, letterSpacing = 1.5.sp)
-                        Text(stringResource(R.string.opportunity_section_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    }
-                    if (!isArchived) {
-                        OutlinedButton(onClick = { showOpportunityEditor = true }) {
-                            Icon(Icons.Rounded.Edit, null)
-                            Spacer(Modifier.width(5.dp))
-                            Text(stringResource(if (opportunity == null) R.string.track_opportunity else R.string.edit_opportunity))
+        if (opportunity != null) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.opportunity_section), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, letterSpacing = 1.5.sp)
+                            Text(stringResource(R.string.opportunity_section_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        }
+                        if (!isArchived) {
+                            OutlinedButton(onClick = { showOpportunityEditor = true }) {
+                                Icon(Icons.Rounded.Edit, null)
+                                Spacer(Modifier.width(5.dp))
+                                Text(stringResource(R.string.edit_opportunity))
+                            }
                         }
                     }
-                }
-                if (opportunity == null) {
-                    Text(stringResource(R.string.opportunity_not_tracked), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                } else {
                     OpportunityDetailCard(opportunity!!)
+                }
+            }
+        } else if (!isArchived) {
+            item {
+                OutlinedButton(onClick = { showOpportunityEditor = true }) {
+                    Icon(Icons.Rounded.Add, null)
+                    Spacer(Modifier.width(5.dp))
+                    Text(stringResource(R.string.track_opportunity))
                 }
             }
         }
