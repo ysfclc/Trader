@@ -1,5 +1,8 @@
 package com.yusufculcu.trader.ui
 
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToString
@@ -118,7 +121,7 @@ class SourcingVerticalSliceUiSmokeTest {
         // Real bottom navigation -> Companies workspace -> buyer dossier.
         composeRule.onNodeWithTag("tab-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
-        composeRule.onNodeWithText("Buyer Co", useUnmergedTree = true).performClick()
+        composeRule.onNode(hasClickAction() and hasText("Buyer Co"), useUnmergedTree = true).performClick()
         awaitTag("buyer-add-requirement")
 
         // Create a buyer requirement and a structured requirement line item.
