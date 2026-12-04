@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -15,6 +16,27 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class CaptureRepositoryTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun captureDiscriminatorRegistryHasNoCatchAllType() {
+        assertFalse(CaptureType.ALL.contains("OTHER"))
+        assertEquals(
+            setOf(
+                CaptureType.RESEARCH,
+                CaptureType.PROBLEM_OR_GOAL,
+                CaptureType.ORGANIZATION,
+                CaptureType.PERSON,
+                CaptureType.BUYER_REQUIREMENT,
+                CaptureType.SUPPLIER_CAPABILITY_OR_OFFER,
+                CaptureType.PRODUCT,
+                CaptureType.JOB_OR_ROLE,
+                CaptureType.SERVICE_NEED,
+                CaptureType.COMMUNICATION,
+                CaptureType.TASK_OR_FOLLOW_UP
+            ),
+            CaptureType.ALL
+        )
+    }
 
     @Test
     fun captureStartsUnclassifiedAndDoesNotCreateCommercialRecords() = runBlocking {
