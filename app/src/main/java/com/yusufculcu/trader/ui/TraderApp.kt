@@ -405,7 +405,7 @@ private fun CaptureReviewDialog(
                         saving = true
                         onResolveToCase(capture.id, title.trim(), content.trim()) { saved ->
                             saving = false
-                            if (!saved) error = "Could not save this capture. It remains in your inbox."
+                            if (!saved) error = context.getString(R.string.capture_save_failed)
                         }
                     },
                     enabled = canSave
@@ -422,7 +422,7 @@ private fun CaptureReviewDialog(
                             saving = true
                             onAttachToCase(capture.id, target, title.trim(), content.trim()) { saved ->
                                 saving = false
-                                if (!saved) error = "Could not attach this capture. Check that the selected case is still active."
+                                if (!saved) error = context.getString(R.string.capture_attach_failed)
                             }
                         }
                     },
@@ -442,7 +442,7 @@ private fun CaptureReviewDialog(
                     showDiscardConfirmation = false
                     onDiscard(capture.id) { saved ->
                         saving = false
-                        if (!saved) error = "Could not dismiss this capture."
+                        if (!saved) error = context.getString(R.string.capture_dismiss_failed)
                     }
                 }) { Text(stringResource(R.string.discard_capture)) }
             },
@@ -708,7 +708,7 @@ private fun InboxContent(
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.pending_captures_count, pendingCaptures.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    pendingCaptures.take(3).forEach { capture ->
+                    pendingCaptures.forEach { capture ->
                         Row(
                             Modifier.fillMaxWidth().clickable { onReviewCapture(capture.id) }.padding(vertical = 5.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
