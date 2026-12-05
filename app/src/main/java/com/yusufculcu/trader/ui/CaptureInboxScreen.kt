@@ -93,7 +93,7 @@ fun CaptureInboxScreen(
 
     val needsReview = captures.count { it.triageStatus == CaptureTriageStatus.UNREVIEWED }
     val visible = remember(captures, showAll) {
-        if (showAll) captures.filter { it.triageStatus != CaptureTriageStatus.DISMISSED }
+        if (showAll) captures
         else captures.filter { it.triageStatus == CaptureTriageStatus.UNREVIEWED }
     }
 
@@ -309,7 +309,7 @@ fun CaptureInboxScreen(
                             selectedCapture = null
                             feedback = dismissedMessage
                         }
-                        .onFailure { error = it.message ?: contextString(R.string.captures_review_failed) }
+                        .onFailure { error = it.message ?: reviewFailedMessage }
                     busy = false
                 }
             },
@@ -322,7 +322,7 @@ fun CaptureInboxScreen(
                             selectedCapture = null
                             feedback = reopenedMessage
                         }
-                        .onFailure { error = it.message ?: contextString(R.string.captures_review_failed) }
+                        .onFailure { error = it.message ?: reviewFailedMessage }
                     busy = false
                 }
             }
@@ -521,7 +521,10 @@ private fun CaptureReviewDialog(
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(TraderTokens.Space.x1)) {
-                if (capture.triageStatus == CaptureTriageStatus.DISMISSED) {
+                if (
+                    capture.triageStatus == CaptureTriageStatus.DISMISSED ||
+                    capture.classificationState == CaptureClassificationState.CONFIRMED
+                ) {
                     TextButton(onClick = onReopen, enabled = !busy) {
                         Icon(Icons.Rounded.Refresh, contentDescription = null)
                         Text(stringResource(R.string.captures_reopen))
