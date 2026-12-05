@@ -652,4 +652,27 @@
     <string name="browser_nav">Przeglądarka</string>
     <string name="live_subtitle">Przeglądaj, zapisuj i obserwuj bieżącą pracę.</string>
     <string name="studio_subtitle">Modele i narzędzia do tworzenia użytecznych rezultatów.</string>
+    <string name="captures_note_action">Dodaj notatkę</string>
+    <string name="browser_capture_dialog_title">Zapisz w skrzynce materiałów</string>
+    <string name="browser_capture_notice">Przed zapisaniem sprawdź czytelny tekst strony. Najpierw zachowujemy źródło — nie tworzymy sprawy, firmy ani oferty dostawcy. Hasła, pliki cookie, pamięć przeglądarki i ukryte pola formularzy nie są zbierane. Widoczny tekst może jednak zawierać prywatne informacje.</string>
+    <string name="browser_selected_text">Zaznaczony tekst</string>
+    <string name="browser_visible_page">Widoczna strona</string>
+    <string name="browser_capture_title_field">Tytuł zapisu</string>
+    <string name="browser_selected_text_field">Zaznaczony tekst</string>
+    <string name="browser_visible_text_field">Tekst widocznej strony</string>
+    <string name="browser_capture_validation">Dodaj tytuł i co najmniej 20 znaków tekstu strony.</string>
+    <string name="browser_capture_failed">Nie udało się zapisać materiału. Tekst pozostał w formularzu — spróbuj ponownie.</string>
+    <string name="browser_save_capture">Zapisz materiał</string>
+    <string name="browser_saving">Zapisywanie…</string>
+    <string name="browser_capture_saved">Zapisano w skrzynce materiałów. Typ pozostaje nieokreślony do czasu sprawdzenia.</string>
+    <string name="memo_capture_dialog_title">Sprawdź udostępnioną stronę</string>
+    <string name="memo_capture_source_label">Zapis z przeglądarki Memo · sprawdź przed zapisem</string>
+    <string name="memo_capture_notice">Oryginalny tekst strony zostanie zachowany w skrzynce materiałów. Pozostanie nieprzypisany do typu do czasu sprawdzenia. Trader nie utworzy automatycznie sprawy, firmy ani oferty dostawcy. Usuń prywatne informacje, których nie chcesz zapisywać.</string>
+    <string name="memo_capture_title_field">Tytuł zapisu</string>
+    <string name="memo_capture_content_field">Zapisany tekst strony</string>
+    <string name="memo_capture_validation">Dodaj tytuł i co najmniej 20 znaków tekstu strony.</string>
+    <string name="memo_capture_failed">Nie udało się zapisać materiału. Sprawdź źródło i spróbuj ponownie.</string>
+    <string name="memo_capture_save">Zapisz w skrzynce</string>
+    <string name="memo_capture_saving">Zapisywanie…</string>
+    <string name="memo_capture_discard">Odrzuć</string>
 </resources>
