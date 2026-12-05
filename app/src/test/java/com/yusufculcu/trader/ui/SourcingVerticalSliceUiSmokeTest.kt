@@ -122,7 +122,7 @@ class SourcingVerticalSliceUiSmokeTest {
         val buyer = seeded.first
         val supplier = seeded.second.first
         val supplierSource = seeded.second.second
-        val viewModel = TraderViewModel(application.repository)
+        val viewModel = TraderViewModel(application.repository, application.captureRepository)
 
         composeRule.setContent {
             TraderTheme {
