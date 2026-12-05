@@ -75,7 +75,9 @@ import java.util.Date
 import java.util.Calendar
 import java.util.Locale
 
-private enum class AppTab { INBOX, DISCOVER, SOURCING, PIPELINE, ACTIVITY, BROWSER, AI }
+private enum class AppTab { WORK, DISCOVER, LIVE, STUDIO }
+private enum class WorkSection { CAPTURES, CASES, SOURCING, PIPELINE }
+private enum class LiveSection { BROWSER, ACTIVITY }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,7 +91,13 @@ fun TraderApp(
     val events by viewModel.activity.collectAsState()
     val businessEvents by viewModel.businessActivity.collectAsState()
     val opportunities by viewModel.opportunities.collectAsState()
-    var tab by rememberSaveable { mutableStateOf(AppTab.DISCOVER) }
+    val context = LocalContext.current
+    val app = context.applicationContext as TraderApplication
+    val scope = rememberCoroutineScope()
+
+    var tab by rememberSaveable { mutableStateOf(AppTab.WORK) }
+    var workSection by rememberSaveable { mutableStateOf(WorkSection.CAPTURES) }
+    var liveSection by rememberSaveable { mutableStateOf(LiveSection.BROWSER) }
     var pipelineSection by rememberSaveable { mutableStateOf(PipelineWorkspaceSection.OPPORTUNITIES) }
     var requestedBrowserUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDiscoveryDocument by remember { mutableStateOf<DiscoveryDocument?>(null) }
@@ -99,8 +107,7 @@ fun TraderApp(
     var showBackupDialog by rememberSaveable { mutableStateOf(false) }
     var pendingBackupPassphrase by remember { mutableStateOf("") }
     var backupResult by remember { mutableStateOf<String?>(null) }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+
     val exportBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri: Uri? ->
@@ -108,12 +115,16 @@ fun TraderApp(
             scope.launch {
                 val passphrase = pendingBackupPassphrase
                 backupResult = runCatching {
-                    val app = context.applicationContext as TraderApplication
                     val output = context.contentResolver.openOutputStream(uri)
                         ?: error("The selected destination could not be opened.")
-                    output.use { TraderBackupManager(app.database, app.discoverySourceStore).exportEncrypted(it, passphrase.toCharArray()) }
+                    output.use {
+                        TraderBackupManager(app.database, app.discoverySourceStore)
+                            .exportEncrypted(it, passphrase.toCharArray())
+                    }
                     context.getString(R.string.backup_export_success)
-                }.getOrElse { context.getString(R.string.backup_failed) + " " + (it.message ?: "") }
+                }.getOrElse {
+                    context.getString(R.string.backup_failed) + " " + (it.message ?: "")
+                }
                 pendingBackupPassphrase = ""
             }
         } else {
@@ -127,58 +138,113 @@ fun TraderApp(
             scope.launch {
                 val passphrase = pendingBackupPassphrase
                 backupResult = runCatching {
-                    val app = context.applicationContext as TraderApplication
                     val input = context.contentResolver.openInputStream(uri)
                         ?: error("The selected backup file could not be opened.")
-                    input.use { TraderBackupManager(app.database, app.discoverySourceStore).restoreEncrypted(it, passphrase.toCharArray()) }
+                    input.use {
+                        TraderBackupManager(app.database, app.discoverySourceStore)
+                            .restoreEncrypted(it, passphrase.toCharArray())
+                    }
                     context.getString(R.string.backup_restore_success)
-                }.getOrElse { context.getString(R.string.backup_failed) + " " + (it.message ?: "") }
+                }.getOrElse {
+                    context.getString(R.string.backup_failed) + " " + (it.message ?: "")
+                }
                 pendingBackupPassphrase = ""
             }
         } else {
             pendingBackupPassphrase = ""
         }
     }
+
     val selected = (problems + archivedProblems).firstOrNull { it.id == selectedId }
+    val topTitle = when {
+        selected != null -> stringResource(R.string.problem_label)
+        tab == AppTab.WORK -> stringResource(R.string.work_nav)
+        tab == AppTab.DISCOVER -> stringResource(R.string.discover_nav)
+        tab == AppTab.LIVE -> stringResource(R.string.live_nav)
+        tab == AppTab.STUDIO -> stringResource(R.string.studio_nav)
+    }
+    val topSubtitle = when {
+        selected != null -> selected.title
+        tab == AppTab.WORK -> stringResource(R.string.captures_subtitle)
+        tab == AppTab.DISCOVER -> stringResource(R.string.discover_subtitle)
+        tab == AppTab.LIVE -> stringResource(R.string.live_subtitle)
+        tab == AppTab.STUDIO -> stringResource(R.string.studio_subtitle)
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(if (selected != null) stringResource(R.string.problem_label) else stringResource(R.string.app_name), fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        if (selected == null) Text(stringResource(R.string.workspace_subtitle), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(topTitle, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            topSubtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
                     }
                 },
                 navigationIcon = {
-                    if (selected != null) IconButton(onClick = { selectedId = null }) { Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.back)) }
-                },
-                actions = {
-                    if (selected == null) IconButton(onClick = { showBackupDialog = true }) {
-                        Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.backup_restore))
+                    if (selected != null) {
+                        IconButton(onClick = { selectedId = null }) {
+                            Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
+                        }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                actions = {
+                    if (selected == null) {
+                        IconButton(onClick = { showBackupDialog = true }) {
+                            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.backup_restore))
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
             )
         },
         bottomBar = {
-            if (selected == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                NavigationBarItem(tab == AppTab.INBOX, { tab = AppTab.INBOX }, icon = { Icon(Icons.Rounded.Inbox, null) }, label = { Text(stringResource(R.string.inbox)) })
-                NavigationBarItem(tab == AppTab.DISCOVER, { tab = AppTab.DISCOVER }, icon = { Icon(Icons.Rounded.Search, null) }, label = { Text(stringResource(R.string.discover_nav)) })
-                NavigationBarItem(tab == AppTab.SOURCING, { tab = AppTab.SOURCING }, modifier = Modifier.testTag("tab-sourcing"), icon = { Icon(Icons.Rounded.Inventory2, null) }, label = { Text(stringResource(R.string.sourcing_nav)) })
-                NavigationBarItem(tab == AppTab.PIPELINE, { tab = AppTab.PIPELINE }, modifier = Modifier.testTag("tab-pipeline"), icon = { Icon(Icons.Rounded.BusinessCenter, null) }, label = { Text(stringResource(R.string.pipeline)) })
-                NavigationBarItem(tab == AppTab.ACTIVITY, { tab = AppTab.ACTIVITY }, icon = { Icon(Icons.Rounded.Timeline, null) }, label = { Text(stringResource(R.string.activity)) })
-                NavigationBarItem(tab == AppTab.BROWSER, { tab = AppTab.BROWSER }, icon = { Icon(Icons.Rounded.Public, null) }, label = { Text("Browser") })
-                NavigationBarItem(tab == AppTab.AI, { tab = AppTab.AI }, icon = { Text("AI") }, label = { Text("Models") })
+            if (selected == null) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    NavigationBarItem(
+                        selected = tab == AppTab.WORK,
+                        onClick = { tab = AppTab.WORK },
+                        icon = { Icon(Icons.Rounded.Inbox, contentDescription = null) },
+                        label = { Text(stringResource(R.string.work_nav)) }
+                    )
+                    NavigationBarItem(
+                        selected = tab == AppTab.DISCOVER,
+                        onClick = { tab = AppTab.DISCOVER },
+                        icon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        label = { Text(stringResource(R.string.discover_nav)) }
+                    )
+                    NavigationBarItem(
+                        selected = tab == AppTab.LIVE,
+                        onClick = { tab = AppTab.LIVE },
+                        icon = { Icon(Icons.Rounded.Public, contentDescription = null) },
+                        label = { Text(stringResource(R.string.live_nav)) }
+                    )
+                    NavigationBarItem(
+                        selected = tab == AppTab.STUDIO,
+                        onClick = { tab = AppTab.STUDIO },
+                        icon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+                        label = { Text(stringResource(R.string.studio_nav)) }
+                    )
+                }
             }
         },
         floatingActionButton = {
-            if (selected == null && tab == AppTab.INBOX && !showArchived) FloatingActionButton(
-                onClick = { showCreate = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) { Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.capture_problem)) }
+            if (selected == null && tab == AppTab.WORK && workSection == WorkSection.CASES && !showArchived) {
+                FloatingActionButton(
+                    onClick = { showCreate = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.capture_problem))
+                }
+            }
         }
     ) { padding ->
         when {
@@ -188,67 +254,158 @@ fun TraderApp(
                 onBack = { selectedId = null },
                 modifier = Modifier.padding(padding)
             )
-            tab == AppTab.INBOX -> InboxContent(
-                problems = if (showArchived) archivedProblems else problems,
-                showArchived = showArchived,
-                onShowArchived = { showArchived = it },
-                onOpen = { selectedId = it.id },
-                modifier = Modifier.padding(padding)
-            )
-            tab == AppTab.DISCOVER -> DiscoveryScreen(
-                repository = (context.applicationContext as TraderApplication).repository,
-                sourceStore = (context.applicationContext as TraderApplication).discoverySourceStore,
-                runRepository = (context.applicationContext as TraderApplication).discoveryRunRepository,
-                strategyRepository = (context.applicationContext as TraderApplication).discoveryStrategyRepository,
-                onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.BROWSER },
-                onCreateOrganizationFromDiscovery = { document -> pendingDiscoveryDocument = document; pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); tab = AppTab.PIPELINE },
-                modifier = Modifier.padding(padding)
-            )
-            tab == AppTab.BROWSER -> TraderBrowserScreen(
-                modifier = Modifier.padding(padding),
-                initialUrl = requestedBrowserUrl,
-                onInitialUrlHandled = { requestedBrowserUrl = null },
-                problems = problems,
-                onSaveCapture = { problemId, title, url, content, onSaved ->
-                    viewModel.captureBrowserPage(problemId, title, url, content, onSaved)
+
+            tab == AppTab.WORK -> Column(
+                modifier = Modifier.fillMaxSize().padding(padding)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = workSection == WorkSection.CAPTURES,
+                        onClick = { workSection = WorkSection.CAPTURES },
+                        label = { Text(stringResource(R.string.captures_title)) }
+                    )
+                    FilterChip(
+                        selected = workSection == WorkSection.CASES,
+                        onClick = { workSection = WorkSection.CASES },
+                        label = { Text(stringResource(R.string.problem_inbox)) }
+                    )
+                    FilterChip(
+                        selected = workSection == WorkSection.SOURCING,
+                        onClick = { workSection = WorkSection.SOURCING },
+                        modifier = Modifier.testTag("tab-sourcing"),
+                        label = { Text(stringResource(R.string.sourcing_nav)) }
+                    )
+                    FilterChip(
+                        selected = workSection == WorkSection.PIPELINE,
+                        onClick = { workSection = WorkSection.PIPELINE },
+                        modifier = Modifier.testTag("tab-pipeline"),
+                        label = { Text(stringResource(R.string.pipeline)) }
+                    )
                 }
-            )
-            tab == AppTab.AI -> TraderModelHubScreen(Modifier.padding(padding))
-            tab == AppTab.SOURCING -> SourcingDeskScreen(
-                buyerRepository = (context.applicationContext as TraderApplication).buyerRequirementRepository,
-                supplierRepository = (context.applicationContext as TraderApplication).supplierOfferRepository,
-                organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
-                onOpenCompanies = { pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); tab = AppTab.PIPELINE },
+                when (workSection) {
+                    WorkSection.CAPTURES -> CaptureInboxScreen(
+                        repository = app.captureRepository,
+                        modifier = Modifier.weight(1f),
+                        onOpenSource = { url ->
+                            requestedBrowserUrl = url
+                            liveSection = LiveSection.BROWSER
+                            tab = AppTab.LIVE
+                        }
+                    )
+                    WorkSection.CASES -> InboxContent(
+                        problems = if (showArchived) archivedProblems else problems,
+                        showArchived = showArchived,
+                        onShowArchived = { showArchived = it },
+                        onOpen = { selectedId = it.id },
+                        modifier = Modifier.weight(1f)
+                    )
+                    WorkSection.SOURCING -> SourcingDeskScreen(
+                        buyerRepository = app.buyerRequirementRepository,
+                        supplierRepository = app.supplierOfferRepository,
+                        organizationRepository = app.organizationRepository,
+                        onOpenCompanies = {
+                            pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES)
+                            workSection = WorkSection.PIPELINE
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    WorkSection.PIPELINE -> PipelineWorkspaceContent(
+                        opportunities = opportunities,
+                        onOpenOpportunity = { selectedId = it.id },
+                        organizationRepository = app.organizationRepository,
+                        strategyRepository = app.discoveryStrategyRepository,
+                        fitAssessmentRepository = app.fitAssessmentRepository,
+                        incomingDocument = pendingDiscoveryDocument,
+                        onIncomingDocumentHandled = { pendingDiscoveryDocument = null },
+                        section = pipelineSection,
+                        onSectionChange = { pipelineSection = it },
+                        onOpenSource = { url ->
+                            requestedBrowserUrl = url
+                            liveSection = LiveSection.BROWSER
+                            tab = AppTab.LIVE
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            tab == AppTab.DISCOVER -> DiscoveryScreen(
+                repository = app.repository,
+                sourceStore = app.discoverySourceStore,
+                runRepository = app.discoveryRunRepository,
+                strategyRepository = app.discoveryStrategyRepository,
+                onOpenSource = { url ->
+                    requestedBrowserUrl = url
+                    liveSection = LiveSection.BROWSER
+                    tab = AppTab.LIVE
+                },
+                onCreateOrganizationFromDiscovery = { document ->
+                    pendingDiscoveryDocument = document
+                    pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES)
+                    workSection = WorkSection.PIPELINE
+                    tab = AppTab.WORK
+                },
                 modifier = Modifier.padding(padding)
             )
-            tab == AppTab.PIPELINE -> PipelineWorkspaceContent(
-                opportunities = opportunities,
-                onOpenOpportunity = { selectedId = it.id },
-                organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
-                strategyRepository = (context.applicationContext as TraderApplication).discoveryStrategyRepository,
-                fitAssessmentRepository = (context.applicationContext as TraderApplication).fitAssessmentRepository,
-                incomingDocument = pendingDiscoveryDocument,
-                onIncomingDocumentHandled = { pendingDiscoveryDocument = null },
-                section = pipelineSection,
-                onSectionChange = { pipelineSection = it },
-                onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.BROWSER },
-                modifier = Modifier.padding(padding)
-            )
-            else -> ActivityContent(events, businessEvents, Modifier.padding(padding))
+
+            tab == AppTab.LIVE -> Column(
+                modifier = Modifier.fillMaxSize().padding(padding)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = liveSection == LiveSection.BROWSER,
+                        onClick = { liveSection = LiveSection.BROWSER },
+                        label = { Text(stringResource(R.string.browser_nav)) }
+                    )
+                    FilterChip(
+                        selected = liveSection == LiveSection.ACTIVITY,
+                        onClick = { liveSection = LiveSection.ACTIVITY },
+                        label = { Text(stringResource(R.string.activity)) }
+                    )
+                }
+                when (liveSection) {
+                    LiveSection.BROWSER -> TraderBrowserScreen(
+                        modifier = Modifier.weight(1f),
+                        initialUrl = requestedBrowserUrl,
+                        onInitialUrlHandled = { requestedBrowserUrl = null },
+                        onSaveCapture = { title, url, content, onSaved ->
+                            viewModel.captureBrowserPage(
+                                title = title,
+                                sourceUrl = url,
+                                content = content,
+                                onSaved = onSaved
+                            )
+                        }
+                    )
+                    LiveSection.ACTIVITY -> ActivityContent(
+                        events,
+                        businessEvents,
+                        Modifier.weight(1f)
+                    )
+                }
+            }
+
+            tab == AppTab.STUDIO -> TraderModelHubScreen(Modifier.padding(padding))
         }
     }
 
     incomingBrowserCapture?.let { capture ->
         SharedBrowserCaptureReviewDialog(
             capture = capture,
-            problems = problems,
             onDismiss = onBrowserCaptureHandled,
-            onSave = { problemId, title, content, onSaved ->
+            onSave = { title, content, onSaved ->
                 viewModel.captureBrowserPage(
-                    problemId = problemId,
                     title = title,
                     sourceUrl = capture.sourceUrl,
                     content = content,
+                    method = com.yusufculcu.trader.data.CaptureMethod.MEMO_BROWSER_SHARE,
+                    sourceLabel = "Memo browser share",
                     onSaved = onSaved
                 )
             }
@@ -270,22 +427,104 @@ fun TraderApp(
             val fileName = "Trader-backup-${SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())}.traderbackup"
             exportBackupLauncher.launch(fileName)
         },
-        onRestore = { passphrase ->
+        onImport = { passphrase ->
             pendingBackupPassphrase = passphrase
             showBackupDialog = false
-            importBackupLauncher.launch(arrayOf("*/*"))
+            importBackupLauncher.launch(arrayOf("application/octet-stream", "application/x-trader-backup", "*/*"))
         }
     )
-    backupResult?.let { message ->
+    backupResult?.let { result ->
         AlertDialog(
             onDismissRequest = { backupResult = null },
             title = { Text(stringResource(R.string.backup_result_title)) },
-            text = { Text(message) },
-            confirmButton = { TextButton(onClick = { backupResult = null }) { Text(stringResource(R.string.close)) } }
+            text = { Text(result) },
+            confirmButton = { TextButton(onClick = { backupResult = null }) { Text(stringResource(R.string.close)) }
+            }
         )
     }
 }
- 
+
+@Composable
+private fun SharedBrowserCaptureReviewDialog(
+    capture: SharedBrowserCapture,
+    onDismiss: () -> Unit,
+    onSave: (String, String, (Boolean) -> Unit) -> Unit
+) {
+    var title by remember(capture) { mutableStateOf(capture.title.take(180)) }
+    var content by remember(capture) {
+        mutableStateOf(SharedBrowserCaptureParser.toEvidenceContent(capture).take(18_000))
+    }
+    var saving by remember(capture) { mutableStateOf(false) }
+    var error by remember(capture) { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        title = { Text("Review shared page") },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    "Memo browser capture · Review before saving",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    capture.sourceUrl,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                Text(
+                    "The original page text will be preserved in the capture inbox. It will remain unclassified until you review it; Trader will not create a research case, company or supplier offer automatically. Remove any private details you do not want stored.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it.take(180); error = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Capture title") },
+                    maxLines = 2,
+                    enabled = !saving
+                )
+                OutlinedTextField(
+                    value = content,
+                    onValueChange = { content = it.take(18_000); error = null },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 300.dp),
+                    label = { Text("Captured page text") },
+                    minLines = 6,
+                    maxLines = 14,
+                    enabled = !saving
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (title.isBlank() || content.trim().length < 20) {
+                        error = "Add a title and at least 20 characters of page text."
+                    } else {
+                        saving = true
+                        onSave(title.trim(), content.trim()) { saved ->
+                            saving = false
+                            if (saved) {
+                                onDismiss()
+                            } else {
+                                error = "Trader could not save this capture. Review the source and try again."
+                            }
+                        }
+                    }
+                },
+                enabled = !saving && title.isNotBlank() && content.trim().length >= 20
+            ) { Text(if (saving) "Saving…" else "Save to inbox") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !saving) { Text("Discard") }
+        }
+    )
+}
 
 @Composable
 private fun SharedBrowserCaptureReviewDialog(
