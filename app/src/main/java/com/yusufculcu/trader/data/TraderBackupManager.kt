@@ -480,13 +480,19 @@ class TraderBackupManager(
                 when (row.classificationState) {
                     CaptureClassificationState.UNCLASSIFIED ->
                         row.suggestedType == null && row.suggestionReason == null && row.suggestionConfidence == null &&
-                            row.confirmedType == null && row.promotedEntityType == null && row.promotedEntityId == null
+                            row.confirmedType == null && row.promotedEntityType == null && row.promotedEntityId == null &&
+                            ((row.triageStatus == CaptureTriageStatus.UNREVIEWED && row.reviewedAt == null) ||
+                                (row.triageStatus == CaptureTriageStatus.DISMISSED && row.reviewedAt != null))
                     CaptureClassificationState.SUGGESTED ->
-                        row.suggestedType != null && row.confirmedType == null && row.promotedEntityType == null && row.promotedEntityId == null
+                        row.triageStatus == CaptureTriageStatus.UNREVIEWED && row.reviewedAt == null &&
+                            row.suggestedType != null && row.confirmedType == null &&
+                            row.promotedEntityType == null && row.promotedEntityId == null
                     CaptureClassificationState.CONFIRMED ->
-                        row.confirmedType != null && row.promotedEntityType == null && row.promotedEntityId == null
+                        row.triageStatus == CaptureTriageStatus.REVIEWED && row.reviewedAt != null &&
+                            row.confirmedType != null && row.promotedEntityType == null && row.promotedEntityId == null
                     CaptureClassificationState.PROMOTED ->
-                        row.confirmedType != null && row.promotedEntityType != null && row.promotedEntityId != null
+                        row.triageStatus == CaptureTriageStatus.REVIEWED && row.reviewedAt != null &&
+                            row.confirmedType != null && row.promotedEntityType != null && row.promotedEntityId != null
                     else -> false
                 }
         }) { "Backup contains an invalid neutral capture." }
