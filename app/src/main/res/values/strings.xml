@@ -649,4 +649,7 @@
     <string name="capture_type_service_need">Service need</string>
     <string name="capture_type_communication">Communication</string>
     <string name="capture_type_task">Task / follow-up</string>
+    <string name="browser_nav">Browser</string>
+    <string name="live_subtitle">Browse, capture and observe ongoing work.</string>
+    <string name="studio_subtitle">Models and tools for producing useful work.</string>
 </resources>
