@@ -111,6 +111,7 @@ class CaptureRepository(private val database: TraderDatabase) {
         require(title.isNotBlank() && title.length <= CaptureRules.MAX_TITLE_CHARS) {
             "Capture title must contain 1–${CaptureRules.MAX_TITLE_CHARS} characters."
         }
+        val sourceUri = CaptureRules.normalizeSourceUri(draft.sourceUri)
         val content = if (method == CaptureMethod.SHARED_URL) {
             require(sourceUri != null) { "A shared URL must include a valid source URL." }
             sourceUri
@@ -118,7 +119,6 @@ class CaptureRepository(private val database: TraderDatabase) {
         require(content.isNotBlank() && content.length <= CaptureRules.MAX_CONTENT_CHARS) {
             "Capture content must contain 1–${CaptureRules.MAX_CONTENT_CHARS} characters."
         }
-        val sourceUri = CaptureRules.normalizeSourceUri(draft.sourceUri)
         val sourceLabel = draft.sourceLabel?.trim()?.also {
             require(it.length <= CaptureRules.MAX_SOURCE_LABEL_CHARS) { "Capture source label is too long." }
         }?.ifBlank { null }
