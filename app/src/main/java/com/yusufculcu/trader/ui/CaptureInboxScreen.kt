@@ -118,7 +118,7 @@ fun CaptureInboxScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.traderColors.surfaceRaised,
-            border = BorderStroke(1.dp, MaterialTheme.traderColors.border)
+            border = BorderStroke(TraderTokens.Stroke.standard, MaterialTheme.traderColors.border)
         ) {
             Row(
                 modifier = Modifier.padding(TraderTokens.Space.x4),
@@ -336,7 +336,7 @@ private fun CaptureCard(capture: CaptureEntity, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.traderColors.surfaceRaised),
-        border = BorderStroke(1.dp, MaterialTheme.traderColors.border)
+        border = BorderStroke(TraderTokens.Stroke.standard, MaterialTheme.traderColors.border)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(TraderTokens.Space.x4),
