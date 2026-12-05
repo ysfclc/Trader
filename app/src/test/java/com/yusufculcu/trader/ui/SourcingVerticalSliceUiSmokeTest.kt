@@ -134,7 +134,10 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.onNodeWithTag("tab-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
         awaitClickableText("Buyer Co")
-        composeRule.onNode(hasClickAction() and hasText("Buyer Co", substring = true)).performClick()
+        // The company row can start below the compact viewport; bring it into view before tapping.
+        composeRule.onNode(hasClickAction() and hasText("Buyer Co", substring = true))
+            .performScrollTo()
+            .performClick()
         awaitTag("buyer-add-requirement")
 
         // Create a buyer requirement and a structured requirement line item.
