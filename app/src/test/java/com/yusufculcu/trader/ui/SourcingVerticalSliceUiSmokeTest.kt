@@ -10,7 +10,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -41,6 +40,15 @@ class SourcingVerticalSliceUiSmokeTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    private fun scrollUntilVisible(containerTag: String, targetTag: String, maxSwipes: Int = 10) {
+        for (attempt in 0 until maxSwipes) {
+            if (runCatching { composeRule.onNodeWithTag(targetTag).assertIsDisplayed() }.isSuccess) return
+            composeRule.onNodeWithTag(containerTag).performTouchInput { swipeUp() }
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithTag(targetTag).assertIsDisplayed()
+    }
 
     private fun awaitTag(tag: String) {
         val found = runCatching {
@@ -144,14 +152,16 @@ class SourcingVerticalSliceUiSmokeTest {
         awaitTag("buyer-add-requirement")
 
         // Create a buyer requirement and a structured requirement line item.
-        composeRule.onNodeWithTag("buyer-add-requirement").performScrollTo().performClick()
+        scrollUntilVisible("buyer-dossier-scroll", "buyer-add-requirement")
+        composeRule.onNodeWithTag("buyer-add-requirement").performClick()
         composeRule.onNodeWithText("Requirement title").performTextInput("Milling tooling request")
         composeRule.onNodeWithText("Description / context").performTextInput("Need a source-backed supplier option.")
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitForIdle()
         awaitTag("buyer-add-line-item")
 
-        composeRule.onNodeWithTag("buyer-add-line-item").performScrollTo().performClick()
+        scrollUntilVisible("buyer-dossier-scroll", "buyer-add-line-item")
+        composeRule.onNodeWithTag("buyer-add-line-item").performClick()
         composeRule.onNodeWithText("Product or service").performTextInput("Steel plate")
         composeRule.onNodeWithText("Specification / tolerance").performTextInput("S355, 10 mm")
         composeRule.onNodeWithText("Quantity (decimal)").performTextInput("100")
@@ -160,7 +170,8 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.waitForIdle()
 
         // Return to the shared workspace and create an offer for the seeded supplier.
-        composeRule.onNodeWithText("All companies").performScrollTo().performClick()
+        scrollUntilVisible("buyer-dossier-scroll", "buyer-back-to-companies")
+        composeRule.onNodeWithText("All companies").performClick()
         composeRule.onNodeWithTag("tab-sourcing").performClick()
         awaitTag("sourcing-add-offer")
         composeRule.onNodeWithTag("sourcing-workspace-scroll").performTouchInput { swipeUp() }
@@ -173,7 +184,8 @@ class SourcingVerticalSliceUiSmokeTest {
         awaitTag("offer-evidence-${supplierSource.id}")
         composeRule.onNodeWithText("Offer title").performTextInput("Steel plate supply")
         composeRule.onNodeWithText("Product or service").performTextInput("Steel plate")
-        composeRule.onNodeWithTag("offer-evidence-${supplierSource.id}").performScrollTo().performClick()
+        scrollUntilVisible("supplier-offer-dialog-scroll", "offer-evidence-${supplierSource.id}")
+        composeRule.onNodeWithTag("offer-evidence-${supplierSource.id}").performClick()
         composeRule.onNodeWithText("Save supplier offer").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         awaitTag("sourcing-review-decision")
