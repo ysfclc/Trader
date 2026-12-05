@@ -652,4 +652,27 @@
     <string name="browser_nav">Browser</string>
     <string name="live_subtitle">Browse, capture and observe ongoing work.</string>
     <string name="studio_subtitle">Models and tools for producing useful work.</string>
+    <string name="captures_note_action">Capture a note</string>
+    <string name="browser_capture_dialog_title">Save to capture inbox</string>
+    <string name="browser_capture_notice">Review the readable page text before saving. This preserves the source first; it does not create a research case, company or supplier offer. Passwords, cookies, browser storage and hidden form values are not collected. Visible page text can still contain private information.</string>
+    <string name="browser_selected_text">Selected text</string>
+    <string name="browser_visible_page">Visible page</string>
+    <string name="browser_capture_title_field">Capture title</string>
+    <string name="browser_selected_text_field">Selected text</string>
+    <string name="browser_visible_text_field">Visible page text</string>
+    <string name="browser_capture_validation">Add a title and at least 20 characters of page text.</string>
+    <string name="browser_capture_failed">Trader could not save this capture. Your text remains here; try again.</string>
+    <string name="browser_save_capture">Save capture</string>
+    <string name="browser_saving">Saving…</string>
+    <string name="browser_capture_saved">Saved to Trader’s capture inbox. It remains unclassified until you review it.</string>
+    <string name="memo_capture_dialog_title">Review shared page</string>
+    <string name="memo_capture_source_label">Memo browser capture · Review before saving</string>
+    <string name="memo_capture_notice">The original page text will be preserved in the capture inbox. It will remain unclassified until you review it; Trader will not create a research case, company or supplier offer automatically. Remove any private details you do not want stored.</string>
+    <string name="memo_capture_title_field">Capture title</string>
+    <string name="memo_capture_content_field">Captured page text</string>
+    <string name="memo_capture_validation">Add a title and at least 20 characters of page text.</string>
+    <string name="memo_capture_failed">Trader could not save this capture. Review the source and try again.</string>
+    <string name="memo_capture_save">Save to inbox</string>
+    <string name="memo_capture_saving">Saving…</string>
+    <string name="memo_capture_discard">Discard</string>
 </resources>
