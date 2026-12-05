@@ -263,7 +263,7 @@ private fun OrganizationDossierScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onBack) {
+        TextButton(onClick = onBack, modifier = Modifier.testTag("buyer-back-to-companies")) {
             androidx.compose.material3.Icon(Icons.Rounded.ArrowBack, contentDescription = null)
             Text(stringResource(R.string.company_back_to_list))
         }
