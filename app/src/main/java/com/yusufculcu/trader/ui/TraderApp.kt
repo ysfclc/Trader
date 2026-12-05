@@ -19,6 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -429,7 +430,7 @@ fun TraderApp(
             val fileName = "Trader-backup-${SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())}.traderbackup"
             exportBackupLauncher.launch(fileName)
         },
-        onImport = { passphrase ->
+        onRestore = { passphrase ->
             pendingBackupPassphrase = passphrase
             showBackupDialog = false
             importBackupLauncher.launch(arrayOf("application/octet-stream", "application/x-trader-backup", "*/*"))
