@@ -649,4 +649,7 @@
     <string name="capture_type_service_need">Potrzeba usługi</string>
     <string name="capture_type_communication">Komunikacja</string>
     <string name="capture_type_task">Zadanie / dalsze działanie</string>
+    <string name="browser_nav">Przeglądarka</string>
+    <string name="live_subtitle">Przeglądaj, zapisuj i obserwuj bieżącą pracę.</string>
+    <string name="studio_subtitle">Modele i narzędzia do tworzenia użytecznych rezultatów.</string>
 </resources>
