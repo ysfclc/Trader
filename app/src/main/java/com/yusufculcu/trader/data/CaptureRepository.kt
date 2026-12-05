@@ -118,6 +118,9 @@ class CaptureRepository(private val database: TraderDatabase) {
         require(existing.classificationState != CaptureClassificationState.PROMOTED) {
             "A promoted capture cannot be reclassified."
         }
+        require(existing.classificationState != CaptureClassificationState.CONFIRMED) {
+            "Reopen this capture before changing its confirmed type."
+        }
         val now = maxOf(System.currentTimeMillis(), existing.updatedAt + 1L)
         val updated = existing.copy(
             triageStatus = CaptureTriageStatus.REVIEWED,
