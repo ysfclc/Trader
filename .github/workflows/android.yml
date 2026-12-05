@@ -133,7 +133,7 @@ jobs:
             test "$ACTUAL" = "$EXPECTED"
           fi
       - name: Upload persistent installable APK
-        if: steps.stable_signing.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && inputs.approve_installable_apk == true
+        if: steps.stable_signing.outputs.ready == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.approve_installable_apk == true) || github.event_name == 'pull_request')
         uses: actions/upload-artifact@v4
         with:
           name: trader-installable-apk
