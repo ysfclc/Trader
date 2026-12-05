@@ -132,6 +132,27 @@ class CaptureRepositoryTest {
     }
 
     @Test
+    fun sharedUrlCaptureStoresOnlyTheCredentialFreeCanonicalUrl() = runBlocking {
+        val database = newDatabase()
+        try {
+            val capture = CaptureRepository(database).capture(
+                CaptureDraft(
+                    captureMethod = CaptureMethod.SHARED_URL,
+                    title = "Supplier quotation",
+                    content = "The original incoming URL is passed as content.",
+                    sourceUri = "https://supplier.example/quote?token=private#terms",
+                    capturedAt = 100
+                )
+            )
+            assertEquals("https://supplier.example/quote", capture.sourceUri)
+            assertEquals("https://supplier.example/quote", capture.content)
+            assertFalse(capture.content.contains("private"))
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun capturesWithoutSourceRemainDistinctByCaptureMethod() = runBlocking {
         val database = newDatabase()
         try {
