@@ -652,4 +652,27 @@
     <string name="browser_nav">Tarayıcı</string>
     <string name="live_subtitle">Gezin, kayıt alın ve devam eden işleri izleyin.</string>
     <string name="studio_subtitle">Üretken işler için modeller ve araçlar.</string>
+    <string name="captures_note_action">Not yakala</string>
+    <string name="browser_capture_dialog_title">Yakalama kutusuna kaydet</string>
+    <string name="browser_capture_notice">Kaydetmeden önce sayfanın okunabilir metnini gözden geçir. Önce kaynağı koruruz; araştırma dosyası, şirket veya tedarikçi teklifi oluşturmayız. Şifreler, çerezler, tarayıcı depolaması ve gizli form alanları alınmaz. Görünür metin yine de özel bilgiler içerebilir.</string>
+    <string name="browser_selected_text">Seçili metin</string>
+    <string name="browser_visible_page">Görünür sayfa</string>
+    <string name="browser_capture_title_field">Kayıt başlığı</string>
+    <string name="browser_selected_text_field">Seçili metin</string>
+    <string name="browser_visible_text_field">Görünür sayfa metni</string>
+    <string name="browser_capture_validation">Bir başlık ve en az 20 karakter sayfa metni gir.</string>
+    <string name="browser_capture_failed">Trader bu kaydı kaydedemedi. Metnin burada kaldı; tekrar dene.</string>
+    <string name="browser_save_capture">Kaydı kaydet</string>
+    <string name="browser_saving">Kaydediliyor…</string>
+    <string name="browser_capture_saved">Trader yakalama kutusuna kaydedildi. İnceleyene kadar sınıflandırılmamış kalır.</string>
+    <string name="memo_capture_dialog_title">Paylaşılan sayfayı incele</string>
+    <string name="memo_capture_source_label">Memo tarayıcı kaydı · kaydetmeden önce incele</string>
+    <string name="memo_capture_notice">Sayfanın orijinal metni yakalama kutusunda korunacak. İnceleyene kadar sınıflandırılmamış kalacak; Trader otomatik olarak araştırma dosyası, şirket veya tedarikçi teklifi oluşturmayacak. Saklamak istemediğin özel bilgileri kaldır.</string>
+    <string name="memo_capture_title_field">Kayıt başlığı</string>
+    <string name="memo_capture_content_field">Yakalanan sayfa metni</string>
+    <string name="memo_capture_validation">Bir başlık ve en az 20 karakter sayfa metni gir.</string>
+    <string name="memo_capture_failed">Trader bu kaydı kaydedemedi. Kaynağı kontrol edip tekrar dene.</string>
+    <string name="memo_capture_save">Gelen kutusuna kaydet</string>
+    <string name="memo_capture_saving">Kaydediliyor…</string>
+    <string name="memo_capture_discard">Vazgeç</string>
 </resources>
