@@ -29,6 +29,10 @@ class TraderBackupManagerTest {
             .allowMainThreadQueries().build()
         try {
             seedCompleteWorkspace(source)
+            CaptureRepository(source).confirmClassification(
+                source.captureDao().getAll().single().id,
+                CaptureType.PRODUCT
+            )
             target.problemDao().insert(problem("local-only", "This must be replaced"))
 
             val output = ByteArrayOutputStream()
@@ -64,9 +68,10 @@ class TraderBackupManagerTest {
             assertEquals("Buyer requirement", target.discoveryDocumentDao().getAll().single().title)
             assertEquals(1, target.captureDao().getAll().size)
             assertEquals("Shared note", target.captureDao().getAll().single().title)
-            assertEquals(CaptureTriageStatus.UNREVIEWED, target.captureDao().getAll().single().triageStatus)
-            assertEquals(CaptureClassificationState.UNCLASSIFIED, target.captureDao().getAll().single().classificationState)
-            assertEquals(null, target.captureDao().getAll().single().confirmedType)
+            assertEquals(CaptureTriageStatus.REVIEWED, target.captureDao().getAll().single().triageStatus)
+            assertEquals(CaptureClassificationState.CONFIRMED, target.captureDao().getAll().single().classificationState)
+            assertEquals(CaptureType.PRODUCT, target.captureDao().getAll().single().confirmedType)
+            assertTrue(target.captureDao().getAll().single().reviewedAt != null)
             assertEquals(null, target.captureDao().getAll().single().promotedEntityType)
             assertEquals(1, target.organizationDao().getAll().size)
             assertEquals("Acme Industrial", target.organizationDao().getAll().single().canonicalName)
