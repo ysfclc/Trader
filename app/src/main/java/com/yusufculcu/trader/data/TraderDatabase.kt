@@ -872,6 +872,9 @@ interface CaptureDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertAll(items: List<CaptureEntity>)
 
+    @Update
+    suspend fun update(capture: CaptureEntity)
+
     @Query("DELETE FROM captures")
     suspend fun deleteAll()
 }
