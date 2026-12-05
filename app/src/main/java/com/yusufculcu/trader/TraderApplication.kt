@@ -41,7 +41,7 @@ class TraderApplication : Application() {
     }
     val repository: TraderRepository by lazy { TraderRepository(database) }
     val captureRepository: CaptureRepository by lazy { CaptureRepository(database) }
-    val discoveryStrategyRepository: DiscoveryStrategyRepository by lazy { DiscoveryStrategyRepository(database) } DiscoveryStrategyRepository by lazy { DiscoveryStrategyRepository(database) }
+    val discoveryStrategyRepository: DiscoveryStrategyRepository by lazy { DiscoveryStrategyRepository(database) }
     val discoveryRunRepository: DiscoveryRunRepository by lazy { DiscoveryRunRepository(database) }
     val organizationRepository: OrganizationRepository by lazy { OrganizationRepository(database) }
     val fitAssessmentRepository: FitAssessmentRepository by lazy { FitAssessmentRepository(database) }
