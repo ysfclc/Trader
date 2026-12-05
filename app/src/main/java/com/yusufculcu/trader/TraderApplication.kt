@@ -20,6 +20,7 @@ import com.yusufculcu.trader.data.MIGRATION_15_16
 import com.yusufculcu.trader.data.MIGRATION_16_17
 import com.yusufculcu.trader.data.MIGRATION_17_18
 import com.yusufculcu.trader.data.MIGRATION_18_19
+import com.yusufculcu.trader.data.CaptureRepository
 import com.yusufculcu.trader.data.SupplierOfferRepository
 import com.yusufculcu.trader.data.TraderDatabase
 import com.yusufculcu.trader.data.TraderRepository
@@ -39,7 +40,8 @@ class TraderApplication : Application() {
             .build()
     }
     val repository: TraderRepository by lazy { TraderRepository(database) }
-    val discoveryStrategyRepository: DiscoveryStrategyRepository by lazy { DiscoveryStrategyRepository(database) }
+    val captureRepository: CaptureRepository by lazy { CaptureRepository(database) }
+    val discoveryStrategyRepository: DiscoveryStrategyRepository by lazy { DiscoveryStrategyRepository(database) } DiscoveryStrategyRepository by lazy { DiscoveryStrategyRepository(database) }
     val discoveryRunRepository: DiscoveryRunRepository by lazy { DiscoveryRunRepository(database) }
     val organizationRepository: OrganizationRepository by lazy { OrganizationRepository(database) }
     val fitAssessmentRepository: FitAssessmentRepository by lazy { FitAssessmentRepository(database) }
