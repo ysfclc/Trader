@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import com.yusufculcu.trader.R
 import com.yusufculcu.trader.data.CaptureClassificationState
 import com.yusufculcu.trader.data.CaptureDraft
-import com.yusufculcu.trader.data.CaptureClassificationState
 import com.yusufculcu.trader.data.CaptureEntity
 import com.yusufculcu.trader.data.CaptureMethod
 import com.yusufculcu.trader.data.CaptureRepository
@@ -85,6 +84,7 @@ fun CaptureInboxScreen(
     val reviewFailedMessage = stringResource(R.string.captures_review_failed)
     val dismissedMessage = stringResource(R.string.captures_dismissed)
     val reopenedMessage = stringResource(R.string.captures_reopened)
+    val captureNoteActionLabel = stringResource(R.string.captures_note_action)
     var showAll by rememberSaveable { mutableStateOf(false) }
     var selectedCapture by remember { mutableStateOf<CaptureEntity?>(null) }
     var showComposer by rememberSaveable { mutableStateOf(false) }
@@ -176,7 +176,7 @@ fun CaptureInboxScreen(
             IconButton(
                 onClick = { showComposer = true },
                 modifier = Modifier.size(48.dp).semantics {
-                    contentDescription = stringResource(R.string.captures_note_action)
+                    contentDescription = captureNoteActionLabel
                 }
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
