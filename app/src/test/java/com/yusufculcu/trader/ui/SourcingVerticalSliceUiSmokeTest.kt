@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.yusufculcu.trader.TraderApplication
@@ -134,9 +135,11 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.onNodeWithTag("tab-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
         awaitClickableText("Buyer Co")
-        // The company row can start below the compact viewport; bring it into view before tapping.
+        // Scroll the owning LazyColumn, then resolve the row again after recomposition.
+        // Scrolling the row itself can invalidate its semantics node during the action.
+        composeRule.onNodeWithTag("companies-list")
+            .performScrollToNode(hasText("Buyer Co", substring = true))
         composeRule.onNode(hasClickAction() and hasText("Buyer Co", substring = true))
-            .performScrollTo()
             .performClick()
         awaitTag("buyer-add-requirement")
 
