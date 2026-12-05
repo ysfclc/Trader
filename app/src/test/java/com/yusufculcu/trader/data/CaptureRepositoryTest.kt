@@ -183,6 +183,118 @@ class CaptureRepositoryTest {
         }
     }
 
+    @Test
+    fun confirmingClassificationDoesNotCreateSupplierOffersOrOtherDomainRecords() = runBlocking {
+        val database = newDatabase()
+        try {
+            val repository = CaptureRepository(database)
+            val capability = repository.capture(
+                CaptureDraft(
+                    CaptureMethod.SHARED_TEXT,
+                    "Supplier catalogue",
+                    "This catalogue describes CNC machining capacity and aluminium parts.",
+                    "https://supplier.example/capabilities",
+                    "Android share",
+                    100
+                )
+            )
+            val offer = repository.capture(
+                CaptureDraft(
+                    CaptureMethod.SHARED_TEXT,
+                    "Supplier quotation",
+                    "The supplier offers 500 parts at a stated price.",
+                    "https://supplier.example/quotation",
+                    "Android share",
+                    101
+                )
+            )
+
+            val confirmedCapability = repository.confirmClassification(
+                capability.id,
+                CaptureType.SUPPLIER_CAPABILITY
+            )
+            val confirmedOffer = repository.confirmClassification(
+                offer.id,
+                CaptureType.SUPPLIER_OFFER
+            )
+
+            assertEquals(CaptureClassificationState.CONFIRMED, confirmedCapability.classificationState)
+            assertEquals(CaptureType.SUPPLIER_CAPABILITY, confirmedCapability.confirmedType)
+            assertEquals(CaptureClassificationState.CONFIRMED, confirmedOffer.classificationState)
+            assertEquals(CaptureType.SUPPLIER_OFFER, confirmedOffer.confirmedType)
+            assertEquals(CaptureTriageStatus.REVIEWED, confirmedOffer.triageStatus)
+            assertTrue(confirmedOffer.reviewedAt != null)
+            assertEquals(0, database.supplierOfferDao().getAll().size)
+            assertEquals(0, database.buyerRequirementDao().getAll().size)
+            assertEquals(0, database.organizationDao().getAll().size)
+            assertEquals(2, database.captureDao().getAll().size)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun dismissedCaptureCanBeReopenedWithoutChangingItsOriginalContent() = runBlocking {
+        val database = newDatabase()
+        try {
+            val repository = CaptureRepository(database)
+            val original = repository.capture(
+                CaptureDraft(
+                    CaptureMethod.SHARED_TEXT,
+                    "Unclear page",
+                    "Original captured text must remain exactly as it was received.",
+                    capturedAt = 100
+                )
+            )
+
+            assertTrue(repository.dismiss(original.id))
+            val dismissed = repository.getById(original.id)!!
+            assertEquals(CaptureTriageStatus.DISMISSED, dismissed.triageStatus)
+            assertEquals(CaptureClassificationState.UNCLASSIFIED, dismissed.classificationState)
+            assertTrue(dismissed.reviewedAt != null)
+
+            assertTrue(repository.reopen(original.id))
+            val reopened = repository.getById(original.id)!!
+            assertEquals(CaptureTriageStatus.UNREVIEWED, reopened.triageStatus)
+            assertEquals(CaptureClassificationState.UNCLASSIFIED, reopened.classificationState)
+            assertNull(reopened.confirmedType)
+            assertNull(reopened.reviewedAt)
+            assertEquals(original.content, reopened.content)
+            assertEquals(original.sourceUri, reopened.sourceUri)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun classificationRejectsUnsupportedTypeAndUnknownCapture() = runBlocking {
+        val database = newDatabase()
+        try {
+            val repository = CaptureRepository(database)
+            val capture = repository.capture(
+                CaptureDraft(CaptureMethod.MANUAL_NOTE, "A note", "Keep this unclassified until reviewed.")
+            )
+            var unsupportedRejected = false
+            try {
+                repository.confirmClassification(capture.id, "OTHER")
+            } catch (_: IllegalArgumentException) {
+                unsupportedRejected = true
+            }
+            assertTrue(unsupportedRejected)
+
+            var unknownRejected = false
+            try {
+                repository.confirmClassification("missing", CaptureType.PRODUCT)
+            } catch (_: IllegalArgumentException) {
+                unknownRejected = true
+            }
+            assertTrue(unknownRejected)
+            assertEquals(CaptureClassificationState.UNCLASSIFIED, repository.getById(capture.id)?.classificationState)
+        } finally {
+            database.close()
+        }
+    }
+
     private fun newDatabase(): TraderDatabase =
         Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
             .allowMainThreadQueries()
