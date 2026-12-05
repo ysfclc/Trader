@@ -47,7 +47,10 @@ import com.yusufculcu.trader.data.DiscoveryStrategyRepository
 import com.yusufculcu.trader.data.DiscoveryStrategyCodec
 import com.yusufculcu.trader.data.DiscoveryRunStatus
 import com.yusufculcu.trader.data.SourceRunStatus
-import com.yusufculcu.trader.data.TraderRepository
+import com.yusufculcu.trader.data.CaptureDraft
+import com.yusufculcu.trader.data.CaptureMethod
+import com.yusufculcu.trader.data.CaptureRepository
+import com.yusufculcu.trader.data.CaptureRules
 import com.yusufculcu.trader.discovery.DiscoveryDocument
 import com.yusufculcu.trader.discovery.DiscoveryAdapterRegistry
 import com.yusufculcu.trader.discovery.DiscoveryExecutionCoordinator
@@ -63,7 +66,7 @@ import java.util.Locale
 
 @Composable
 fun DiscoveryScreen(
-    repository: TraderRepository,
+    captureRepository: CaptureRepository,
     sourceStore: DiscoverySourceStore,
     runRepository: DiscoveryRunRepository,
     strategyRepository: DiscoveryStrategyRepository,
@@ -424,18 +427,31 @@ fun DiscoveryScreen(
                             OutlinedButton(
                                 onClick = {
                                     scope.launch {
-                                        val saved = repository.captureDiscoveryItem(
-                                            sourceName = item.sourceName,
-                                            title = item.title,
-                                            sourceUrl = item.url,
-                                            summary = item.summary,
-                                            publishedAt = item.publishedAt
-                                        )
-                                        if (saved != null) {
+                                        val originalContent = buildString {
+                                            append(item.title)
+                                            if (item.summary.isNotBlank()) {
+                                                append("\n\n")
+                                                append(item.summary)
+                                            }
+                                            append("\n\nSource: ")
+                                            append(item.url)
+                                        }
+                                        runCatching {
+                                            captureRepository.capture(
+                                                CaptureDraft(
+                                                    captureMethod = CaptureMethod.PUBLIC_DISCOVERY,
+                                                    title = item.title.take(CaptureRules.MAX_TITLE_CHARS),
+                                                    content = originalContent.take(CaptureRules.MAX_CONTENT_CHARS),
+                                                    sourceUri = item.url,
+                                                    sourceLabel = item.sourceName,
+                                                    sourceTimestamp = item.publishedAt
+                                                )
+                                            )
+                                        }.onSuccess {
                                             savedIds = savedIds + item.id
                                             notice = context.getString(R.string.discover_saved)
-                                        } else {
-                                            error = context.getString(R.string.discover_save_failed)
+                                        }.onFailure { failure ->
+                                            error = failure.message ?: context.getString(R.string.discover_save_failed)
                                         }
                                     }
                                 },
