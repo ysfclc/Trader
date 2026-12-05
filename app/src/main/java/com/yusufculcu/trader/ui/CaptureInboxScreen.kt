@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.yusufculcu.trader.R
 import com.yusufculcu.trader.data.CaptureClassificationState
 import com.yusufculcu.trader.data.CaptureDraft
+import com.yusufculcu.trader.data.CaptureClassificationState
 import com.yusufculcu.trader.data.CaptureEntity
 import com.yusufculcu.trader.data.CaptureMethod
 import com.yusufculcu.trader.data.CaptureRepository
@@ -393,8 +394,11 @@ private fun CaptureCard(capture: CaptureEntity, onClick: () -> Unit) {
 private fun CaptureStatePill(capture: CaptureEntity) {
     val label = when (capture.triageStatus) {
         CaptureTriageStatus.DISMISSED -> stringResource(R.string.captures_state_dismissed)
-        CaptureTriageStatus.REVIEWED -> capture.confirmedType?.let(::captureTypeLabel)
-            ?: stringResource(R.string.captures_state_reviewed)
+        CaptureTriageStatus.REVIEWED -> {
+            val confirmedType = capture.confirmedType
+            if (confirmedType != null) captureTypeLabel(confirmedType)
+            else stringResource(R.string.captures_state_reviewed)
+        }
         else -> stringResource(R.string.captures_state_unclassified)
     }
     val tint = when (capture.triageStatus) {
@@ -482,11 +486,13 @@ private fun CaptureReviewDialog(
                     OutlinedButton(
                         onClick = { expanded = true },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !busy
+                        enabled = !busy &&
+                            capture.triageStatus != CaptureTriageStatus.DISMISSED &&
+                            capture.classificationState != CaptureClassificationState.CONFIRMED
                     ) {
                         Text(
-                            selectedType?.let(::captureTypeLabel)
-                                ?: stringResource(R.string.captures_type_unselected),
+                            if (selectedType != null) captureTypeLabel(selectedType!!)
+                            else stringResource(R.string.captures_type_unselected),
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -509,7 +515,10 @@ private fun CaptureReviewDialog(
         confirmButton = {
             Button(
                 onClick = { selectedType?.let(onConfirm) },
-                enabled = !busy && selectedType != null && selectedType in CaptureType.ALL
+                enabled = !busy &&
+                    capture.triageStatus != CaptureTriageStatus.DISMISSED &&
+                    capture.classificationState != CaptureClassificationState.CONFIRMED &&
+                    selectedType != null && selectedType in CaptureType.ALL
             ) {
                 if (busy) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
