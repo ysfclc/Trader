@@ -433,8 +433,6 @@ fun DiscoveryScreen(
                                                 append("\n\n")
                                                 append(item.summary)
                                             }
-                                            append("\n\nSource: ")
-                                            append(item.url)
                                         }
                                         runCatching {
                                             captureRepository.capture(
