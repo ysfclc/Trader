@@ -162,6 +162,7 @@ fun TraderApp(
         tab == AppTab.DISCOVER -> stringResource(R.string.discover_nav)
         tab == AppTab.LIVE -> stringResource(R.string.live_nav)
         tab == AppTab.STUDIO -> stringResource(R.string.studio_nav)
+        else -> stringResource(R.string.app_name)
     }
     val topSubtitle = when {
         selected != null -> selected.title
@@ -169,6 +170,7 @@ fun TraderApp(
         tab == AppTab.DISCOVER -> stringResource(R.string.discover_subtitle)
         tab == AppTab.LIVE -> stringResource(R.string.live_subtitle)
         tab == AppTab.STUDIO -> stringResource(R.string.studio_subtitle)
+        else -> stringResource(R.string.workspace_subtitle)
     }
 
     Scaffold(
@@ -259,7 +261,7 @@ fun TraderApp(
                 modifier = Modifier.fillMaxSize().padding(padding)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     FilterChip(
@@ -333,7 +335,7 @@ fun TraderApp(
             }
 
             tab == AppTab.DISCOVER -> DiscoveryScreen(
-                repository = app.repository,
+                captureRepository = app.captureRepository,
                 sourceStore = app.discoverySourceStore,
                 runRepository = app.discoveryRunRepository,
                 strategyRepository = app.discoveryStrategyRepository,
@@ -355,7 +357,7 @@ fun TraderApp(
                 modifier = Modifier.fillMaxSize().padding(padding)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
