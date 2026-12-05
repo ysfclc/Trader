@@ -452,6 +452,7 @@ private fun SharedBrowserCaptureReviewDialog(
     onDismiss: () -> Unit,
     onSave: (String, String, (Boolean) -> Unit) -> Unit
 ) {
+    val context = LocalContext.current
     var title by remember(capture) { mutableStateOf(capture.title.take(180)) }
     var content by remember(capture) {
         mutableStateOf(SharedBrowserCaptureParser.toEvidenceContent(capture).take(18_000))
