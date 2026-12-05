@@ -408,7 +408,6 @@ fun TraderApp(
                     sourceUrl = capture.sourceUrl,
                     content = content,
                     method = com.yusufculcu.trader.data.CaptureMethod.MEMO_BROWSER_SHARE,
-                    sourceLabel = "Memo browser share",
                     onSaved = onSaved
                 )
             }
@@ -462,14 +461,14 @@ private fun SharedBrowserCaptureReviewDialog(
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Review shared page") },
+        title = { Text(stringResource(R.string.memo_capture_dialog_title)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "Memo browser capture · Review before saving",
+                    stringResource(R.string.memo_capture_source_label),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -479,7 +478,7 @@ private fun SharedBrowserCaptureReviewDialog(
                     color = MaterialTheme.colorScheme.secondary
                 )
                 Text(
-                    "The original page text will be preserved in the capture inbox. It will remain unclassified until you review it; Trader will not create a research case, company or supplier offer automatically. Remove any private details you do not want stored.",
+                    stringResource(R.string.memo_capture_notice),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -487,7 +486,7 @@ private fun SharedBrowserCaptureReviewDialog(
                     value = title,
                     onValueChange = { title = it.take(180); error = null },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Capture title") },
+                    label = { Text(stringResource(R.string.memo_capture_title_field)) },
                     maxLines = 2,
                     enabled = !saving
                 )
@@ -495,7 +494,7 @@ private fun SharedBrowserCaptureReviewDialog(
                     value = content,
                     onValueChange = { content = it.take(18_000); error = null },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 300.dp),
-                    label = { Text("Captured page text") },
+                    label = { Text(stringResource(R.string.memo_capture_content_field)) },
                     minLines = 6,
                     maxLines = 14,
                     enabled = !saving
@@ -507,7 +506,7 @@ private fun SharedBrowserCaptureReviewDialog(
             Button(
                 onClick = {
                     if (title.isBlank() || content.trim().length < 20) {
-                        error = "Add a title and at least 20 characters of page text."
+                        error = context.getString(R.string.memo_capture_validation)
                     } else {
                         saving = true
                         onSave(title.trim(), content.trim()) { saved ->
@@ -515,16 +514,16 @@ private fun SharedBrowserCaptureReviewDialog(
                             if (saved) {
                                 onDismiss()
                             } else {
-                                error = "Trader could not save this capture. Review the source and try again."
+                                error = context.getString(R.string.memo_capture_failed)
                             }
                         }
                     }
                 },
                 enabled = !saving && title.isNotBlank() && content.trim().length >= 20
-            ) { Text(if (saving) "Saving…" else "Save to inbox") }
+            ) { Text(stringResource(if (saving) R.string.memo_capture_saving else R.string.memo_capture_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text("Discard") }
+            TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.memo_capture_discard)) }
         }
     )
 }
