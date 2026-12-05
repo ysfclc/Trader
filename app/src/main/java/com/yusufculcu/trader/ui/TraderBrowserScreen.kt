@@ -504,7 +504,7 @@ fun TraderBrowserScreen(
             onSave = onSaveCapture,
             onSaved = {
                 captureSnapshot = null
-                browserMessage = "Saved to Trader's capture inbox. It remains unclassified until you review it."
+                browserMessage = context.getString(R.string.browser_capture_saved)
             }
         )
     }
@@ -527,7 +527,7 @@ private fun BrowserPageCaptureDialog(
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Save to capture inbox") },
+        title = { Text(stringResource(R.string.browser_capture_dialog_title)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
@@ -535,7 +535,7 @@ private fun BrowserPageCaptureDialog(
             ) {
                 Text(snapshot.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 Text(
-                    "Review the readable page text before saving. This preserves the source first; it does not create a research case, company or supplier offer. Passwords, cookies, browser storage and hidden form values are not collected. Visible page text can still contain private information.",
+                    stringResource(R.string.browser_capture_notice),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -549,7 +549,7 @@ private fun BrowserPageCaptureDialog(
                                     content = snapshot.selectedText
                                 }
                             },
-                            label = { Text("Selected text") }
+                            label = { Text(stringResource(R.string.browser_selected_text)) }
                         )
                         FilterChip(
                             selected = !useSelection,
@@ -559,7 +559,7 @@ private fun BrowserPageCaptureDialog(
                                     content = snapshot.content
                                 }
                             },
-                            label = { Text("Visible page") }
+                            label = { Text(stringResource(R.string.browser_visible_page)) }
                         )
                     }
                 }
@@ -567,7 +567,7 @@ private fun BrowserPageCaptureDialog(
                     value = title,
                     onValueChange = { title = it.take(180); saveError = null },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Capture title") },
+                    label = { Text(stringResource(R.string.browser_capture_title_field)) },
                     maxLines = 2,
                     enabled = !saving
                 )
@@ -575,7 +575,7 @@ private fun BrowserPageCaptureDialog(
                     value = content,
                     onValueChange = { content = it.take(20_000); saveError = null },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 280.dp),
-                    label = { Text(if (useSelection) "Selected text" else "Visible page text") },
+                    label = { Text(stringResource(if (useSelection) R.string.browser_selected_text_field else R.string.browser_visible_text_field)) },
                     minLines = 6,
                     maxLines = 12,
                     enabled = !saving
@@ -589,14 +589,14 @@ private fun BrowserPageCaptureDialog(
             Button(
                 onClick = {
                     if (title.isBlank() || content.trim().length < 20) {
-                        saveError = "Add a title and at least 20 characters of page text."
+                        saveError = context.getString(R.string.browser_capture_validation)
                     } else {
                         saving = true
                         saveError = null
                         onSave(title.trim(), snapshot.url, content.trim()) { saved ->
                             saving = false
                             if (!saved) {
-                                saveError = "Trader could not save this capture. Your text remains here; try again."
+                                saveError = context.getString(R.string.browser_capture_failed)
                             } else {
                                 onSaved()
                                 onDismiss()
@@ -605,7 +605,7 @@ private fun BrowserPageCaptureDialog(
                     }
                 },
                 enabled = !saving && title.isNotBlank() && content.trim().length >= 20
-            ) { Text(if (saving) "Saving…" else "Save capture") }
+            ) { Text(stringResource(if (saving) R.string.browser_saving else R.string.browser_save_capture)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") }
