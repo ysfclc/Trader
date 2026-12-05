@@ -47,6 +47,10 @@ object TraderTokens {
         val modal = 6.dp
     }
 
+    object Stroke {
+        val standard = 1.dp
+    }
+
     object Motion {
         const val pressedMs = 120
         const val controlMs = 180
