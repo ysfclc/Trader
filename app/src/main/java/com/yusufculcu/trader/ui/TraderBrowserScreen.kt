@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -517,6 +518,7 @@ private fun BrowserPageCaptureDialog(
     onSave: (String, String, String, (Boolean) -> Unit) -> Unit,
     onSaved: () -> Unit
 ) {
+    val context = LocalContext.current
     var title by remember(snapshot.url) { mutableStateOf(snapshot.title) }
     var useSelection by remember(snapshot.url) { mutableStateOf(snapshot.selectedText.length >= 20) }
     var content by remember(snapshot.url) {
@@ -608,7 +610,7 @@ private fun BrowserPageCaptureDialog(
             ) { Text(stringResource(if (saving) R.string.browser_saving else R.string.browser_save_capture)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.cancel)) }
         }
     )
 }
