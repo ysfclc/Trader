@@ -41,10 +41,10 @@ class SourcingVerticalSliceUiSmokeTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun scrollUntilVisible(containerTag: String, targetTag: String, maxSwipes: Int = 10) {
+    private fun scrollUntilVisible(containerTag: String, targetTag: String, towardEnd: Boolean = true, maxSwipes: Int = 10) {
         for (attempt in 0 until maxSwipes) {
             if (runCatching { composeRule.onNodeWithTag(targetTag).assertIsDisplayed() }.isSuccess) return
-            composeRule.onNodeWithTag(containerTag).performTouchInput { swipeUp() }
+            composeRule.onNodeWithTag(containerTag).performTouchInput { if (towardEnd) swipeUp() else swipeDown() }
             composeRule.waitForIdle()
         }
         composeRule.onNodeWithTag(targetTag).assertIsDisplayed()
@@ -170,7 +170,7 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.waitForIdle()
 
         // Return to the shared workspace and create an offer for the seeded supplier.
-        scrollUntilVisible("buyer-dossier-scroll", "buyer-back-to-companies")
+        scrollUntilVisible("buyer-dossier-scroll", "buyer-back-to-companies", towardEnd = false)
         composeRule.onNodeWithText("All companies").performClick()
         composeRule.onNodeWithTag("tab-sourcing").performClick()
         awaitTag("sourcing-add-offer")
