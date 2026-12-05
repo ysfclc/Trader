@@ -104,6 +104,81 @@ class CaptureRepository(private val database: TraderDatabase) {
     fun observeAll(): Flow<List<CaptureEntity>> = database.captureDao().observeAll()
     suspend fun getById(id: String): CaptureEntity? = database.captureDao().getById(id)
 
+    /**
+     * Confirms one operator-selected type. This changes classification only;
+     * it never creates a company, product, requirement or supplier offer.
+     */
+    suspend fun confirmClassification(captureId: String, type: String): CaptureEntity = database.withTransaction {
+        require(type in CaptureType.ALL) { "Choose one supported capture type." }
+        val existing = database.captureDao().getById(captureId)
+            ?: throw IllegalArgumentException("This capture no longer exists.")
+        require(existing.triageStatus != CaptureTriageStatus.DISMISSED) {
+            "Reopen this capture before classifying it."
+        }
+        require(existing.classificationState != CaptureClassificationState.PROMOTED) {
+            "A promoted capture cannot be reclassified."
+        }
+        val now = maxOf(System.currentTimeMillis(), existing.updatedAt + 1L)
+        val updated = existing.copy(
+            triageStatus = CaptureTriageStatus.REVIEWED,
+            classificationState = CaptureClassificationState.CONFIRMED,
+            suggestedType = null,
+            suggestionReason = null,
+            suggestionConfidence = null,
+            confirmedType = type,
+            reviewedAt = now,
+            updatedAt = now
+        )
+        database.captureDao().update(updated)
+        updated
+    }
+
+    suspend fun dismiss(captureId: String): Boolean = database.withTransaction {
+        val existing = database.captureDao().getById(captureId) ?: return@withTransaction false
+        if (existing.classificationState == CaptureClassificationState.PROMOTED) {
+            throw IllegalArgumentException("A promoted capture cannot be dismissed.")
+        }
+        val now = maxOf(System.currentTimeMillis(), existing.updatedAt + 1L)
+        database.captureDao().update(
+            existing.copy(
+                triageStatus = CaptureTriageStatus.DISMISSED,
+                classificationState = CaptureClassificationState.UNCLASSIFIED,
+                suggestedType = null,
+                suggestionReason = null,
+                suggestionConfidence = null,
+                confirmedType = null,
+                promotedEntityType = null,
+                promotedEntityId = null,
+                reviewedAt = now,
+                updatedAt = now
+            )
+        )
+        true
+    }
+
+    suspend fun reopen(captureId: String): Boolean = database.withTransaction {
+        val existing = database.captureDao().getById(captureId) ?: return@withTransaction false
+        if (existing.classificationState == CaptureClassificationState.PROMOTED) {
+            throw IllegalArgumentException("A promoted capture cannot be reopened.")
+        }
+        val now = maxOf(System.currentTimeMillis(), existing.updatedAt + 1L)
+        database.captureDao().update(
+            existing.copy(
+                triageStatus = CaptureTriageStatus.UNREVIEWED,
+                classificationState = CaptureClassificationState.UNCLASSIFIED,
+                suggestedType = null,
+                suggestionReason = null,
+                suggestionConfidence = null,
+                confirmedType = null,
+                promotedEntityType = null,
+                promotedEntityId = null,
+                reviewedAt = null,
+                updatedAt = now
+            )
+        )
+        true
+    }
+
     suspend fun capture(draft: CaptureDraft): CaptureEntity = database.withTransaction {
         val method = draft.captureMethod.trim().uppercase(Locale.ROOT)
         require(method in CaptureMethod.ALL) { "Unsupported capture method." }
