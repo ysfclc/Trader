@@ -82,7 +82,7 @@ class TraderViewModel(
         sourceUrl: String,
         content: String,
         method: String = CaptureMethod.BROWSER_PAGE,
-        sourceLabel: String = "Trader browser",
+        sourceLabel: String? = null,
         onSaved: (Boolean) -> Unit = {}
     ) {
         viewModelScope.launch {
