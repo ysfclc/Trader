@@ -46,14 +46,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.yusufculcu.trader.data.ProblemEntity
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun TraderBrowserScreen(
     modifier: Modifier = Modifier,
-    problems: List<ProblemEntity>,
-    onSaveCapture: (String?, String, String, String, (String?) -> Unit) -> Unit,
+    onSaveCapture: (String, String, String, (Boolean) -> Unit) -> Unit,
     initialUrl: String? = null,
     onInitialUrlHandled: () -> Unit = {}
 ) {
@@ -502,16 +500,11 @@ fun TraderBrowserScreen(
     captureSnapshot?.let { snapshot ->
         BrowserPageCaptureDialog(
             snapshot = snapshot,
-            problems = problems,
             onDismiss = { captureSnapshot = null },
             onSave = onSaveCapture,
-            onSaved = { _, attachedToExisting ->
+            onSaved = {
                 captureSnapshot = null
-                browserMessage = if (attachedToExisting) {
-                    "Page evidence added to the selected case. It remains unreviewed."
-                } else {
-                    "Created a research record with source-linked page evidence. It remains unreviewed."
-                }
+                browserMessage = "Saved to Trader's capture inbox. It remains unclassified until you review it."
             }
         )
     }
@@ -520,28 +513,21 @@ fun TraderBrowserScreen(
 @Composable
 private fun BrowserPageCaptureDialog(
     snapshot: TraderBrowserPageSnapshot,
-    problems: List<ProblemEntity>,
     onDismiss: () -> Unit,
-    onSave: (String?, String, String, String, (String?) -> Unit) -> Unit,
-    onSaved: (String?, Boolean) -> Unit
+    onSave: (String, String, String, (Boolean) -> Unit) -> Unit,
+    onSaved: () -> Unit
 ) {
     var title by remember(snapshot.url) { mutableStateOf(snapshot.title) }
     var useSelection by remember(snapshot.url) { mutableStateOf(snapshot.selectedText.length >= 20) }
     var content by remember(snapshot.url) {
         mutableStateOf(TraderBrowserCapture.contentForSelection(snapshot, snapshot.selectedText.length >= 20))
     }
-    var selectedProblemId by remember(snapshot.url) { mutableStateOf<String?>(null) }
-    var destinationExpanded by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
 
-    val destinationLabel = selectedProblemId?.let { id ->
-        problems.firstOrNull { it.id == id }?.title
-    } ?: "New research record"
-
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Capture page evidence") },
+        title = { Text("Save to capture inbox") },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
@@ -549,7 +535,7 @@ private fun BrowserPageCaptureDialog(
             ) {
                 Text(snapshot.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 Text(
-                    "Review the readable page text before saving. Passwords, cookies, browser storage and hidden form values are not collected. Visible page text can still contain private information, so remove anything you do not want to retain.",
+                    "Review the readable page text before saving. This preserves the source first; it does not create a research case, company or supplier offer. Passwords, cookies, browser storage and hidden form values are not collected. Visible page text can still contain private information.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -581,8 +567,9 @@ private fun BrowserPageCaptureDialog(
                     value = title,
                     onValueChange = { title = it.take(180); saveError = null },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Evidence title") },
-                    maxLines = 2
+                    label = { Text("Capture title") },
+                    maxLines = 2,
+                    enabled = !saving
                 )
                 OutlinedTextField(
                     value = content,
@@ -590,35 +577,9 @@ private fun BrowserPageCaptureDialog(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 280.dp),
                     label = { Text(if (useSelection) "Selected text" else "Visible page text") },
                     minLines = 6,
-                    maxLines = 12
+                    maxLines = 12,
+                    enabled = !saving
                 )
-                Text("Save to", style = MaterialTheme.typography.labelMedium)
-                Box {
-                    OutlinedButton(onClick = { destinationExpanded = true }, enabled = !saving) {
-                        Text(destinationLabel, maxLines = 1)
-                    }
-                    DropdownMenu(
-                        expanded = destinationExpanded,
-                        onDismissRequest = { destinationExpanded = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("New research record") },
-                            onClick = {
-                                selectedProblemId = null
-                                destinationExpanded = false
-                            }
-                        )
-                        problems.take(40).forEach { problem ->
-                            DropdownMenuItem(
-                                text = { Text(problem.title, maxLines = 1) },
-                                onClick = {
-                                    selectedProblemId = problem.id
-                                    destinationExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
                 saveError?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
@@ -632,19 +593,19 @@ private fun BrowserPageCaptureDialog(
                     } else {
                         saving = true
                         saveError = null
-                        onSave(selectedProblemId, title.trim(), snapshot.url, content.trim()) { savedId ->
+                        onSave(title.trim(), snapshot.url, content.trim()) { saved ->
                             saving = false
-                            if (savedId == null) {
-                                saveError = "Trader could not save this capture. The destination may have been archived; try again."
+                            if (!saved) {
+                                saveError = "Trader could not save this capture. Your text remains here; try again."
                             } else {
-                                onSaved(savedId, selectedProblemId != null)
+                                onSaved()
                                 onDismiss()
                             }
                         }
                     }
                 },
                 enabled = !saving && title.isNotBlank() && content.trim().length >= 20
-            ) { Text(if (saving) "Saving…" else "Save evidence") }
+            ) { Text(if (saving) "Saving…" else "Save capture") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") }
