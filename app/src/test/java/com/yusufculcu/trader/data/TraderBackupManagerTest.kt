@@ -205,6 +205,101 @@ class TraderBackupManagerTest {
     }
 
     @Test
+    fun schemaEighteenCaptureWithoutClassificationStateRestoresAsUnclassified() {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val capture = JSONObject()
+                .put("id", "legacy-capture")
+                .put("captureMethod", CaptureMethod.MANUAL_NOTE)
+                .put("title", "Legacy capture")
+                .put("content", "Original source content is preserved.")
+                .put("sourceUri", JSONObject.NULL)
+                .put("sourceLabel", "Manual note")
+                .put("capturedAt", 100)
+                .put("sourceTimestamp", JSONObject.NULL)
+                .put("contentHash", "a".repeat(64))
+                .put("dedupeKey", "b".repeat(64))
+                .put("triageStatus", CaptureTriageStatus.UNREVIEWED)
+                .put("suggestedType", JSONObject.NULL)
+                .put("suggestionReason", JSONObject.NULL)
+                .put("suggestionConfidence", JSONObject.NULL)
+                .put("confirmedType", JSONObject.NULL)
+                .put("promotedEntityType", JSONObject.NULL)
+                .put("promotedEntityId", JSONObject.NULL)
+                .put("reviewedAt", JSONObject.NULL)
+                .put("updatedAt", 100)
+            val root = legacySnapshotRoot(databaseSchemaVersion = 18)
+                .put("captures", JSONArray().put(capture))
+
+            val decoded = TraderBackupManager(database).decodeSnapshot(root.toString())
+
+            assertEquals(1, decoded.captures.size)
+            assertEquals(CaptureClassificationState.UNCLASSIFIED, decoded.captures.single().classificationState)
+            assertEquals(CaptureTriageStatus.UNREVIEWED, decoded.captures.single().triageStatus)
+            assertEquals("Original source content is preserved.", decoded.captures.single().content)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun schemaNineteenCaptureMissingClassificationStateIsRejected() {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val capture = JSONObject()
+                .put("id", "invalid-capture")
+                .put("captureMethod", CaptureMethod.MANUAL_NOTE)
+                .put("title", "Legacy capture")
+                .put("content", "Original source content is preserved.")
+                .put("sourceUri", JSONObject.NULL)
+                .put("sourceLabel", JSONObject.NULL)
+                .put("capturedAt", 100)
+                .put("sourceTimestamp", JSONObject.NULL)
+                .put("contentHash", "a".repeat(64))
+                .put("dedupeKey", "b".repeat(64))
+                .put("triageStatus", CaptureTriageStatus.UNREVIEWED)
+                .put("suggestedType", JSONObject.NULL)
+                .put("suggestionReason", JSONObject.NULL)
+                .put("suggestionConfidence", JSONObject.NULL)
+                .put("confirmedType", JSONObject.NULL)
+                .put("promotedEntityType", JSONObject.NULL)
+                .put("promotedEntityId", JSONObject.NULL)
+                .put("reviewedAt", JSONObject.NULL)
+                .put("updatedAt", 100)
+            val root = legacySnapshotRoot(databaseSchemaVersion = 19)
+                .put("captures", JSONArray().put(capture))
+            var rejected = false
+            try {
+                TraderBackupManager(database).decodeSnapshot(root.toString())
+            } catch (failure: IllegalArgumentException) {
+                rejected = failure.message?.contains("classification state") == true
+            }
+            assertTrue(rejected)
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun legacySnapshotRoot(databaseSchemaVersion: Int): JSONObject {
+        val root = JSONObject()
+            .put("formatVersion", if (databaseSchemaVersion >= 18) 14 else 13)
+            .put("databaseSchemaVersion", databaseSchemaVersion)
+        listOf(
+            "problems", "planSteps", "activityEvents", "evidence", "opportunities",
+            "workflowRuns", "workflowSteps", "workflowEvents", "discoverySources",
+            "proofAssets", "discoveryStrategies", "organizationPeople",
+            "organizationPersonAliases", "organizationPersonIdentityDecisions",
+            "buyerRequirements", "buyerRequirementItems", "buyerRequirementEvidence",
+            "supplierOffers", "supplierOfferItems", "supplierOfferEvidence",
+            "sourcingReviews", "businessActivityEvents", "products", "productEvidence",
+            "fitAssessments", "fitAssessmentEvidence", "fitAssessmentOverrides"
+        ).forEach { root.put(it, JSONArray()) }
+        return root
+    }
+
+    @Test
     fun wrongPassphraseDoesNotModifyExistingWorkspace() = runBlocking {
         val source = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
             .allowMainThreadQueries().build()
