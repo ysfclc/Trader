@@ -176,7 +176,7 @@ fun CaptureInboxScreen(
             IconButton(
                 onClick = { showComposer = true },
                 modifier = Modifier.size(48.dp).semantics {
-                    contentDescription = "Capture a note"
+                    contentDescription = stringResource(R.string.captures_note_action)
                 }
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
