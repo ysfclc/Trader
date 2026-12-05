@@ -78,6 +78,12 @@ fun CaptureInboxScreen(
     val capturesState by remember(repository) { repository.observeAll() }.collectAsState(initial = null)
     val captures = capturesState.orEmpty()
     val scope = rememberCoroutineScope()
+    val savedMessage = stringResource(R.string.captures_saved)
+    val saveFailedMessage = stringResource(R.string.captures_save_failed)
+    val classifiedMessage = stringResource(R.string.captures_classified)
+    val reviewFailedMessage = stringResource(R.string.captures_review_failed)
+    val dismissedMessage = stringResource(R.string.captures_dismissed)
+    val reopenedMessage = stringResource(R.string.captures_reopened)
     var showAll by rememberSaveable { mutableStateOf(false) }
     var selectedCapture by remember { mutableStateOf<CaptureEntity?>(null) }
     var showComposer by rememberSaveable { mutableStateOf(false) }
@@ -264,10 +270,10 @@ fun CaptureInboxScreen(
                     runCatching { repository.capture(draft) }
                         .onSuccess {
                             showComposer = false
-                            feedback = contextString(R.string.captures_saved)
+                            feedback = savedMessage
                         }
                         .onFailure {
-                            error = it.message ?: contextString(R.string.captures_save_failed)
+                            error = it.message ?: saveFailedMessage
                         }
                     busy = false
                 }
@@ -288,9 +294,9 @@ fun CaptureInboxScreen(
                     runCatching { repository.confirmClassification(capture.id, type) }
                         .onSuccess {
                             selectedCapture = null
-                            feedback = contextString(R.string.captures_classified)
+                            feedback = classifiedMessage
                         }
-                        .onFailure { error = it.message ?: contextString(R.string.captures_review_failed) }
+                        .onFailure { error = it.message ?: reviewFailedMessage }
                     busy = false
                 }
             },
@@ -301,7 +307,7 @@ fun CaptureInboxScreen(
                     runCatching { repository.dismiss(capture.id) }
                         .onSuccess {
                             selectedCapture = null
-                            feedback = contextString(R.string.captures_dismissed)
+                            feedback = dismissedMessage
                         }
                         .onFailure { error = it.message ?: contextString(R.string.captures_review_failed) }
                     busy = false
@@ -314,7 +320,7 @@ fun CaptureInboxScreen(
                     runCatching { repository.reopen(capture.id) }
                         .onSuccess {
                             selectedCapture = null
-                            feedback = contextString(R.string.captures_reopened)
+                            feedback = reopenedMessage
                         }
                         .onFailure { error = it.message ?: contextString(R.string.captures_review_failed) }
                     busy = false
@@ -503,7 +509,7 @@ private fun CaptureReviewDialog(
         confirmButton = {
             Button(
                 onClick = { selectedType?.let(onConfirm) },
-                enabled = !busy && selectedType in CaptureType.ALL
+                enabled = !busy && selectedType != null && selectedType in CaptureType.ALL
             ) {
                 if (busy) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -645,6 +651,3 @@ private fun captureMethodLabel(method: String): String = when (method) {
 
 private fun formatCaptureDate(timestamp: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timestamp))
-
-@Composable
-private fun contextString(resource: Int): String = stringResource(resource)
