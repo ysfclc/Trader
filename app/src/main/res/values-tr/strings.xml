@@ -649,4 +649,7 @@
     <string name="capture_type_service_need">Hizmet ihtiyacı</string>
     <string name="capture_type_communication">İletişim</string>
     <string name="capture_type_task">Görev / takip</string>
+    <string name="browser_nav">Tarayıcı</string>
+    <string name="live_subtitle">Gezin, kayıt alın ve devam eden işleri izleyin.</string>
+    <string name="studio_subtitle">Üretken işler için modeller ve araçlar.</string>
 </resources>
