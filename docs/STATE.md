@@ -220,4 +220,4 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 
 - Extended the real-MainActivity Sourcing Compose journey to reopen an existing supplier review, change its decision from SHORTLISTED to NOT_SUITABLE, and assert that the database retains one current review row with the revised status.
 - This verifies that a human sourcing decision can be reconsidered through the visible UI; it does not imply supplier qualification or external communication.
-- Verification is pending the feature-head GitHub Actions run for this commit. Physical-device acceptance, multiple-offer comparison and Sharesheet handoff remain open.
+- Verification is pending the feature-head GitHub Actions run for this commit. Physical-device acceptance, multiple-offer comparison and Sharesheet handoff remain open. The commit was created through the Git database/ref API; if GitHub does not enqueue its push event, trigger CI via an authorized workflow-dispatch or PR event before marking this regression verified.
