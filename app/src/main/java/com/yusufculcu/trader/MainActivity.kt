@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val viewModel: TraderViewModel by viewModels {
-        TraderViewModelFactory((application as TraderApplication).repository)
+        TraderViewModelFactory((application as TraderApplication).repository, (application as TraderApplication).captureRepository)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
