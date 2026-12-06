@@ -446,7 +446,7 @@ class WorkflowPersistenceTest {
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='discovery_strategies'"
             )
             try { assertTrue(discoveryStrategyTable.moveToFirst()) } finally { discoveryStrategyTable.close() }
-            listOf("discovery_runs", "source_runs", "discovery_documents", "organizations", "organization_sources", "organization_claims", "organization_people", "buyer_requirements", "supplier_offers", "supplier_offer_items", "supplier_offer_evidence", "sourcing_reviews", "business_activity_events", "products", "product_evidence", "fit_assessments", "fit_assessment_evidence", "fit_assessment_overrides", "organization_person_facts").forEach { table ->
+            listOf("discovery_runs", "source_runs", "discovery_documents", "organizations", "organization_sources", "organization_claims", "organization_people", "buyer_requirements", "supplier_offers", "supplier_offer_items", "supplier_offer_evidence", "sourcing_reviews", "business_activity_events", "products", "product_evidence", "fit_assessments", "fit_assessment_evidence", "fit_assessment_overrides", "captures", "organization_person_facts").forEach { table ->
                 val cursor = migrated.openHelper.readableDatabase.query(
                     "SELECT name FROM sqlite_master WHERE type='table' AND name='$table'"
                 )
@@ -461,6 +461,23 @@ class WorkflowPersistenceTest {
                 assertTrue(found)
             } finally {
                 fitSnapshotColumn.close()
+            }
+            val captureStateColumn = migrated.openHelper.readableDatabase.query("PRAGMA table_info(captures)")
+            try {
+                var found = false
+                while (captureStateColumn.moveToNext()) {
+                    if (captureStateColumn.getString(1) == "classificationState") found = true
+                }
+                assertTrue("The v19 capture classification discriminator must be present after the full v1→v19 migration chain.", found)
+                val unclassified = migrated.openHelper.readableDatabase.query("SELECT COUNT(*) FROM captures WHERE classificationState = 'UNCLASSIFIED'")
+                try {
+                    assertTrue(unclassified.moveToFirst())
+                    assertEquals(0, unclassified.getInt(0))
+                } finally {
+                    unclassified.close()
+                }
+            } finally {
+                captureStateColumn.close()
             }
             val archiveColumn = migrated.openHelper.readableDatabase.query("PRAGMA table_info(problem_cases)")
             try {

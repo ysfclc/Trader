@@ -1,3 +1,17 @@
+## 2026-12-06 — Evidence-led consolidation in progress
+
+- Consolidation audit identified independent schema-19 and backup-snapshot-15 histories: the capture/classification line and the company/person evidence line. The final integration keeps both rather than choosing one branch's schema.
+- The product capture/workspace implementation and evidence-backed company/person context are being integrated with a new Room schema 20 and encrypted backup snapshot 16. Migration and backup compatibility tests are release gates; no installable APK is claimed from the integration candidate yet.
+- The installable APK workflow's explicit manual approval condition is retained; pull-request CI must never publish an installable APK.
+
+## 2026-12-04 — Sourcing vertical-slice UI smoke coverage
+
+- Merged [PR #28](https://github.com/ysfclc/Trader/pull/28) into canonical `main` as [d85463f](https://github.com/ysfclc/Trader/commit/d85463fbf7a2c551c3363f423186971a795db03c).
+- Added a Robolectric Compose smoke test using the real TraderApp, TraderApplication, Room database and repositories. It exercises Pipeline → Companies → buyer dossier → requirement and line item → supplier offer with source evidence → explicit SHORTLISTED decision, then verifies persisted records and shortlist handoff availability. The test does not launch Android Sharesheet or send anything externally.
+- PR CI [47312338038](https://github.com/ysfclc/Trader/actions/runs/47312338038) and final main CI [47313458206](https://github.com/ysfclc/Trader/actions/runs/47313458206) passed 208 Android tests (0 failures, 0 errors, 0 skipped), the historical coverage floor, clean build, lint, SBOM/OSV (0 findings), and persistent package/signature checks. The verified build identity is `com.yusufculcu.trader.debug`, `0.14.1-debug`, versionCode 15.
+- The main push-triggered CI did not publish an installable APK. The latest installable artifact remains `0.14.0-debug`; explicit manual workflow approval and physical-device install/update, migration, backup/restore and real sourcing acceptance remain open.
+
+
 ## 2026-12-02 — T6.0f supplier source evidence through the Sourcing UI (CI-verified)
 
 - Added stable Compose semantics for supplier source capture, source title/URL/excerpt, the saved source card and source selection in the supplier-offer editor.
@@ -18,6 +32,7 @@
 - Alias matches are separate, explicitly labelled review signals; OTHER aliases and aliases whose owner/company relationship is inconsistent are ignored.
 - No contact is merged, renamed or mutated by candidate detection. Existing append-only operator decisions remain the only identity-review record.
 - Added focused tests for alias-to-canonical, alias-to-alias, normalization and ownership boundaries. Feature CI is pending.
+
 
 ## 2026-11-27 — Trader 0.14.1 candidate and Sourcing navigation fix
 

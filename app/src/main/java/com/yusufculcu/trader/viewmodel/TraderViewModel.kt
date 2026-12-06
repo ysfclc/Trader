@@ -3,6 +3,9 @@ package com.yusufculcu.trader.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.yusufculcu.trader.data.CaptureDraft
+import com.yusufculcu.trader.data.CaptureMethod
+import com.yusufculcu.trader.data.CaptureRepository
 import com.yusufculcu.trader.data.EvidenceEntity
 import com.yusufculcu.trader.data.OpportunityDraft
 import com.yusufculcu.trader.data.OpportunityListItem
@@ -18,7 +21,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class TraderViewModel(private val repository: TraderRepository) : ViewModel() {
+class TraderViewModel(
+    private val repository: TraderRepository,
+    private val captureRepository: CaptureRepository
+) : ViewModel() {
     init {
         viewModelScope.launch { repository.recoverInterruptedWorkflows() }
     }
@@ -46,32 +52,52 @@ class TraderViewModel(private val repository: TraderRepository) : ViewModel() {
         viewModelScope.launch { repository.createProblem(title, description, outcome, constraints) }
     }
 
-    fun captureSharedContent(content: String) {
-        val isUrl = content.startsWith("https://") || content.startsWith("http://")
-        val title = if (isUrl) content.removePrefix("https://").removePrefix("http://").substringBefore('/').ifBlank { "Shared link" }
-        else content.lineSequence().firstOrNull().orEmpty().take(100)
+    fun captureSharedContent(content: String, onSaved: (Boolean) -> Unit = {}) {
+        val clean = content.trim()
+        val isUrl = clean.startsWith("https://", ignoreCase = true) ||
+            clean.startsWith("http://", ignoreCase = true)
+        val title = if (isUrl) {
+            runCatching { java.net.URI(clean).host }.getOrNull()?.ifBlank { null } ?: "Shared link"
+        } else {
+            clean.lineSequence().firstOrNull().orEmpty().take(180).ifBlank { "Shared text" }
+        }
         viewModelScope.launch {
-            repository.createProblem(
-                title = title.ifBlank { "Shared content" },
-                description = content,
-                desiredOutcome = "Review and decide what to do with this",
-                category = "Captured",
-                inputKind = if (isUrl) "shared_url" else "shared_text",
-                originalContent = content,
-                sourceUri = if (isUrl) content else null
-            )
+            val result = runCatching {
+                captureRepository.capture(
+                    CaptureDraft(
+                        captureMethod = if (isUrl) CaptureMethod.SHARED_URL else CaptureMethod.SHARED_TEXT,
+                        title = title,
+                        content = if (isUrl) clean else content,
+                        sourceUri = if (isUrl) clean else null,
+                        sourceLabel = "Android share"
+                    )
+                )
+            }
+            onSaved(result.isSuccess)
         }
     }
 
     fun captureBrowserPage(
-        problemId: String?,
         title: String,
         sourceUrl: String,
         content: String,
-        onSaved: (String?) -> Unit = {}
+        method: String = CaptureMethod.BROWSER_PAGE,
+        sourceLabel: String? = null,
+        onSaved: (Boolean) -> Unit = {}
     ) {
         viewModelScope.launch {
-            onSaved(repository.captureBrowserPage(problemId, title, sourceUrl, content))
+            val result = runCatching {
+                captureRepository.capture(
+                    CaptureDraft(
+                        captureMethod = method,
+                        title = title,
+                        content = content,
+                        sourceUri = sourceUrl,
+                        sourceLabel = sourceLabel
+                    )
+                )
+            }
+            onSaved(result.isSuccess)
         }
     }
 
@@ -155,10 +181,13 @@ class TraderViewModel(private val repository: TraderRepository) : ViewModel() {
     }
 }
 
-class TraderViewModelFactory(private val repository: TraderRepository) : ViewModelProvider.Factory {
+class TraderViewModelFactory(
+    private val repository: TraderRepository,
+    private val captureRepository: CaptureRepository
+) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(TraderViewModel::class.java)) return TraderViewModel(repository) as T
+        if (modelClass.isAssignableFrom(TraderViewModel::class.java)) return TraderViewModel(repository, captureRepository) as T
         throw IllegalArgumentException("Unknown ViewModel class")
     }
 }

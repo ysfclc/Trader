@@ -41,19 +41,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.yusufculcu.trader.data.ProblemEntity
+import com.yusufculcu.trader.R
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun TraderBrowserScreen(
     modifier: Modifier = Modifier,
-    problems: List<ProblemEntity>,
-    onSaveCapture: (String?, String, String, String, (String?) -> Unit) -> Unit,
+    onSaveCapture: (String, String, String, (Boolean) -> Unit) -> Unit,
     initialUrl: String? = null,
     onInitialUrlHandled: () -> Unit = {}
 ) {
@@ -502,16 +502,11 @@ fun TraderBrowserScreen(
     captureSnapshot?.let { snapshot ->
         BrowserPageCaptureDialog(
             snapshot = snapshot,
-            problems = problems,
             onDismiss = { captureSnapshot = null },
             onSave = onSaveCapture,
-            onSaved = { _, attachedToExisting ->
+            onSaved = {
                 captureSnapshot = null
-                browserMessage = if (attachedToExisting) {
-                    "Page evidence added to the selected case. It remains unreviewed."
-                } else {
-                    "Created a research record with source-linked page evidence. It remains unreviewed."
-                }
+                browserMessage = context.getString(R.string.browser_capture_saved)
             }
         )
     }
@@ -520,28 +515,22 @@ fun TraderBrowserScreen(
 @Composable
 private fun BrowserPageCaptureDialog(
     snapshot: TraderBrowserPageSnapshot,
-    problems: List<ProblemEntity>,
     onDismiss: () -> Unit,
-    onSave: (String?, String, String, String, (String?) -> Unit) -> Unit,
-    onSaved: (String?, Boolean) -> Unit
+    onSave: (String, String, String, (Boolean) -> Unit) -> Unit,
+    onSaved: () -> Unit
 ) {
+    val context = LocalContext.current
     var title by remember(snapshot.url) { mutableStateOf(snapshot.title) }
     var useSelection by remember(snapshot.url) { mutableStateOf(snapshot.selectedText.length >= 20) }
     var content by remember(snapshot.url) {
         mutableStateOf(TraderBrowserCapture.contentForSelection(snapshot, snapshot.selectedText.length >= 20))
     }
-    var selectedProblemId by remember(snapshot.url) { mutableStateOf<String?>(null) }
-    var destinationExpanded by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
 
-    val destinationLabel = selectedProblemId?.let { id ->
-        problems.firstOrNull { it.id == id }?.title
-    } ?: "New research record"
-
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Capture page evidence") },
+        title = { Text(stringResource(R.string.browser_capture_dialog_title)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
@@ -549,7 +538,7 @@ private fun BrowserPageCaptureDialog(
             ) {
                 Text(snapshot.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 Text(
-                    "Review the readable page text before saving. Passwords, cookies, browser storage and hidden form values are not collected. Visible page text can still contain private information, so remove anything you do not want to retain.",
+                    stringResource(R.string.browser_capture_notice),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -563,7 +552,7 @@ private fun BrowserPageCaptureDialog(
                                     content = snapshot.selectedText
                                 }
                             },
-                            label = { Text("Selected text") }
+                            label = { Text(stringResource(R.string.browser_selected_text)) }
                         )
                         FilterChip(
                             selected = !useSelection,
@@ -573,7 +562,7 @@ private fun BrowserPageCaptureDialog(
                                     content = snapshot.content
                                 }
                             },
-                            label = { Text("Visible page") }
+                            label = { Text(stringResource(R.string.browser_visible_page)) }
                         )
                     }
                 }
@@ -581,44 +570,19 @@ private fun BrowserPageCaptureDialog(
                     value = title,
                     onValueChange = { title = it.take(180); saveError = null },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Evidence title") },
-                    maxLines = 2
+                    label = { Text(stringResource(R.string.browser_capture_title_field)) },
+                    maxLines = 2,
+                    enabled = !saving
                 )
                 OutlinedTextField(
                     value = content,
                     onValueChange = { content = it.take(20_000); saveError = null },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 280.dp),
-                    label = { Text(if (useSelection) "Selected text" else "Visible page text") },
+                    label = { Text(stringResource(if (useSelection) R.string.browser_selected_text_field else R.string.browser_visible_text_field)) },
                     minLines = 6,
-                    maxLines = 12
+                    maxLines = 12,
+                    enabled = !saving
                 )
-                Text("Save to", style = MaterialTheme.typography.labelMedium)
-                Box {
-                    OutlinedButton(onClick = { destinationExpanded = true }, enabled = !saving) {
-                        Text(destinationLabel, maxLines = 1)
-                    }
-                    DropdownMenu(
-                        expanded = destinationExpanded,
-                        onDismissRequest = { destinationExpanded = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("New research record") },
-                            onClick = {
-                                selectedProblemId = null
-                                destinationExpanded = false
-                            }
-                        )
-                        problems.take(40).forEach { problem ->
-                            DropdownMenuItem(
-                                text = { Text(problem.title, maxLines = 1) },
-                                onClick = {
-                                    selectedProblemId = problem.id
-                                    destinationExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
                 saveError?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
@@ -628,26 +592,26 @@ private fun BrowserPageCaptureDialog(
             Button(
                 onClick = {
                     if (title.isBlank() || content.trim().length < 20) {
-                        saveError = "Add a title and at least 20 characters of page text."
+                        saveError = context.getString(R.string.browser_capture_validation)
                     } else {
                         saving = true
                         saveError = null
-                        onSave(selectedProblemId, title.trim(), snapshot.url, content.trim()) { savedId ->
+                        onSave(title.trim(), snapshot.url, content.trim()) { saved ->
                             saving = false
-                            if (savedId == null) {
-                                saveError = "Trader could not save this capture. The destination may have been archived; try again."
+                            if (!saved) {
+                                saveError = context.getString(R.string.browser_capture_failed)
                             } else {
-                                onSaved(savedId, selectedProblemId != null)
+                                onSaved()
                                 onDismiss()
                             }
                         }
                     }
                 },
                 enabled = !saving && title.isNotBlank() && content.trim().length >= 20
-            ) { Text(if (saving) "Saving…" else "Save evidence") }
+            ) { Text(stringResource(if (saving) R.string.browser_saving else R.string.browser_save_capture)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.cancel)) }
         }
     )
 }
