@@ -214,3 +214,10 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - T4.10 adds claim-level quote excerpts, source-capture timestamps, extraction timestamps and explicit operator-entry method/id/version. Excerpts are checked against the immutable saved source snapshot; a claim without a grounded excerpt cannot be marked SUPPORTED or influence fit assessment.
 - Room v17→v18 and encrypted backup snapshot v14 preserve the new fields; legacy rows/backups derive excerpt and source time from their existing source snapshot and are labelled as legacy imports. Candidate CI is pending; no installable APK is claimed.
 - Candidate app identity: `com.yusufculcu.trader.debug`, `0.15.0-debug`, versionCode 16. The existing persistent development signing identity remains unchanged.
+
+
+## Sourcing decision revision regression (2026-12-06)
+
+- Extended the real-MainActivity Sourcing Compose journey to reopen an existing supplier review, change its decision from SHORTLISTED to NOT_SUITABLE, and assert that the database retains one current review row with the revised status.
+- This verifies that a human sourcing decision can be reconsidered through the visible UI; it does not imply supplier qualification or external communication.
+- Verification is pending the feature-head GitHub Actions run for this commit. Physical-device acceptance, multiple-offer comparison and Sharesheet handoff remain open.

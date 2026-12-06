@@ -169,6 +169,21 @@ class TraderSourcingJourneySmokeTest {
         assertEquals(requirement.id, reviews.single().buyerRequirementId)
         assertEquals(offer.id, reviews.single().supplierOfferId)
         assertEquals(SourcingReviewStatus.SHORTLISTED, reviews.single().status)
+
+        // A shortlist decision is an editable human judgement, not a one-way terminal state.
+        composeRule.onNodeWithTag("sourcing-review-decision").performScrollTo().performClick()
+        composeRule.onNodeWithTag("sourcing-review-not_suitable").performClick()
+        composeRule.onNodeWithTag("sourcing-review-save").performClick()
+        val notSuitableLabel = composeRule.activity.getString(
+            R.string.sourcing_review_state,
+            composeRule.activity.getString(R.string.sourcing_not_suitable_state)
+        )
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(notSuitableLabel).fetchSemanticsNodes().isNotEmpty()
+        }
+        val revisedReviews = runBlocking(Dispatchers.IO) { app.database.sourcingReviewDao().getAll() }
+        assertEquals(1, revisedReviews.size)
+        assertEquals(SourcingReviewStatus.NOT_SUITABLE, revisedReviews.single().status)
     }
 
     private fun createCompany(name: String, country: String, industry: String) {
