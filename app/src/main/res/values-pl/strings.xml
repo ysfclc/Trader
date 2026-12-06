@@ -43,6 +43,9 @@
     <string name="action_label">Działanie</string>
     <string name="add">Dodaj</string>
     <string name="inbox">Skrzynka</string>
+    <string name="work_nav">Praca</string>
+    <string name="live_nav">Na żywo</string>
+    <string name="studio_nav">Studio</string>
     <string name="outcome_confirmed_by_user">Użytkownik potwierdził rezultat</string>
 
     <string name="event_problem_captured">Zapisano problem</string>

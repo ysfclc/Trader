@@ -35,7 +35,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = TraderApplication::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp", application = TraderApplication::class)
 class SourcingVerticalSliceUiSmokeTest {
 
     @get:Rule
@@ -130,8 +130,15 @@ class SourcingVerticalSliceUiSmokeTest {
             }
         }
 
-        // Real bottom navigation -> Companies workspace -> buyer dossier.
-        composeRule.onNodeWithTag("tab-pipeline").performClick()
+        // Four primary destinations replace the old seven-tab capability menu.
+        composeRule.onNodeWithTag("tab-discover").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab-work").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab-live").assertIsDisplayed()
+        composeRule.onNodeWithTag("tab-studio").assertIsDisplayed()
+
+        // Work -> Pipeline -> Companies workspace -> buyer dossier.
+        composeRule.onNodeWithTag("tab-work").performClick()
+        composeRule.onNodeWithTag("work-section-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
         awaitClickableText("Buyer Co")
         composeRule.onNode(hasClickAction() and hasText("Buyer Co", substring = true)).performClick()
@@ -155,7 +162,7 @@ class SourcingVerticalSliceUiSmokeTest {
 
         // Return to the shared workspace and create an offer for the seeded supplier.
         composeRule.onNodeWithText("All companies").performScrollTo().performClick()
-        composeRule.onNodeWithTag("tab-sourcing").performClick()
+        composeRule.onNodeWithTag("work-section-sourcing").performClick()
         awaitTag("sourcing-add-offer")
         composeRule.onNodeWithTag("sourcing-workspace-scroll").performTouchInput { swipeUp() }
         composeRule.waitForIdle()
