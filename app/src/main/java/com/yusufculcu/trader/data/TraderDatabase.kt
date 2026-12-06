@@ -1,5 +1,6 @@
 package com.yusufculcu.trader.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -470,6 +471,39 @@ data class DiscoveryDocumentEntity(
     val publishedAt: Long?, val retrievedAt: Long
 )
 
+@Entity(
+    tableName = "captures",
+    indices = [
+        Index(value = ["capturedAt"]),
+        Index(value = ["triageStatus"]),
+        Index(value = ["classificationState"]),
+        Index(value = ["contentHash"]),
+        Index(value = ["dedupeKey"], unique = true)
+    ]
+)
+data class CaptureEntity(
+    @PrimaryKey val id: String,
+    val captureMethod: String,
+    val title: String,
+    val content: String,
+    val sourceUri: String?,
+    val sourceLabel: String?,
+    val capturedAt: Long,
+    val sourceTimestamp: Long?,
+    val contentHash: String,
+    val dedupeKey: String,
+    val triageStatus: String,
+    @ColumnInfo(defaultValue = "'UNCLASSIFIED'") val classificationState: String,
+    val suggestedType: String?,
+    val suggestionReason: String?,
+    val suggestionConfidence: Float?,
+    val confirmedType: String?,
+    val promotedEntityType: String?,
+    val promotedEntityId: String?,
+    val reviewedAt: Long?,
+    val updatedAt: Long
+)
+
 @Entity(tableName = "organizations", indices = [Index(value = ["updatedAt"]), Index(value = ["domain"])])
 data class OrganizationEntity(
     @PrimaryKey val id: String,
@@ -517,17 +551,70 @@ data class OrganizationClaimEntity(
     val reviewNote: String?,
     val reviewedAt: Long?,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    @ColumnInfo(defaultValue = "''") val evidenceExcerpt: String = "",
+    @ColumnInfo(defaultValue = "0") val sourceCapturedAt: Long = 0L,
+    @ColumnInfo(defaultValue = "'OPERATOR_ENTERED'") val extractionMethod: String = OrganizationClaimExtractionMethod.OPERATOR_ENTERED,
+    @ColumnInfo(defaultValue = "'operator-entry'") val extractorId: String = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_ID,
+    @ColumnInfo(defaultValue = "'manual-v1'") val extractorVersion: String = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_VERSION,
+    @ColumnInfo(defaultValue = "0") val extractedAt: Long = createdAt
 )
 
 @Entity(tableName = "organization_people", foreignKeys = [ForeignKey(entity = OrganizationEntity::class, parentColumns = ["id"], childColumns = ["organizationId"], onDelete = ForeignKey.CASCADE)], indices = [Index(value = ["organizationId"]), Index(value = ["email"])])
 data class OrganizationPersonEntity(@PrimaryKey val id: String, val organizationId: String, val fullName: String, val role: String?, val email: String?, val phone: String?, val profileUrl: String?, val notes: String?, val createdAt: Long, val updatedAt: Long)
+
+@Entity(
+    tableName = "organization_person_facts",
+    foreignKeys = [
+        ForeignKey(entity = OrganizationEntity::class, parentColumns = ["id"], childColumns = ["organizationId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = OrganizationPersonEntity::class, parentColumns = ["id"], childColumns = ["personId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = OrganizationSourceEntity::class, parentColumns = ["id"], childColumns = ["sourceId"], onDelete = ForeignKey.CASCADE)
+    ],
+    indices = [Index(value = ["organizationId"]), Index(value = ["personId"]), Index(value = ["sourceId"]), Index(value = ["reviewState"])]
+)
+data class OrganizationPersonFactEntity(
+    @PrimaryKey val id: String,
+    val organizationId: String,
+    val personId: String,
+    val sourceId: String,
+    val field: String,
+    val statement: String,
+    val reviewState: String,
+    val reviewNote: String?,
+    val reviewedAt: Long?,
+    val createdAt: Long,
+    val updatedAt: Long,
+    @ColumnInfo(defaultValue = "''") val evidenceExcerpt: String = "",
+    @ColumnInfo(defaultValue = "0") val sourceCapturedAt: Long = 0L,
+    @ColumnInfo(defaultValue = "'OPERATOR_ENTERED'") val extractionMethod: String = OrganizationPersonFactExtractionMethod.OPERATOR_ENTERED,
+    @ColumnInfo(defaultValue = "'operator-entry'") val extractorId: String = OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_ID,
+    @ColumnInfo(defaultValue = "'manual-v1'") val extractorVersion: String = OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_VERSION,
+    @ColumnInfo(defaultValue = "0") val extractedAt: Long = createdAt
+)
 
 @Entity(tableName = "organization_person_aliases", foreignKeys = [ForeignKey(entity = OrganizationPersonEntity::class, parentColumns = ["id"], childColumns = ["personId"], onDelete = ForeignKey.CASCADE), ForeignKey(entity = OrganizationEntity::class, parentColumns = ["id"], childColumns = ["organizationId"], onDelete = ForeignKey.CASCADE), ForeignKey(entity = OrganizationSourceEntity::class, parentColumns = ["id"], childColumns = ["sourceId"], onDelete = ForeignKey.SET_NULL)], indices = [Index(value = ["personId"]), Index(value = ["organizationId"]), Index(value = ["sourceId"]), Index(value = ["personId", "aliasType", "normalizedValue"], unique = true)])
 data class OrganizationPersonAliasEntity(@PrimaryKey val id: String, val personId: String, val organizationId: String, val aliasType: String, val value: String, val normalizedValue: String, val sourceId: String?, val provenanceKind: String, val note: String?, val createdAt: Long)
 
 @Entity(tableName = "organization_person_identity_decisions", foreignKeys = [ForeignKey(entity = OrganizationEntity::class, parentColumns = ["id"], childColumns = ["organizationId"], onDelete = ForeignKey.CASCADE), ForeignKey(entity = OrganizationPersonEntity::class, parentColumns = ["id"], childColumns = ["firstPersonId"], onDelete = ForeignKey.CASCADE), ForeignKey(entity = OrganizationPersonEntity::class, parentColumns = ["id"], childColumns = ["secondPersonId"], onDelete = ForeignKey.CASCADE), ForeignKey(entity = OrganizationSourceEntity::class, parentColumns = ["id"], childColumns = ["sourceId"], onDelete = ForeignKey.SET_NULL)], indices = [Index(value = ["organizationId"]), Index(value = ["firstPersonId"]), Index(value = ["secondPersonId"]), Index(value = ["sourceId"]), Index(value = ["organizationId", "firstPersonId", "secondPersonId", "reviewedAt"])])
 data class OrganizationPersonIdentityDecisionEntity(@PrimaryKey val id: String, val organizationId: String, val firstPersonId: String, val secondPersonId: String, val decision: String, val rationale: String?, val sourceId: String?, val reviewedAt: Long)
+
+@Dao
+interface OrganizationPersonFactDao {
+    @Query("SELECT * FROM organization_person_facts WHERE organizationId = :organizationId ORDER BY createdAt DESC, id ASC")
+    fun observeForOrganization(organizationId: String): Flow<List<OrganizationPersonFactEntity>>
+    @Query("SELECT * FROM organization_person_facts WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): OrganizationPersonFactEntity?
+    @Query("SELECT * FROM organization_person_facts")
+    suspend fun getAll(): List<OrganizationPersonFactEntity>
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(fact: OrganizationPersonFactEntity)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(items: List<OrganizationPersonFactEntity>)
+    @Update
+    suspend fun update(fact: OrganizationPersonFactEntity)
+    @Query("DELETE FROM organization_person_facts")
+    suspend fun deleteAll()
+}
 
 @Dao
 interface OrganizationPersonAliasDao {
@@ -815,6 +902,36 @@ interface FitAssessmentOverrideDao {
     suspend fun deleteAll()
 }
 
+@Dao
+interface CaptureDao {
+    @Query("SELECT * FROM captures WHERE triageStatus = 'UNREVIEWED' ORDER BY capturedAt DESC, id ASC")
+    fun observeInbox(): Flow<List<CaptureEntity>>
+
+    @Query("SELECT * FROM captures ORDER BY capturedAt DESC, id ASC")
+    fun observeAll(): Flow<List<CaptureEntity>>
+
+    @Query("SELECT * FROM captures WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): CaptureEntity?
+
+    @Query("SELECT * FROM captures WHERE dedupeKey = :dedupeKey LIMIT 1")
+    suspend fun findByDedupeKey(dedupeKey: String): CaptureEntity?
+
+    @Query("SELECT * FROM captures")
+    suspend fun getAll(): List<CaptureEntity>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(capture: CaptureEntity)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(items: List<CaptureEntity>)
+
+    @Update
+    suspend fun update(capture: CaptureEntity)
+
+    @Query("DELETE FROM captures")
+    suspend fun deleteAll()
+}
+
 @Database(
     entities = [
         ProblemEntity::class,
@@ -830,10 +947,12 @@ interface FitAssessmentOverrideDao {
         DiscoveryRunEntity::class,
         SourceRunEntity::class,
         DiscoveryDocumentEntity::class,
+        CaptureEntity::class,
         OrganizationEntity::class,
         OrganizationSourceEntity::class,
         OrganizationClaimEntity::class,
         OrganizationPersonEntity::class,
+        OrganizationPersonFactEntity::class,
         OrganizationPersonAliasEntity::class,
         OrganizationPersonIdentityDecisionEntity::class,
         BuyerRequirementEntity::class,
@@ -850,7 +969,7 @@ interface FitAssessmentOverrideDao {
         FitAssessmentEvidenceEntity::class,
         FitAssessmentOverrideEntity::class
     ],
-    version = 17,
+    version = 20,
     exportSchema = true
 )
 abstract class TraderDatabase : RoomDatabase() {
@@ -867,10 +986,12 @@ abstract class TraderDatabase : RoomDatabase() {
     abstract fun discoveryRunDao(): DiscoveryRunDao
     abstract fun sourceRunDao(): SourceRunDao
     abstract fun discoveryDocumentDao(): DiscoveryDocumentDao
+    abstract fun captureDao(): CaptureDao
     abstract fun organizationDao(): OrganizationDao
     abstract fun organizationSourceDao(): OrganizationSourceDao
     abstract fun organizationClaimDao(): OrganizationClaimDao
     abstract fun organizationPersonDao(): OrganizationPersonDao
+    abstract fun organizationPersonFactDao(): OrganizationPersonFactDao
     abstract fun organizationPersonAliasDao(): OrganizationPersonAliasDao
     abstract fun organizationPersonIdentityDecisionDao(): OrganizationPersonIdentityDecisionDao
     abstract fun buyerRequirementDao(): BuyerRequirementDao
@@ -1213,3 +1334,174 @@ val MIGRATION_16_17 = object : Migration(16, 17) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_identity_decisions_organizationId_firstPersonId_secondPersonId_reviewedAt ON organization_person_identity_decisions (organizationId, firstPersonId, secondPersonId, reviewedAt)")
     }
 }
+
+/** Adds immutable claim-level source excerpts and explicit extraction provenance. */
+val MIGRATION_17_18 = object : Migration(17, 18) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE organization_claims ADD COLUMN evidenceExcerpt TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE organization_claims ADD COLUMN sourceCapturedAt INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE organization_claims ADD COLUMN extractionMethod TEXT NOT NULL DEFAULT 'OPERATOR_ENTERED'")
+        db.execSQL("ALTER TABLE organization_claims ADD COLUMN extractorId TEXT NOT NULL DEFAULT 'operator-entry'")
+        db.execSQL("ALTER TABLE organization_claims ADD COLUMN extractorVersion TEXT NOT NULL DEFAULT 'manual-v1'")
+        db.execSQL("ALTER TABLE organization_claims ADD COLUMN extractedAt INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("""
+            UPDATE organization_claims
+            SET evidenceExcerpt = COALESCE((SELECT substr(excerpt, 1, 2000) FROM organization_sources WHERE organization_sources.id = organization_claims.sourceId), ''),
+                sourceCapturedAt = COALESCE((SELECT capturedAt FROM organization_sources WHERE organization_sources.id = organization_claims.sourceId), 0),
+                extractionMethod = 'OPERATOR_ENTERED',
+                extractorId = 'legacy-import',
+                extractorVersion = 'room-v17-migration',
+                extractedAt = createdAt
+        """.trimIndent())
+    }
+}
+
+/** Adds source-backed, reviewable facts attached to individual company contacts. */
+val MIGRATION_18_19 = object : Migration(18, 19) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS organization_person_facts (
+            id TEXT NOT NULL,
+            organizationId TEXT NOT NULL,
+            personId TEXT NOT NULL,
+            sourceId TEXT NOT NULL,
+            field TEXT NOT NULL,
+            statement TEXT NOT NULL,
+            reviewState TEXT NOT NULL,
+            reviewNote TEXT,
+            reviewedAt INTEGER,
+            createdAt INTEGER NOT NULL,
+            updatedAt INTEGER NOT NULL,
+            evidenceExcerpt TEXT NOT NULL DEFAULT '',
+            sourceCapturedAt INTEGER NOT NULL DEFAULT 0,
+            extractionMethod TEXT NOT NULL DEFAULT 'OPERATOR_ENTERED',
+            extractorId TEXT NOT NULL DEFAULT 'operator-entry',
+            extractorVersion TEXT NOT NULL DEFAULT 'manual-v1',
+            extractedAt INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(id),
+            FOREIGN KEY(organizationId) REFERENCES organizations(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+            FOREIGN KEY(personId) REFERENCES organization_people(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+            FOREIGN KEY(sourceId) REFERENCES organization_sources(id) ON UPDATE NO ACTION ON DELETE CASCADE
+        )""")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_facts_organizationId ON organization_person_facts (organizationId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_facts_personId ON organization_person_facts (personId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_facts_sourceId ON organization_person_facts (sourceId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_facts_reviewState ON organization_person_facts (reviewState)")
+    }
+}
+
+private fun SupportSQLiteDatabase.traderTableExists(tableName: String): Boolean {
+    var exists = false
+    query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", arrayOf(tableName)).use { cursor ->
+        exists = cursor.moveToFirst()
+    }
+    return exists
+}
+
+private fun SupportSQLiteDatabase.traderColumnExists(tableName: String, columnName: String): Boolean {
+    var exists = false
+    query("PRAGMA table_info($tableName)").use { cursor ->
+        val nameIndex = cursor.getColumnIndex("name")
+        while (cursor.moveToNext()) {
+            if (nameIndex >= 0 && cursor.getString(nameIndex) == columnName) exists = true
+        }
+    }
+    return exists
+}
+
+private fun SupportSQLiteDatabase.traderAddColumnIfMissing(tableName: String, columnName: String, definition: String) {
+    if (traderTableExists(tableName) && !traderColumnExists(tableName, columnName)) {
+        execSQL("ALTER TABLE $tableName ADD COLUMN $columnName $definition")
+    }
+}
+
+/** Reconciles the independent schema-19 profile-evidence and neutral-capture histories. */
+val MIGRATION_19_20 = object : Migration(19, 20) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        if (db.traderTableExists("organization_claims")) {
+            db.traderAddColumnIfMissing("organization_claims", "evidenceExcerpt", "TEXT NOT NULL DEFAULT ''")
+            db.traderAddColumnIfMissing("organization_claims", "sourceCapturedAt", "INTEGER NOT NULL DEFAULT 0")
+            db.traderAddColumnIfMissing("organization_claims", "extractionMethod", "TEXT NOT NULL DEFAULT 'OPERATOR_ENTERED'")
+            db.traderAddColumnIfMissing("organization_claims", "extractorId", "TEXT NOT NULL DEFAULT 'operator-entry'")
+            db.traderAddColumnIfMissing("organization_claims", "extractorVersion", "TEXT NOT NULL DEFAULT 'manual-v1'")
+            db.traderAddColumnIfMissing("organization_claims", "extractedAt", "INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("""
+                UPDATE organization_claims
+                SET evidenceExcerpt = CASE WHEN evidenceExcerpt = '' THEN
+                        COALESCE((SELECT substr(excerpt, 1, 2000) FROM organization_sources WHERE organization_sources.id = organization_claims.sourceId), '')
+                    ELSE evidenceExcerpt END,
+                    sourceCapturedAt = CASE WHEN sourceCapturedAt = 0 THEN
+                        COALESCE((SELECT capturedAt FROM organization_sources WHERE organization_sources.id = organization_claims.sourceId), 0)
+                    ELSE sourceCapturedAt END,
+                    extractorId = CASE WHEN extractedAt = 0 AND extractorId = 'operator-entry' THEN 'legacy-import' ELSE extractorId END,
+                    extractorVersion = CASE WHEN extractedAt = 0 AND extractorVersion = 'manual-v1' THEN 'room-v17-migration' ELSE extractorVersion END,
+                    extractedAt = CASE WHEN extractedAt = 0 THEN createdAt ELSE extractedAt END
+            """.trimIndent())
+        }
+
+        if (!db.traderTableExists("organization_person_facts")) {
+            db.execSQL("""
+                CREATE TABLE IF NOT EXISTS organization_person_facts (
+                    id TEXT NOT NULL,
+                    organizationId TEXT NOT NULL,
+                    personId TEXT NOT NULL,
+                    sourceId TEXT NOT NULL,
+                    field TEXT NOT NULL,
+                    statement TEXT NOT NULL,
+                    reviewState TEXT NOT NULL,
+                    reviewNote TEXT,
+                    reviewedAt INTEGER,
+                    createdAt INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL,
+                    evidenceExcerpt TEXT NOT NULL DEFAULT '',
+                    sourceCapturedAt INTEGER NOT NULL DEFAULT 0,
+                    extractionMethod TEXT NOT NULL DEFAULT 'OPERATOR_ENTERED',
+                    extractorId TEXT NOT NULL DEFAULT 'operator-entry',
+                    extractorVersion TEXT NOT NULL DEFAULT 'manual-v1',
+                    extractedAt INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY(id),
+                    FOREIGN KEY(organizationId) REFERENCES organizations(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+                    FOREIGN KEY(personId) REFERENCES organization_people(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+                    FOREIGN KEY(sourceId) REFERENCES organization_sources(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+            """.trimIndent())
+        }
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_facts_organizationId ON organization_person_facts (organizationId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_facts_personId ON organization_person_facts (personId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_facts_sourceId ON organization_person_facts (sourceId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_facts_reviewState ON organization_person_facts (reviewState)")
+
+        if (!db.traderTableExists("captures")) {
+            db.execSQL("""
+                CREATE TABLE IF NOT EXISTS captures (
+                    id TEXT NOT NULL,
+                    captureMethod TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    sourceUri TEXT,
+                    sourceLabel TEXT,
+                    capturedAt INTEGER NOT NULL,
+                    sourceTimestamp INTEGER,
+                    contentHash TEXT NOT NULL,
+                    dedupeKey TEXT NOT NULL,
+                    triageStatus TEXT NOT NULL,
+                    classificationState TEXT NOT NULL DEFAULT 'UNCLASSIFIED',
+                    suggestedType TEXT,
+                    suggestionReason TEXT,
+                    suggestionConfidence REAL,
+                    confirmedType TEXT,
+                    promotedEntityType TEXT,
+                    promotedEntityId TEXT,
+                    reviewedAt INTEGER,
+                    updatedAt INTEGER NOT NULL,
+                    PRIMARY KEY(id)
+                )
+            """.trimIndent())
+        }
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_capturedAt ON captures (capturedAt)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_triageStatus ON captures (triageStatus)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_classificationState ON captures (classificationState)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_contentHash ON captures (contentHash)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_captures_dedupeKey ON captures (dedupeKey)")
+    }
+}
+

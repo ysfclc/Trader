@@ -6,6 +6,7 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -74,6 +75,47 @@ class OrganizationMigrationTest {
         } finally { helper.close() }
     }
 
+    @Test
+    fun migration17To18BackfillsClaimExcerptAndSourceExtractionProvenance() {
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(null)
+                .callback(object : SupportSQLiteOpenHelper.Callback(17) {
+                    override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                })
+                .build()
+        )
+        try {
+            val db = helper.writableDatabase
+            db.setForeignKeyConstraintsEnabled(true)
+            db.execSQL("CREATE TABLE organizations (id TEXT NOT NULL PRIMARY KEY, canonicalName TEXT NOT NULL, websiteUrl TEXT, domain TEXT, country TEXT, city TEXT, industry TEXT, notes TEXT, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL)")
+            db.execSQL("CREATE TABLE organization_sources (id TEXT NOT NULL PRIMARY KEY, organizationId TEXT NOT NULL, sourceKind TEXT NOT NULL, title TEXT NOT NULL, url TEXT NOT NULL, excerpt TEXT NOT NULL, capturedAt INTEGER NOT NULL, FOREIGN KEY(organizationId) REFERENCES organizations(id) ON DELETE CASCADE)")
+            db.execSQL("CREATE TABLE organization_claims (id TEXT NOT NULL PRIMARY KEY, organizationId TEXT NOT NULL, sourceId TEXT NOT NULL, field TEXT NOT NULL, statement TEXT NOT NULL, reviewState TEXT NOT NULL, reviewNote TEXT, reviewedAt INTEGER, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, FOREIGN KEY(organizationId) REFERENCES organizations(id) ON DELETE CASCADE, FOREIGN KEY(sourceId) REFERENCES organization_sources(id) ON DELETE CASCADE)")
+            db.execSQL("INSERT INTO organizations VALUES ('org','Acme',NULL,NULL,NULL,NULL,NULL,NULL,1,1)")
+            db.execSQL("INSERT INTO organization_sources VALUES ('src','org','MANUAL_REFERENCE','Capabilities','https://acme.example/capabilities','Legacy source excerpt',42)")
+            db.execSQL("INSERT INTO organization_claims VALUES ('claim','org','src','Capability','Makes precision parts','SUPPORTED','Reviewed',43,40,43)")
+
+            MIGRATION_17_18.migrate(db)
+
+            val cursor = db.query("SELECT evidenceExcerpt, sourceCapturedAt, extractionMethod, extractorId, extractorVersion, extractedAt, reviewState FROM organization_claims WHERE id='claim'")
+            try {
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Legacy source excerpt", cursor.getString(0))
+                assertEquals(42L, cursor.getLong(1))
+                assertEquals(OrganizationClaimExtractionMethod.OPERATOR_ENTERED, cursor.getString(2))
+                assertEquals(OrganizationClaimExtractionMethod.LEGACY_ROOM_EXTRACTOR_ID, cursor.getString(3))
+                assertEquals("room-v17-migration", cursor.getString(4))
+                assertEquals(40L, cursor.getLong(5))
+                assertEquals(OrganizationClaimState.SUPPORTED, cursor.getString(6))
+            } finally {
+                cursor.close()
+            }
+        } finally {
+            helper.close()
+        }
+    }
+
     private fun scalar(db: SupportSQLiteDatabase, sql: String): Int {
         val cursor = db.query(sql)
         return try {
@@ -124,6 +166,42 @@ class OrganizationMigrationTest {
             assertEquals(0, scalar(db, "SELECT COUNT(*) FROM supplier_offer_evidence"))
             assertEquals(0, scalar(db, "SELECT COUNT(*) FROM sourcing_reviews"))
         } finally { helper.close() }
+    }
+
+
+    @Test
+    fun migration18To19CreatesSourceBoundPersonFactsAndCascadesWithTheirOwners() {
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(null)
+                .callback(object : SupportSQLiteOpenHelper.Callback(18) {
+                    override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                })
+                .build()
+        )
+        try {
+            val db = helper.writableDatabase
+            db.setForeignKeyConstraintsEnabled(true)
+            db.execSQL("CREATE TABLE organizations (id TEXT NOT NULL PRIMARY KEY, canonicalName TEXT NOT NULL, websiteUrl TEXT, domain TEXT, country TEXT, city TEXT, industry TEXT, notes TEXT, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL)")
+            db.execSQL("CREATE TABLE organization_sources (id TEXT NOT NULL PRIMARY KEY, organizationId TEXT NOT NULL, sourceKind TEXT NOT NULL, title TEXT NOT NULL, url TEXT NOT NULL, excerpt TEXT NOT NULL, capturedAt INTEGER NOT NULL, FOREIGN KEY(organizationId) REFERENCES organizations(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+            db.execSQL("CREATE TABLE organization_people (id TEXT NOT NULL PRIMARY KEY, organizationId TEXT NOT NULL, fullName TEXT NOT NULL, role TEXT, email TEXT, phone TEXT, profileUrl TEXT, notes TEXT, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, FOREIGN KEY(organizationId) REFERENCES organizations(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+            MIGRATION_18_19.migrate(db)
+            db.execSQL("INSERT INTO organizations VALUES ('org','Acme',NULL,NULL,NULL,NULL,NULL,NULL,1,1)")
+            db.execSQL("INSERT INTO organization_sources VALUES ('src','org','MANUAL_REFERENCE','Team','https://acme.example/team','Ada leads purchasing.',42)")
+            db.execSQL("INSERT INTO organization_people VALUES ('person','org','Ada',NULL,NULL,NULL,NULL,NULL,1,1)")
+            db.execSQL("INSERT INTO organization_person_facts (id, organizationId, personId, sourceId, field, statement, reviewState, reviewNote, reviewedAt, createdAt, updatedAt, evidenceExcerpt, sourceCapturedAt, extractionMethod, extractorId, extractorVersion, extractedAt) VALUES ('fact','org','person','src','Responsibilities','Ada leads purchasing.','UNREVIEWED',NULL,NULL,43,43,'Ada leads purchasing.',42,'OPERATOR_ENTERED','operator-entry','manual-v1',43)")
+            assertEquals(1, scalar(db, "SELECT COUNT(*) FROM organization_person_facts"))
+            assertEquals(1, scalar(db, "SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='index_organization_person_facts_personId'"))
+            db.execSQL("DELETE FROM organization_people WHERE id='person'")
+            assertEquals(0, scalar(db, "SELECT COUNT(*) FROM organization_person_facts"))
+            db.execSQL("INSERT INTO organization_people VALUES ('person-2','org','Grace',NULL,NULL,NULL,NULL,NULL,1,1)")
+            db.execSQL("INSERT INTO organization_person_facts (id, organizationId, personId, sourceId, field, statement, reviewState, reviewNote, reviewedAt, createdAt, updatedAt, evidenceExcerpt, sourceCapturedAt, extractionMethod, extractorId, extractorVersion, extractedAt) VALUES ('fact-2','org','person-2','src','Role','Grace leads operations.','UNREVIEWED',NULL,NULL,44,44,'Ada leads purchasing.',42,'OPERATOR_ENTERED','operator-entry','manual-v1',44)")
+            db.execSQL("DELETE FROM organization_sources WHERE id='src'")
+            assertEquals(0, scalar(db, "SELECT COUNT(*) FROM organization_person_facts"))
+        } finally {
+            helper.close()
+        }
     }
 
 }

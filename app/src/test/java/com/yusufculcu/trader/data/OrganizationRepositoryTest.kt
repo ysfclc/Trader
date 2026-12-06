@@ -62,6 +62,65 @@ class OrganizationRepositoryTest {
     }
 
     @Test
+    fun claimStoresGroundedExcerptAndCannotBeSupportedWithoutOne() = runBlocking {
+        val company = repository.createOrganization(OrganizationDraft("Evidence Profile Works"))
+        val source = repository.addSource(
+            company.id,
+            OrganizationSourceDraft(
+                OrganizationSourceKind.MANUAL_REFERENCE,
+                "Capabilities",
+                "https://evidence-profile.example/capabilities",
+                "We manufacture precision-machined aluminum components for OEM customers.",
+                42L
+            )
+        )
+        val claim = repository.addClaim(
+            company.id,
+            OrganizationClaimDraft(
+                source.id,
+                "Manufacturing capability",
+                "Manufactures precision-machined aluminum components.",
+                "precision-machined aluminum components"
+            )
+        )
+        assertEquals("precision-machined aluminum components", claim.evidenceExcerpt)
+        assertEquals(42L, claim.sourceCapturedAt)
+        assertEquals(OrganizationClaimExtractionMethod.OPERATOR_ENTERED, claim.extractionMethod)
+        assertEquals(OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_ID, claim.extractorId)
+        assertEquals(OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_VERSION, claim.extractorVersion)
+        assertTrue(claim.extractedAt >= claim.createdAt)
+        assertTrue(repository.reviewClaim(claim.id, OrganizationClaimState.SUPPORTED))
+
+        var unrelatedExcerptRejected = false
+        try {
+            repository.addClaim(
+                company.id,
+                OrganizationClaimDraft(source.id, "Certification", "Certified to ISO 9001.", "ISO 9001")
+            )
+        } catch (_: IllegalArgumentException) {
+            unrelatedExcerptRejected = true
+        }
+        assertTrue(unrelatedExcerptRejected)
+
+        val noExcerptSource = repository.addSource(
+            company.id,
+            OrganizationSourceDraft(OrganizationSourceKind.MANUAL_REFERENCE, "Landing page", "https://evidence-profile.example/", "", 43L)
+        )
+        val ungrounded = repository.addClaim(
+            company.id,
+            OrganizationClaimDraft(noExcerptSource.id, "Capability", "Provides industrial services.")
+        )
+        var supportRejected = false
+        try {
+            repository.reviewClaim(ungrounded.id, OrganizationClaimState.SUPPORTED)
+        } catch (_: IllegalArgumentException) {
+            supportRejected = true
+        }
+        assertTrue(supportRejected)
+        assertEquals(OrganizationClaimState.UNREVIEWED, repository.observeClaims(company.id).first().first { it.id == ungrounded.id }.reviewState)
+    }
+
+    @Test
     fun correctingReviewedClaimPreservesIdentityInvalidatesReviewAndAppendsActivity() = runBlocking {
         val company = repository.createOrganization(OrganizationDraft("Claim Correction Works"))
         val source = repository.addSource(
@@ -160,6 +219,52 @@ class OrganizationRepositoryTest {
         var invalidProfile = false
         try { repository.addPerson(company.id, OrganizationPersonDraft("Bad", profileUrl = "https://example.com/person")) } catch (_: IllegalArgumentException) { invalidProfile = true }
         assertTrue(invalidProfile)
+    }
+
+    @Test
+    fun personProfileFactsAreSeparateSourceGroundedAndRequireExplicitReview() = runBlocking {
+        val company = repository.createOrganization(OrganizationDraft("Northstar Precision"))
+        val person = repository.addPerson(company.id, OrganizationPersonDraft("Ada Example", "Procurement Manager"))
+        val source = repository.addSource(
+            company.id,
+            OrganizationSourceDraft(OrganizationSourceKind.MANUAL_REFERENCE, "Team page", "https://northstar.example/team", "Ada leads purchasing for precision components.", 42)
+        )
+        val fact = repository.addPersonFact(
+            person.id,
+            OrganizationPersonFactDraft(source.id, "Responsibilities", "Ada leads purchasing for precision components.", "Ada leads purchasing for precision components.")
+        )
+        assertEquals(OrganizationPersonFactState.UNREVIEWED, fact.reviewState)
+        assertEquals(source.capturedAt, fact.sourceCapturedAt)
+        assertEquals(OrganizationPersonFactExtractionMethod.OPERATOR_ENTERED, fact.extractionMethod)
+        assertEquals(OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_ID, fact.extractorId)
+        assertEquals(OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_VERSION, fact.extractorVersion)
+        assertTrue(repository.reviewPersonFact(fact.id, OrganizationPersonFactState.SUPPORTED))
+        assertEquals(OrganizationPersonFactState.SUPPORTED, repository.observePersonFacts(company.id).first().single().reviewState)
+
+        val corrected = repository.updatePersonFact(
+            fact.id,
+            OrganizationPersonFactDraft(source.id, "Responsibilities", "Ada now coordinates purchasing.", "Ada leads purchasing for precision components.")
+        )
+        assertEquals(fact.id, corrected.id)
+        assertEquals(OrganizationPersonFactState.UNREVIEWED, corrected.reviewState)
+        assertEquals(null, corrected.reviewedAt)
+        assertEquals(42L, corrected.sourceCapturedAt)
+        assertTrue(repository.observePersonAliases(company.id).first().isEmpty())
+        assertEquals(3, database.businessActivityDao().getAll().count { it.entityType == BusinessActivityEntityType.PERSON_FACT })
+
+        val other = repository.createOrganization(OrganizationDraft("Other Precision"))
+        val otherSource = repository.addSource(other.id, OrganizationSourceDraft(OrganizationSourceKind.MANUAL_REFERENCE, "Other", "https://other-precision.example/team", "Ada is listed here.", 43))
+        var crossCompanySourceRejected = false
+        try {
+            repository.addPersonFact(person.id, OrganizationPersonFactDraft(otherSource.id, "Role", "Ada is listed here.", "Ada is listed here."))
+        } catch (_: IllegalArgumentException) { crossCompanySourceRejected = true }
+        assertTrue(crossCompanySourceRejected)
+
+        var ungroundedExcerptRejected = false
+        try {
+            repository.addPersonFact(person.id, OrganizationPersonFactDraft(source.id, "Role", "Has authority", "Not present in the saved source."))
+        } catch (_: IllegalArgumentException) { ungroundedExcerptRejected = true }
+        assertTrue(ungroundedExcerptRejected)
     }
 
     @Test

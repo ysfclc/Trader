@@ -1,5 +1,6 @@
 package com.yusufculcu.trader.ui
 
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -50,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.yusufculcu.trader.R
 import com.yusufculcu.trader.data.OrganizationClaimDraft
 import com.yusufculcu.trader.data.OrganizationClaimEntity
+import com.yusufculcu.trader.data.OrganizationClaimExtractionMethod
 import com.yusufculcu.trader.data.OrganizationClaimState
 import com.yusufculcu.trader.data.OrganizationDraft
 import com.yusufculcu.trader.data.OrganizationEntity
@@ -58,6 +61,10 @@ import com.yusufculcu.trader.data.DiscoveryStrategyRepository
 import com.yusufculcu.trader.data.FitAssessmentRepository
 import com.yusufculcu.trader.data.OrganizationPersonDraft
 import com.yusufculcu.trader.data.OrganizationPersonEntity
+import com.yusufculcu.trader.data.OrganizationPersonFactDraft
+import com.yusufculcu.trader.data.OrganizationPersonFactEntity
+import com.yusufculcu.trader.data.OrganizationPersonFactExtractionMethod
+import com.yusufculcu.trader.data.OrganizationPersonFactState
 import com.yusufculcu.trader.data.OrganizationPersonAliasDraft
 import com.yusufculcu.trader.data.PersonAliasType
 import com.yusufculcu.trader.data.PersonIdentityDecisionKind
@@ -71,6 +78,7 @@ import com.yusufculcu.trader.data.OrganizationSourceDraft
 import com.yusufculcu.trader.data.OrganizationSourceEntity
 import com.yusufculcu.trader.data.OrganizationSourceKind
 import com.yusufculcu.trader.discovery.DiscoveryDocument
+import com.yusufculcu.trader.domain.OrganizationProfileContextBuilder
 import com.yusufculcu.trader.domain.PersonIdentityCandidates
 import com.yusufculcu.trader.domain.PersonIdentitySignal
 import kotlinx.coroutines.launch
@@ -123,7 +131,7 @@ fun OrganizationsScreen(
             Text(stringResource(R.string.companies_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.companies_intro), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { showCreateDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { showCreateDialog = true }, modifier = Modifier.fillMaxWidth().testTag("companies-create")) {
                 androidx.compose.material3.Icon(Icons.Rounded.Add, contentDescription = null)
                 Text(stringResource(R.string.companies_create))
             }
@@ -144,18 +152,18 @@ fun OrganizationsScreen(
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("companies-list"),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
                     items(visible, key = { it.id }) { organization ->
                         Card(
                             onClick = { selectedOrganizationId = organization.id },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().testTag("company-card-${organization.id}"),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(organization.canonicalName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(organization.canonicalName, modifier = Modifier.testTag("company-name-${organization.id}"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 val location = listOfNotNull(organization.city, organization.country).joinToString(" · ")
                                 val meta = listOfNotNull(organization.domain, location.takeIf { it.isNotBlank() }).joinToString(" · ")
                                 if (meta.isNotBlank()) Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
@@ -210,15 +218,19 @@ private fun OrganizationDossierScreen(
     val sources by repository.observeSources(organizationId).collectAsState(initial = emptyList())
     val claims by repository.observeClaims(organizationId).collectAsState(initial = emptyList())
     val people by repository.observePeople(organizationId).collectAsState(initial = emptyList())
+    val personFacts by repository.observePersonFacts(organizationId).collectAsState(initial = emptyList())
     val aliases by repository.observePersonAliases(organizationId).collectAsState(initial = emptyList())
     val identityDecisions by repository.observeIdentityDecisions(organizationId).collectAsState(initial = emptyList())
     val aliasesByPerson = remember(aliases) { aliases.groupBy { it.personId } }
-    val identityCandidates = remember(people) { PersonIdentityCandidates.find(people) }
+    val personFactsByPerson = remember(personFacts) { personFacts.groupBy { it.personId } }
+    val identityCandidates = remember(people, aliases) { PersonIdentityCandidates.find(people, aliases) }
     val latestIdentityDecisions = remember(identityDecisions) { identityDecisions.associateBy { it.firstPersonId + "|" + it.secondPersonId } }
     val buyerRepository = remember(repository) { repository.buyerRequirementRepository() }
     val buyerRequirements by buyerRepository.observeForOrganization(organizationId).collectAsState(initial = emptyList())
     val productRepository = remember(repository) { repository.productCatalogRepository() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var profileContextText by remember { mutableStateOf<String?>(null) }
     var showEditDialog by remember { mutableStateOf(false) }
     var showSourceDialog by remember { mutableStateOf(false) }
     var showPersonDialog by remember { mutableStateOf(false) }
@@ -232,15 +244,20 @@ private fun OrganizationDossierScreen(
     var aliasPerson by remember { mutableStateOf<OrganizationPersonEntity?>(null) }
     var claimSource by remember { mutableStateOf<OrganizationSourceEntity?>(null) }
     var editingClaim by remember { mutableStateOf<OrganizationClaimEntity?>(null) }
+    var personFactPerson by remember { mutableStateOf<OrganizationPersonEntity?>(null) }
+    var editingPersonFact by remember { mutableStateOf<OrganizationPersonFactEntity?>(null) }
     val sourceById = remember(sources) { sources.associateBy { it.id } }
     val claimCorrectedText = stringResource(R.string.company_claim_corrected)
+    val personFactCorrectedText = stringResource(R.string.company_person_fact_corrected)
+    val personFactSavedText = stringResource(R.string.company_person_fact_saved)
+    val personFactReviewFailedText = stringResource(R.string.company_person_fact_review_failed)
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
 
     val current = organization
     if (current == null) {
         Column(modifier.fillMaxSize().padding(20.dp)) {
-            TextButton(onClick = onBack) {
+            TextButton(onClick = onBack, modifier = Modifier.testTag("buyer-back-to-companies")) {
                 androidx.compose.material3.Icon(Icons.Rounded.ArrowBack, contentDescription = null)
                 Text(stringResource(R.string.company_back_to_list))
             }
@@ -259,17 +276,17 @@ private fun OrganizationDossierScreen(
     }
 
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).testTag("buyer-dossier-scroll"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onBack) {
+        TextButton(onClick = onBack, modifier = Modifier.testTag("company-back-to-list")) {
             androidx.compose.material3.Icon(Icons.Rounded.ArrowBack, contentDescription = null)
             Text(stringResource(R.string.company_back_to_list))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(current.canonicalName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(current.canonicalName, modifier = Modifier.testTag("company-dossier-title"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 current.domain?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary) }
             }
             TextButton(onClick = { showEditDialog = true }) { Text(stringResource(R.string.company_edit_profile)) }
@@ -294,10 +311,17 @@ private fun OrganizationDossierScreen(
             }
         }
 
+        TextButton(
+            onClick = {
+                profileContextText = OrganizationProfileContextBuilder.build(current, sources, claims, people, personFacts).render()
+            }
+        ) { Text(stringResource(R.string.company_profile_context_action)) }
+
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.company_contacts), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             TextButton(onClick = { editingPerson = null; showPersonDialog = true }) { Text(stringResource(R.string.company_add_contact)) }
         }
+        Text(stringResource(R.string.company_person_fact_usage_notice), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (people.isEmpty()) Text(stringResource(R.string.company_no_contacts), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else people.forEach { person ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -310,10 +334,34 @@ private fun OrganizationDossierScreen(
                     person.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     aliasesByPerson[person.id].orEmpty().forEach { alias ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${alias.aliasType}: ${alias.value}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
+                            Text(alias.aliasType + ": " + alias.value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
                             TextButton(onClick = { scope.launch { repository.deletePersonAlias(alias.id) } }) { Text(stringResource(R.string.company_alias_remove)) }
                         }
                     }
+                    Text(stringResource(R.string.company_person_facts), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    val contactFacts = personFactsByPerson[person.id].orEmpty()
+                    if (contactFacts.isEmpty()) {
+                        Text(stringResource(R.string.company_person_fact_no_facts), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        contactFacts.forEach { fact ->
+                            OrganizationPersonFactCard(
+                                fact = fact,
+                                source = sourceById[fact.sourceId],
+                                onEdit = { editingPersonFact = fact },
+                                onOpenSource = { sourceById[fact.sourceId]?.let { onOpenSource(it.url) } },
+                                onReview = { state ->
+                                    scope.launch {
+                                        runCatching { repository.reviewPersonFact(fact.id, state) }
+                                            .onFailure { error = it.message ?: personFactReviewFailedText }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    TextButton(onClick = { personFactPerson = person }, enabled = sources.isNotEmpty()) {
+                        Text(stringResource(R.string.company_add_person_fact))
+                    }
+                    if (sources.isEmpty()) Text(stringResource(R.string.company_person_fact_add_source_first), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
                     Row {
                         TextButton(onClick = { editingPerson = person; showPersonDialog = true }) { Text(stringResource(R.string.company_edit_contact)) }
                         TextButton(onClick = { aliasPerson = person }) { Text(stringResource(R.string.company_add_alias)) }
@@ -338,6 +386,9 @@ private fun OrganizationDossierScreen(
                                         PersonIdentitySignal.SAME_EMAIL -> R.string.company_duplicate_same_email
                                         PersonIdentitySignal.SAME_PROFILE -> R.string.company_duplicate_same_profile
                                         PersonIdentitySignal.SAME_NAME_AND_ROLE -> R.string.company_duplicate_same_name_role
+                                        PersonIdentitySignal.SAME_EMAIL_ALIAS -> R.string.company_duplicate_same_email_alias
+                                        PersonIdentitySignal.SAME_PROFILE_ALIAS -> R.string.company_duplicate_same_profile_alias
+                                        PersonIdentitySignal.SAME_NAME_ALIAS -> R.string.company_duplicate_same_name_alias
                                     }
                                     Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                                 }
@@ -409,7 +460,7 @@ private fun OrganizationDossierScreen(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.company_sources), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            TextButton(onClick = { showSourceDialog = true }) { Text(stringResource(R.string.company_add_source)) }
+            TextButton(onClick = { showSourceDialog = true }, modifier = Modifier.testTag("company-add-source")) { Text(stringResource(R.string.company_add_source)) }
         }
         if (sources.isEmpty()) {
             Text(stringResource(R.string.company_no_sources), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -418,7 +469,7 @@ private fun OrganizationDossierScreen(
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(if (source.sourceKind == OrganizationSourceKind.DISCOVERY_RESULT) R.string.company_source_discovery else R.string.company_source_manual), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                        Text(source.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(source.title, modifier = Modifier.testTag("company-source-${source.id}"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text(source.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                         if (source.excerpt.isNotBlank()) Text(source.excerpt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -548,8 +599,8 @@ private fun OrganizationDossierScreen(
             source = source,
             sources = sources,
             onDismiss = { claimSource = null },
-            onSave = { sourceId, field, statement ->
-                repository.addClaim(organizationId, OrganizationClaimDraft(sourceId, field, statement)).id
+            onSave = { sourceId, field, statement, evidenceExcerpt ->
+                repository.addClaim(organizationId, OrganizationClaimDraft(sourceId, field, statement, evidenceExcerpt)).id
             },
             onSaved = {
                 claimSource = null
@@ -564,8 +615,8 @@ private fun OrganizationDossierScreen(
                 source = source,
                 sources = sources,
                 onDismiss = { editingClaim = null },
-                onSave = { sourceId, field, statement ->
-                    repository.updateClaim(claim.id, OrganizationClaimDraft(sourceId, field, statement)).id
+                onSave = { sourceId, field, statement, evidenceExcerpt ->
+                    repository.updateClaim(claim.id, OrganizationClaimDraft(sourceId, field, statement, evidenceExcerpt)).id
                 },
                 onSaved = {
                     editingClaim = null
@@ -574,6 +625,59 @@ private fun OrganizationDossierScreen(
             )
         }
     }
+    personFactPerson?.let { person ->
+        if (sources.isNotEmpty()) OrganizationPersonFactDialog(
+            person = person,
+            source = sources.first(),
+            sources = sources,
+            onDismiss = { personFactPerson = null },
+            onSave = { sourceId, field, statement, evidenceExcerpt ->
+                repository.addPersonFact(person.id, OrganizationPersonFactDraft(sourceId, field, statement, evidenceExcerpt)).id
+            },
+            onSaved = {
+                personFactPerson = null
+                notice = personFactSavedText
+            }
+        )
+    }
+    editingPersonFact?.let { fact ->
+        val person = people.firstOrNull { it.id == fact.personId }
+        val source = sourceById[fact.sourceId]
+        if (person != null && source != null) OrganizationPersonFactDialog(
+            person = person,
+            source = source,
+            sources = sources,
+            initial = fact,
+            onDismiss = { editingPersonFact = null },
+            onSave = { sourceId, field, statement, evidenceExcerpt ->
+                repository.updatePersonFact(fact.id, OrganizationPersonFactDraft(sourceId, field, statement, evidenceExcerpt)).id
+            },
+            onSaved = {
+                editingPersonFact = null
+                notice = personFactCorrectedText
+            }
+        )
+    }
+
+    profileContextText?.let { packet ->
+        OrganizationProfileContextDialog(
+            text = packet,
+            onDismiss = { profileContextText = null },
+            onShare = {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.company_profile_context_subject, current.canonicalName))
+                    putExtra(Intent.EXTRA_TEXT, packet)
+                }
+                runCatching {
+                    context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.company_profile_context_share)))
+                }.onFailure {
+                    Toast.makeText(context, context.getString(R.string.company_profile_context_share_failed), Toast.LENGTH_LONG).show()
+                }
+            }
+        )
+    }
+
 }
 
 
@@ -679,7 +783,7 @@ private fun BuyerRequirementEditorDialog(
         title = { Text(stringResource(if (initial == null) R.string.buyer_add_requirement else R.string.buyer_edit_requirement)) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { title = it.take(200); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_title)) }, singleLine = true)
+                OutlinedTextField(title, { title = it.take(200); error = null }, modifier = Modifier.fillMaxWidth().testTag("buyer-requirement-title"), label = { Text(stringResource(R.string.buyer_title)) }, singleLine = true)
                 OutlinedTextField(description, { description = it.take(4_000) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_description)) }, minLines = 2, maxLines = 4)
                 OutlinedTextField(country, { country = it.take(120) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_country)) }, singleLine = true)
                 OutlinedTextField(city, { city = it.take(120) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_city)) }, singleLine = true)
@@ -691,7 +795,7 @@ private fun BuyerRequirementEditorDialog(
             }
         },
         confirmButton = {
-            Button(enabled = !saving && title.isNotBlank(), onClick = {
+            Button(modifier = Modifier.testTag("buyer-requirement-save"), enabled = !saving && title.isNotBlank(), onClick = {
                 val parsedBudget = budget.trim().takeIf { it.isNotBlank() }?.toLongOrNull()
                 if (budget.isNotBlank() && parsedBudget == null) { error = "Enter budget as integer minor units."; return@Button }
                 scope.launch {
@@ -729,16 +833,16 @@ private fun BuyerRequirementLineItemDialog(
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(requirementTitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
-                OutlinedTextField(name, { name = it.take(200); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_product_name)) }, singleLine = true)
+                OutlinedTextField(name, { name = it.take(200); error = null }, modifier = Modifier.fillMaxWidth().testTag("buyer-line-item-name"), label = { Text(stringResource(R.string.buyer_product_name)) }, singleLine = true)
                 OutlinedTextField(specification, { specification = it.take(2_000) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_specification)) }, minLines = 2, maxLines = 4)
-                OutlinedTextField(quantity, { quantity = it.take(40); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_quantity)) }, singleLine = true)
-                OutlinedTextField(unit, { unit = it.take(40) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_unit)) }, singleLine = true)
+                OutlinedTextField(quantity, { quantity = it.take(40); error = null }, modifier = Modifier.fillMaxWidth().testTag("buyer-line-item-quantity"), label = { Text(stringResource(R.string.buyer_quantity)) }, singleLine = true)
+                OutlinedTextField(unit, { unit = it.take(40) }, modifier = Modifier.fillMaxWidth().testTag("buyer-line-item-unit"), label = { Text(stringResource(R.string.buyer_unit)) }, singleLine = true)
                 OutlinedTextField(targetPrice, { targetPrice = it.take(18); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.buyer_target_price_minor)) }, singleLine = true)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = {
-            Button(enabled = !saving && name.isNotBlank(), onClick = {
+            Button(modifier = Modifier.testTag("buyer-line-item-save"), enabled = !saving && name.isNotBlank(), onClick = {
                 val price = targetPrice.trim().takeIf { it.isNotBlank() }?.toLongOrNull()
                 if (targetPrice.isNotBlank() && price == null) { error = "Enter target price as integer minor units."; return@Button }
                 scope.launch {
@@ -828,6 +932,64 @@ private fun OrganizationPersonDialog(initial: OrganizationPersonEntity?, onDismi
 }
 
 @Composable
+private fun OrganizationPersonFactCard(
+    fact: OrganizationPersonFactEntity,
+    source: OrganizationSourceEntity?,
+    onEdit: () -> Unit,
+    onOpenSource: () -> Unit,
+    onReview: (String) -> Unit
+) {
+    val stateLabel = when (fact.reviewState) {
+        OrganizationPersonFactState.SUPPORTED -> R.string.company_person_fact_supported
+        OrganizationPersonFactState.CONTRADICTED -> R.string.company_person_fact_contradicted
+        OrganizationPersonFactState.REJECTED -> R.string.company_person_fact_rejected
+        else -> R.string.company_person_fact_unreviewed
+    }
+    val extractionLabel = when (fact.extractionMethod) {
+        OrganizationPersonFactExtractionMethod.OPERATOR_ENTERED -> R.string.company_person_fact_operator_entered
+        else -> R.string.company_claim_unknown_extractor
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(fact.field, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton(onClick = onEdit) { Text(stringResource(R.string.company_edit_person_fact)) }
+                AssistChip(onClick = {}, enabled = false, label = { Text(stringResource(stateLabel)) })
+            }
+            Text(fact.statement, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.company_person_fact_excerpt_display, fact.evidenceExcerpt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            source?.let {
+                Text(stringResource(R.string.company_person_fact_source, it.title), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                Text(it.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(
+                stringResource(
+                    R.string.company_person_fact_capture_meta,
+                    formatCompanyClaimTimestamp(fact.sourceCapturedAt),
+                    formatCompanyClaimTimestamp(fact.extractedAt),
+                    stringResource(extractionLabel),
+                    fact.extractorId,
+                    fact.extractorVersion
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onOpenSource, enabled = source != null) { Text(stringResource(R.string.company_person_fact_open_source)) }
+                if (fact.reviewState == OrganizationPersonFactState.UNREVIEWED) {
+                    TextButton(onClick = { onReview(OrganizationPersonFactState.SUPPORTED) }, enabled = fact.evidenceExcerpt.isNotBlank()) { Text(stringResource(R.string.company_person_fact_mark_supported)) }
+                    TextButton(onClick = { onReview(OrganizationPersonFactState.CONTRADICTED) }) { Text(stringResource(R.string.company_person_fact_mark_contradicted)) }
+                    TextButton(onClick = { onReview(OrganizationPersonFactState.REJECTED) }) { Text(stringResource(R.string.company_person_fact_reject)) }
+                } else {
+                    TextButton(onClick = { onReview(OrganizationPersonFactState.UNREVIEWED) }) { Text(stringResource(R.string.company_person_fact_reset_review)) }
+                }
+            }
+            fact.reviewNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}
+
+@Composable
 private fun OrganizationClaimCard(
     claim: OrganizationClaimEntity,
     source: OrganizationSourceEntity?,
@@ -840,6 +1002,15 @@ private fun OrganizationClaimCard(
         OrganizationClaimState.REJECTED -> R.string.company_claim_rejected
         else -> R.string.company_claim_unreviewed
     }
+    val extractionLabel = when (claim.extractionMethod) {
+        OrganizationClaimExtractionMethod.OPERATOR_ENTERED -> R.string.company_claim_operator_entered
+        else -> R.string.company_claim_unknown_extractor
+    }
+    val noExcerptLabel = if (claim.reviewState == OrganizationClaimState.SUPPORTED) {
+        R.string.company_claim_legacy_no_excerpt
+    } else {
+        R.string.company_claim_no_excerpt
+    }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -848,13 +1019,30 @@ private fun OrganizationClaimCard(
                 AssistChip(onClick = {}, enabled = false, label = { Text(stringResource(stateLabel)) })
             }
             Text(claim.statement, style = MaterialTheme.typography.bodyMedium)
+            if (claim.evidenceExcerpt.isNotBlank()) {
+                Text(stringResource(R.string.company_claim_excerpt_display, claim.evidenceExcerpt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Text(stringResource(noExcerptLabel), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
             source?.let {
                 Text(stringResource(R.string.company_claim_source, it.title), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 Text(it.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            Text(
+                stringResource(
+                    R.string.company_claim_capture_meta,
+                    formatCompanyClaimTimestamp(claim.sourceCapturedAt),
+                    formatCompanyClaimTimestamp(claim.extractedAt),
+                    stringResource(extractionLabel),
+                    claim.extractorId,
+                    claim.extractorVersion
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (claim.reviewState == OrganizationClaimState.UNREVIEWED) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { onReview(OrganizationClaimState.SUPPORTED) }) { Text(stringResource(R.string.company_mark_supported)) }
+                    TextButton(onClick = { onReview(OrganizationClaimState.SUPPORTED) }, enabled = claim.evidenceExcerpt.isNotBlank()) { Text(stringResource(R.string.company_mark_supported)) }
                     TextButton(onClick = { onReview(OrganizationClaimState.CONTRADICTED) }) { Text(stringResource(R.string.company_mark_contradicted)) }
                 }
                 TextButton(onClick = { onReview(OrganizationClaimState.REJECTED) }) { Text(stringResource(R.string.company_reject_claim)) }
@@ -865,6 +1053,9 @@ private fun OrganizationClaimCard(
         }
     }
 }
+
+private fun formatCompanyClaimTimestamp(value: Long): String =
+    java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(value))
 
 @Composable
 private fun OrganizationEditorDialog(
@@ -895,12 +1086,12 @@ private fun OrganizationEditorDialog(
                     Text(source.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                     Text(stringResource(R.string.company_source_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                OutlinedTextField(name, { name = it.take(200); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_name)) }, singleLine = true)
-                OutlinedTextField(website, { website = it.take(2_048); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_website)) }, singleLine = true)
-                OutlinedTextField(country, { country = it.take(120) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_country)) }, singleLine = true)
-                OutlinedTextField(city, { city = it.take(120) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_city)) }, singleLine = true)
-                OutlinedTextField(industry, { industry = it.take(160) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_industry)) }, singleLine = true)
-                OutlinedTextField(notes, { notes = it.take(4_000) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_notes)) }, minLines = 2, maxLines = 5)
+                OutlinedTextField(name, { name = it.take(200); error = null }, modifier = Modifier.fillMaxWidth().testTag("company-create-name"), label = { Text(stringResource(R.string.company_name)) }, singleLine = true)
+                OutlinedTextField(website, { website = it.take(2_048); error = null }, modifier = Modifier.fillMaxWidth().testTag("company-create-website"), label = { Text(stringResource(R.string.company_website)) }, singleLine = true)
+                OutlinedTextField(country, { country = it.take(120) }, modifier = Modifier.fillMaxWidth().testTag("company-create-country"), label = { Text(stringResource(R.string.company_country)) }, singleLine = true)
+                OutlinedTextField(city, { city = it.take(120) }, modifier = Modifier.fillMaxWidth().testTag("company-create-city"), label = { Text(stringResource(R.string.company_city)) }, singleLine = true)
+                OutlinedTextField(industry, { industry = it.take(160) }, modifier = Modifier.fillMaxWidth().testTag("company-create-industry"), label = { Text(stringResource(R.string.company_industry)) }, singleLine = true)
+                OutlinedTextField(notes, { notes = it.take(4_000) }, modifier = Modifier.fillMaxWidth().testTag("company-create-notes"), label = { Text(stringResource(R.string.company_notes)) }, minLines = 2, maxLines = 5)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
@@ -913,7 +1104,7 @@ private fun OrganizationEditorDialog(
                     saving = false
                     result.onSuccess(onSaved).onFailure { error = it.message ?: "Could not save the company dossier." }
                 }
-            }, enabled = !saving && name.isNotBlank()) { Text(stringResource(R.string.company_save)) }
+            }, modifier = Modifier.testTag("company-create-save"), enabled = !saving && name.isNotBlank()) { Text(stringResource(R.string.company_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.company_cancel)) } }
     )
@@ -936,9 +1127,9 @@ private fun OrganizationSourceDialog(
         title = { Text(stringResource(R.string.company_add_source)) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { title = it.take(300); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_source_title)) }, singleLine = true)
-                OutlinedTextField(url, { url = it.take(2_048); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_source_url)) }, singleLine = true)
-                OutlinedTextField(excerpt, { excerpt = it.take(8_000) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_source_excerpt)) }, minLines = 3, maxLines = 8)
+                OutlinedTextField(title, { title = it.take(300); error = null }, modifier = Modifier.fillMaxWidth().testTag("company-source-title"), label = { Text(stringResource(R.string.company_source_title)) }, singleLine = true)
+                OutlinedTextField(url, { url = it.take(2_048); error = null }, modifier = Modifier.fillMaxWidth().testTag("company-source-url"), label = { Text(stringResource(R.string.company_source_url)) }, singleLine = true)
+                OutlinedTextField(excerpt, { excerpt = it.take(8_000) }, modifier = Modifier.fillMaxWidth().testTag("company-source-excerpt"), label = { Text(stringResource(R.string.company_source_excerpt)) }, minLines = 3, maxLines = 8)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
@@ -951,7 +1142,7 @@ private fun OrganizationSourceDialog(
                     saving = false
                     result.onSuccess(onSaved).onFailure { error = it.message ?: "Could not save source." }
                 }
-            }, enabled = !saving && title.isNotBlank() && url.isNotBlank()) { Text(stringResource(R.string.company_save)) }
+            }, modifier = Modifier.testTag("company-source-save"), enabled = !saving && title.isNotBlank() && url.isNotBlank()) { Text(stringResource(R.string.company_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.company_cancel)) } }
     )
@@ -963,13 +1154,14 @@ internal fun OrganizationClaimDialog(
     sources: List<OrganizationSourceEntity>,
     initial: OrganizationClaimEntity? = null,
     onDismiss: () -> Unit,
-    onSave: suspend (String, String, String) -> String,
+    onSave: suspend (String, String, String, String) -> String,
     onSaved: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var field by remember(initial) { mutableStateOf(initial?.field.orEmpty()) }
     var statement by remember(initial) { mutableStateOf(initial?.statement.orEmpty()) }
     var selectedSourceId by remember(initial, source) { mutableStateOf(initial?.sourceId ?: source.id) }
+    var evidenceExcerpt by remember(initial, source) { mutableStateOf(initial?.evidenceExcerpt?.takeIf { it.isNotBlank() } ?: source.excerpt.take(2_000)) }
     var sourceMenuExpanded by remember { mutableStateOf(false) }
     val selectedSource = sources.firstOrNull { it.id == selectedSourceId } ?: source
     var saving by remember { mutableStateOf(false) }
@@ -989,6 +1181,7 @@ internal fun OrganizationClaimDialog(
                                 text = { Text(option.title) },
                                 onClick = {
                                     selectedSourceId = option.id
+                                    evidenceExcerpt = if (initial?.sourceId == option.id && initial.evidenceExcerpt.isNotBlank()) initial.evidenceExcerpt else option.excerpt.take(2_000)
                                     sourceMenuExpanded = false
                                 }
                             )
@@ -997,6 +1190,8 @@ internal fun OrganizationClaimDialog(
                 }
                 OutlinedTextField(field, { field = it.take(80); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_claim_field)) }, singleLine = true)
                 OutlinedTextField(statement, { statement = it.take(2_000); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_claim_statement)) }, minLines = 3, maxLines = 7)
+                OutlinedTextField(evidenceExcerpt, { evidenceExcerpt = it.take(2_000); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_claim_excerpt)) }, minLines = 2, maxLines = 5)
+                Text(stringResource(R.string.company_claim_excerpt_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(if (initial == null) R.string.company_unreviewed_notice else R.string.company_claim_edit_resets_review), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
@@ -1005,12 +1200,113 @@ internal fun OrganizationClaimDialog(
             Button(onClick = {
                 scope.launch {
                     saving = true
-                    val result = runCatching { onSave(selectedSourceId, field, statement) }
+                    val result = runCatching { onSave(selectedSourceId, field, statement, evidenceExcerpt) }
                     saving = false
                     result.onSuccess(onSaved).onFailure { error = it.message ?: "Could not save claim." }
                 }
             }, enabled = !saving && field.isNotBlank() && statement.isNotBlank()) { Text(stringResource(R.string.company_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.company_cancel)) } }
+    )
+}
+
+@Composable
+internal fun OrganizationPersonFactDialog(
+    person: OrganizationPersonEntity,
+    source: OrganizationSourceEntity,
+    sources: List<OrganizationSourceEntity>,
+    initial: OrganizationPersonFactEntity? = null,
+    onDismiss: () -> Unit,
+    onSave: suspend (String, String, String, String) -> String,
+    onSaved: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var field by remember(initial) { mutableStateOf(initial?.field.orEmpty()) }
+    var statement by remember(initial) { mutableStateOf(initial?.statement.orEmpty()) }
+    var selectedSourceId by remember(initial, source) { mutableStateOf(initial?.sourceId ?: source.id) }
+    var evidenceExcerpt by remember(initial, source) {
+        mutableStateOf(initial?.evidenceExcerpt?.takeIf { it.isNotBlank() } ?: source.excerpt.take(2_000))
+    }
+    var sourceMenuExpanded by remember { mutableStateOf(false) }
+    val selectedSource = sources.firstOrNull { it.id == selectedSourceId } ?: source
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        title = { Text(stringResource(if (initial == null) R.string.company_add_person_fact else R.string.company_edit_person_fact) + " · " + person.fullName) },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box {
+                    TextButton(onClick = { sourceMenuExpanded = true }, enabled = !saving) {
+                        Text(stringResource(R.string.company_person_fact_source, selectedSource.title))
+                    }
+                    DropdownMenu(expanded = sourceMenuExpanded, onDismissRequest = { sourceMenuExpanded = false }) {
+                        sources.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.title) },
+                                onClick = {
+                                    selectedSourceId = option.id
+                                    evidenceExcerpt = if (initial?.sourceId == option.id && initial.evidenceExcerpt.isNotBlank()) initial.evidenceExcerpt else option.excerpt.take(2_000)
+                                    sourceMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(field, { field = it.take(80); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_person_fact_field)) }, singleLine = true)
+                OutlinedTextField(statement, { statement = it.take(2_000); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_person_fact_statement)) }, minLines = 3, maxLines = 7)
+                OutlinedTextField(evidenceExcerpt, { evidenceExcerpt = it.take(2_000); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_person_fact_excerpt)) }, minLines = 2, maxLines = 5)
+                Text(stringResource(R.string.company_person_fact_excerpt_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(if (initial == null) R.string.company_person_fact_review_required else R.string.company_person_fact_edit_resets_review), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    scope.launch {
+                        saving = true
+                        val result = runCatching { onSave(selectedSourceId, field, statement, evidenceExcerpt) }
+                        saving = false
+                        result.onSuccess(onSaved).onFailure { error = it.message ?: "Could not save person profile fact." }
+                    }
+                },
+                enabled = !saving && field.isNotBlank() && statement.isNotBlank() && evidenceExcerpt.isNotBlank()
+            ) { Text(stringResource(R.string.company_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.company_cancel)) } }
+    )
+}
+
+@Composable
+internal fun OrganizationProfileContextDialog(
+    text: String,
+    onDismiss: () -> Unit,
+    onShare: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.company_profile_context_title)) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    stringResource(R.string.company_profile_context_notice),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                SelectionContainer {
+                    Text(text, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onShare) { Text(stringResource(R.string.company_profile_context_share)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.company_profile_context_close)) }
+        }
     )
 }

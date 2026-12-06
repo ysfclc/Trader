@@ -1,6 +1,15 @@
 # State Ledger
 _Last updated: 2026-12-04 — latest product-code commit `d85463f` on canonical main; PR #28 merged; main CI [47313458206](https://github.com/ysfclc/Trader/actions/runs/47313458206) passed; manual APK publication and physical-device acceptance remain open_
 
+
+## Final consolidation and intelligence gate (2026-12-06)
+
+- The integration target combines the product/workspace and neutral-capture line with the evidence-backed company/person profile line. These lines independently reached Room schema 19 and encrypted backup snapshot 15; they must not be merged by choosing either branch's migration or backup model.
+- The combined candidate target is Room schema 20 and backup snapshot 16. The migration must handle both schema-19 histories: create captures when upgrading the profile line, and add claim provenance/person facts when upgrading the capture line. Backup decoding must accept the two distinct snapshot-15 payload shapes, while new snapshot-16 exports contain both record families.
+- The latest feature-line CI [#870](https://github.com/ysfclc/Trader/actions/runs/47659112482) passed the sourcing decision revision journey. Product/workspace capture code is being integrated; the final combined build and migration/backup matrix are still pending. No final installable APK is claimed.
+- The installable APK upload remains restricted to an explicitly approved manual workflow dispatch. Pull-request runs must never publish installable APKs.
+- Intelligence foundations already exist (typed capability registry, context packets, local model catalogue and approval/recovery rules), but a general request-to-plan-to-execution loop is not yet verified. Plan the complete intelligence contract now; implement it only after data/capture consolidation and restore acceptance.
+
 ## Product snapshot
 Trader is an independent Android-first, local-first, free-first problem-solving and opportunity-execution system. The product loop is capture → understand outcome/constraints → gather evidence/context → discover options/resources/people → plan → execute bounded actions with permission/approval → verify outcomes → retain learning. It is not a trading-only app and must not force every problem into a lead. Trade, services and careers are initial specialist workflows, not product boundaries. Canonical scope: `docs/PROJECT_LOCK.md`; architecture, data, operating rules, product experience, source ecosystem and local AI designs remain authoritative.
 

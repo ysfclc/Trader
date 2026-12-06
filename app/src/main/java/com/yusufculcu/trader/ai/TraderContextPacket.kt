@@ -1,6 +1,6 @@
 package com.yusufculcu.trader.ai
 
-enum class TraderFactStatus { SOURCE_UNVERIFIED, USER_CONFIRMED, AI_HYPOTHESIS }
+enum class TraderFactStatus { SOURCE_UNVERIFIED, USER_CONFIRMED, SOURCE_SUPPORTED, AI_HYPOTHESIS }
 
 data class TraderContextFact(
     val label: String,
@@ -8,7 +8,50 @@ data class TraderContextFact(
     val status: TraderFactStatus,
     val sourceUri: String? = null,
     val capturedAt: Long? = null,
-)
+    val sourceTitle: String? = null,
+    val sourceKind: String? = null,
+    val evidenceExcerpt: String? = null,
+    val reviewedAt: Long? = null,
+    val extractionMethod: String? = null,
+    val extractorId: String? = null,
+    val extractorVersion: String? = null,
+    val extractedAt: Long? = null,
+) {
+    init {
+        if (status == TraderFactStatus.SOURCE_SUPPORTED) {
+            require(!sourceTitle.isNullOrBlank() && !sourceUri.isNullOrBlank()) {
+                "A source-supported context fact needs its source title and URL."
+            }
+            require(capturedAt != null && capturedAt >= 0L && !evidenceExcerpt.isNullOrBlank()) {
+                "A source-supported context fact needs its captured timestamp and exact evidence excerpt."
+            }
+            require(reviewedAt != null && reviewedAt >= 0L) {
+                "A source-supported context fact needs an explicit review timestamp."
+            }
+            require(
+                !extractionMethod.isNullOrBlank() && !extractorId.isNullOrBlank() &&
+                    !extractorVersion.isNullOrBlank() && extractedAt != null && extractedAt >= 0L
+            ) {
+                "A source-supported context fact needs extraction provenance."
+            }
+        }
+    }
+
+    fun render(): String = buildList {
+        add("- [" + status.name + "] " + label + ": " + value)
+        sourceTitle?.takeIf { it.isNotBlank() }?.let { add("  Source title: " + it) }
+        sourceKind?.takeIf { it.isNotBlank() }?.let { add("  Source type: " + it) }
+        sourceUri?.takeIf { it.isNotBlank() }?.let { add("  Source: " + it) }
+        capturedAt?.let { add("  Source captured at: " + it) }
+        evidenceExcerpt?.takeIf { it.isNotBlank() }?.let { add("  Exact source excerpt: " + it) }
+        reviewedAt?.let { add("  Human reviewed at: " + it) }
+        extractionMethod?.takeIf { it.isNotBlank() }?.let { add("  Extraction method: " + it) }
+        if (!extractorId.isNullOrBlank() || !extractorVersion.isNullOrBlank()) {
+            add("  Extractor: " + extractorId.orEmpty() + " · " + extractorVersion.orEmpty())
+        }
+        extractedAt?.let { add("  Extracted at: " + it) }
+    }.joinToString("\n")
+}
 
 data class TraderContextPacket(
     val task: String,

@@ -209,3 +209,25 @@ Do not start broad scraping, bulk outreach, cloud sync or large AI integrations 
 - [~] P1.7 Finish the product's edit/correction lifecycle before starting a second product; source-backed company claim correction is the first completed slice, with source reassignment follow-up in progress.
 - [x] P1.7a Add source-backed company claim correction: preserve claim identity/creation time, reset any prior human review to UNREVIEWED, and append an immutable Activity event. Merged as PR [#25](https://github.com/ysfclc/Trader/pull/25) at `0abfdba`; PR CI [#686](https://github.com/ysfclc/Trader/actions/runs/46076104134) passed all gates. Post-merge main CI #687 is running.
 - [x] P1.7b **CI-verified and merged** — operators can reassign a corrected claim to another saved source from the same company dossier. The Compose regression test selects a different source and verifies the callback payload. PR [#26](https://github.com/ysfclc/Trader/pull/26) merged as `12bac6b`; feature CI [#698](https://github.com/ysfclc/Trader/actions/runs/46077349122) and main CI [#699](https://github.com/ysfclc/Trader/actions/runs/46077907672) passed.
+
+
+## T0.12 — Final branch and data-line consolidation (Doing)
+
+- [~] Integrate the neutral capture/workspace implementation with the evidence-backed company/person profile and sourcing implementation. Preserve both feature sets; do not choose one schema-19 history over the other.
+- [ ] Raise Room to schema 20 with an idempotent reconciliation migration for both schema-19 histories; retain the full v1→v20 migration chain.
+- [ ] Raise encrypted backup to snapshot 16. Decode the two existing snapshot-15 payload shapes (capture-bearing and person-fact-bearing) and require both record families in new snapshots.
+- [ ] Add regression tests for migration from the current main schema, capture schema 19, and profile schema 19; verify backup round-trip and legacy compatibility.
+- [ ] Run full unit tests, coverage floor, clean debug build, lint, SBOM/OSV and persistent package/signature checks on the final merge head.
+- [ ] Publish one installable APK from canonical `main` only after explicit manual workflow approval; verify artifact identity, versionCode and pinned signing certificate.
+- [ ] Prune every superseded branch after all code and tests are represented on `main`. Keep `main` as the only surviving branch. The current GitHub connector does not expose a delete-ref action; branch deletion requires an authorized repository UI/API route.
+
+## T7 — Intelligence
+
+- [x] Write `docs/INTELLIGENCE_EXECUTION_PLAN.md`: typed intent → provenance-aware context → structured plan → deterministic validation → exact approval → durable execution → evidence verification → explicit learning.
+- [ ] M0: finish capture/profile merge, migration matrix, and encrypted backup/restore acceptance before intelligence implementation.
+- [ ] M1: implement general `UserIntent`, material-clarification state, and bounded provenance-aware context assembly. Do not hardcode demonstration use cases.
+- [ ] M2: implement versioned plan/step contracts and deterministic capability/policy validation.
+- [ ] M3: implement risk-tiered approval bound to the exact action payload and destination.
+- [ ] M4: implement durable execution, idempotency, cancellation, bounded retries, and process-death recovery.
+- [ ] M5: require evidence-based step verification and append-only outcome history.
+- [ ] M6: add explicit, inspectable local learning and correction; no silent model training or hidden cloud fallback.

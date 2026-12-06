@@ -9,8 +9,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.yusufculcu.trader.TraderApplication
@@ -32,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.shadows.ShadowTrace
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -40,6 +42,15 @@ class SourcingVerticalSliceUiSmokeTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    private fun scrollUntilVisible(containerTag: String, targetTag: String, towardEnd: Boolean = true, maxSwipes: Int = 10) {
+        for (attempt in 0 until maxSwipes) {
+            if (runCatching { composeRule.onNodeWithTag(targetTag).assertIsDisplayed() }.isSuccess) return
+            composeRule.onNodeWithTag(containerTag).performTouchInput { if (towardEnd) swipeUp() else swipeDown() }
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithTag(targetTag).assertIsDisplayed()
+    }
 
     private fun awaitTag(tag: String) {
         val found = runCatching {
@@ -88,6 +99,13 @@ class SourcingVerticalSliceUiSmokeTest {
 
     @Test
     fun operatorCanCreateRequirementOfferAndReachShortlistThroughRealAppNavigation() {
+        // Robolectric retains every ended Trace section in an unbounded history queue.
+        // Compose emits frequent trace sections during this long UI flow; disable app tracing
+        // for this test so its behavior is tested without exhausting the test JVM heap.
+        ShadowTrace::class.java
+            .getDeclaredMethod("setAppTracingAllowed", Boolean::class.javaPrimitiveType!!)
+            .apply { isAccessible = true }
+            .invoke(null, false)
         val application = RuntimeEnvironment.getApplication() as TraderApplication
         val seeded = runBlocking(Dispatchers.IO) {
             application.database.clearAllTables()
@@ -122,7 +140,7 @@ class SourcingVerticalSliceUiSmokeTest {
         val buyer = seeded.first
         val supplier = seeded.second.first
         val supplierSource = seeded.second.second
-        val viewModel = TraderViewModel(application.repository)
+        val viewModel = TraderViewModel(application.repository, application.captureRepository)
 
         composeRule.setContent {
             TraderTheme {
@@ -134,18 +152,25 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.onNodeWithTag("tab-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
         awaitClickableText("Buyer Co")
-        composeRule.onNode(hasClickAction() and hasText("Buyer Co", substring = true)).performClick()
+        // Scroll the owning LazyColumn, then resolve the row again after recomposition.
+        // Scrolling the row itself can invalidate its semantics node during the action.
+        composeRule.onNodeWithTag("companies-list")
+            .performScrollToNode(hasText("Buyer Co", substring = true))
+        composeRule.onNode(hasClickAction() and hasText("Buyer Co", substring = true))
+            .performClick()
         awaitTag("buyer-add-requirement")
 
         // Create a buyer requirement and a structured requirement line item.
-        composeRule.onNodeWithTag("buyer-add-requirement").performScrollTo().performClick()
+        scrollUntilVisible("buyer-dossier-scroll", "buyer-add-requirement")
+        composeRule.onNodeWithTag("buyer-add-requirement").performClick()
         composeRule.onNodeWithText("Requirement title").performTextInput("Milling tooling request")
         composeRule.onNodeWithText("Description / context").performTextInput("Need a source-backed supplier option.")
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitForIdle()
         awaitTag("buyer-add-line-item")
 
-        composeRule.onNodeWithTag("buyer-add-line-item").performScrollTo().performClick()
+        scrollUntilVisible("buyer-dossier-scroll", "buyer-add-line-item")
+        composeRule.onNodeWithTag("buyer-add-line-item").performClick()
         composeRule.onNodeWithText("Product or service").performTextInput("Steel plate")
         composeRule.onNodeWithText("Specification / tolerance").performTextInput("S355, 10 mm")
         composeRule.onNodeWithText("Quantity (decimal)").performTextInput("100")
@@ -154,7 +179,8 @@ class SourcingVerticalSliceUiSmokeTest {
         composeRule.waitForIdle()
 
         // Return to the shared workspace and create an offer for the seeded supplier.
-        composeRule.onNodeWithText("All companies").performScrollTo().performClick()
+        scrollUntilVisible("buyer-dossier-scroll", "buyer-back-to-companies", towardEnd = false)
+        composeRule.onNodeWithText("All companies").performClick()
         composeRule.onNodeWithTag("tab-sourcing").performClick()
         awaitTag("sourcing-add-offer")
         composeRule.onNodeWithTag("sourcing-workspace-scroll").performTouchInput { swipeUp() }
@@ -167,7 +193,8 @@ class SourcingVerticalSliceUiSmokeTest {
         awaitTag("offer-evidence-${supplierSource.id}")
         composeRule.onNodeWithText("Offer title").performTextInput("Steel plate supply")
         composeRule.onNodeWithText("Product or service").performTextInput("Steel plate")
-        composeRule.onNodeWithTag("offer-evidence-${supplierSource.id}").performScrollTo().performClick()
+        scrollUntilVisible("supplier-offer-dialog-scroll", "offer-evidence-${supplierSource.id}")
+        composeRule.onNodeWithTag("offer-evidence-${supplierSource.id}").performClick()
         composeRule.onNodeWithText("Save supplier offer").assertIsDisplayed().performClick()
         composeRule.waitForIdle()
         awaitTag("sourcing-review-decision")

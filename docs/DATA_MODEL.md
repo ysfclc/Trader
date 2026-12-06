@@ -41,8 +41,16 @@ A company, manufacturer, supplier, buyer, importer, distributor, service provide
 
 One organization can have multiple roles. A company can be both a supplier and a buyer. Role is a relationship, not a separate duplicate company.
 
+### Organization profile claim
+
+A claim is a separate, reviewable statement about one organization field. It references one saved source snapshot and stores the exact excerpt used to formulate the statement, the source-capture timestamp, the extraction timestamp, extraction method, extractor identifier and extractor version. The first supported method is explicit operator entry (`OPERATOR_ENTERED`, `operator-entry`, `manual-v1`); this is not an AI extraction claim. The excerpt must be a normalized match within the immutable saved source excerpt. Every new or corrected claim starts UNREVIEWED. It can become SUPPORTED only when a grounded excerpt exists and the operator explicitly reviews it. Fit assessment rechecks the source timestamp and excerpt; missing or stale provenance remains UNKNOWN. Legacy rows/backups retain their previous review history but are labelled as legacy imports.
+
 ### Person
-A person connected to an organization, with name, role, publicly available professional contact routes, language, source, contact basis/permission state and do-not-contact status. Do not infer a private address or personal details.
+A person connected to an organization, with a dossier-managed name and role, publicly available professional contact routes, language, contact basis/permission state and do-not-contact status. Do not infer a private address or personal details. Contact aliases and identity decisions remain review-only; no automatic contact merge is performed.
+
+### Person profile fact
+
+A separate reviewable assertion attached to one Person and one source snapshot from the same Organization. It stores a generic field and statement, the exact grounded excerpt, source-capture timestamp, extraction timestamp, extraction method, extractor identifier/version and an explicit review state. The currently supported extraction method is operator entry (OPERATOR_ENTERED, operator-entry, manual-v1); this is not an AI extraction claim. New or corrected facts begin UNREVIEWED, and editing content/source/excerpt clears the previous review. SUPPORTED requires a current same-company source snapshot and an excerpt present in that immutable snapshot. CONTRADICTED and REJECTED remain visible for audit but are not eligible for profile context or matching. Person facts are not identity aliases, do not merge contacts, and do not copy email/phone/profile routes into Activity history.
 
 ### Product
 A product family or specific SKU. Store original names, normalized category, manufacturer, model/SKU, materials/grades, dimensions, application, technical standards, certifications and catalogue/datasheet references. Keep original manufacturer text.

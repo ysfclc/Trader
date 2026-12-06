@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.yusufculcu.trader.discovery.DiscoveryDocument
 import kotlinx.coroutines.flow.Flow
 import java.net.URI
+import java.text.Normalizer
 import java.util.Locale
 import java.util.UUID
 
@@ -20,6 +21,30 @@ object OrganizationClaimState {
     const val CONTRADICTED = "CONTRADICTED"
     const val REJECTED = "REJECTED"
     val ALL = setOf(UNREVIEWED, SUPPORTED, CONTRADICTED, REJECTED)
+}
+
+object OrganizationClaimExtractionMethod {
+    const val OPERATOR_ENTERED = "OPERATOR_ENTERED"
+    const val OPERATOR_EXTRACTOR_ID = "operator-entry"
+    const val OPERATOR_EXTRACTOR_VERSION = "manual-v1"
+    const val LEGACY_ROOM_EXTRACTOR_ID = "legacy-import"
+    const val LEGACY_BACKUP_EXTRACTOR_ID = "legacy-backup-import"
+    val ALL = setOf(OPERATOR_ENTERED)
+}
+
+object OrganizationPersonFactState {
+    const val UNREVIEWED = "UNREVIEWED"
+    const val SUPPORTED = "SUPPORTED"
+    const val CONTRADICTED = "CONTRADICTED"
+    const val REJECTED = "REJECTED"
+    val ALL = setOf(UNREVIEWED, SUPPORTED, CONTRADICTED, REJECTED)
+}
+
+object OrganizationPersonFactExtractionMethod {
+    const val OPERATOR_ENTERED = "OPERATOR_ENTERED"
+    const val OPERATOR_EXTRACTOR_ID = "operator-entry"
+    const val OPERATOR_EXTRACTOR_VERSION = "manual-v1"
+    val ALL = setOf(OPERATOR_ENTERED)
 }
 
 data class OrganizationPersonDraft(val fullName: String, val role: String = "", val email: String = "", val phone: String = "", val profileUrl: String = "", val notes: String = "")
@@ -48,8 +73,25 @@ data class OrganizationSourceDraft(
 data class OrganizationClaimDraft(
     val sourceId: String,
     val field: String,
-    val statement: String
+    val statement: String,
+    val evidenceExcerpt: String = ""
 )
+
+data class OrganizationPersonFactDraft(
+    val sourceId: String,
+    val field: String,
+    val statement: String,
+    val evidenceExcerpt: String = ""
+)
+
+internal fun isEvidenceExcerptGrounded(excerpt: String, sourceExcerpt: String): Boolean {
+    fun normalize(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFKC)
+        .lowercase(Locale.ROOT)
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    val normalizedExcerpt = normalize(excerpt)
+    return normalizedExcerpt.isNotBlank() && normalize(sourceExcerpt).contains(normalizedExcerpt)
+}
 
 /**
  * Local-first organization dossier storage. Sources are bounded snapshots.
@@ -67,6 +109,7 @@ class OrganizationRepository(private val database: TraderDatabase) {
     fun observeClaims(organizationId: String): Flow<List<OrganizationClaimEntity>> =
         database.organizationClaimDao().observeForOrganization(organizationId)
     fun observePeople(organizationId: String): Flow<List<OrganizationPersonEntity>> = database.organizationPersonDao().observeForOrganization(organizationId)
+    fun observePersonFacts(organizationId: String): Flow<List<OrganizationPersonFactEntity>> = database.organizationPersonFactDao().observeForOrganization(organizationId)
     fun observePersonAliases(organizationId: String): Flow<List<OrganizationPersonAliasEntity>> = database.organizationPersonAliasDao().observeForOrganization(organizationId)
     fun observeIdentityDecisions(organizationId: String): Flow<List<OrganizationPersonIdentityDecisionEntity>> = database.organizationPersonIdentityDecisionDao().observeForOrganization(organizationId)
     suspend fun addPersonAlias(personId: String, draft: OrganizationPersonAliasDraft): OrganizationPersonAliasEntity = database.withTransaction {
@@ -158,6 +201,137 @@ class OrganizationRepository(private val database: TraderDatabase) {
         )
         database.organizationPersonDao().deleteById(personId)
         database.organizationDao().touch(old.organizationId, now)
+        true
+    }
+
+    suspend fun addPersonFact(personId: String, draft: OrganizationPersonFactDraft): OrganizationPersonFactEntity = database.withTransaction {
+        val person = database.organizationPersonDao().getById(personId)
+            ?: throw IllegalArgumentException("Contact no longer exists.")
+        val organization = database.organizationDao().getById(person.organizationId)
+            ?: throw IllegalArgumentException("Company dossier no longer exists.")
+        val source = database.organizationSourceDao().getById(draft.sourceId)
+            ?: throw IllegalArgumentException("Select a saved source for this person fact.")
+        require(source.organizationId == person.organizationId) {
+            "A person fact can only use a source attached to the same company dossier."
+        }
+        val now = System.currentTimeMillis()
+        val fact = OrganizationPersonFactEntity(
+            id = UUID.randomUUID().toString(),
+            organizationId = person.organizationId,
+            personId = person.id,
+            sourceId = source.id,
+            field = cleanRequired(draft.field, 80, "Fact field"),
+            statement = cleanRequired(draft.statement, 2_000, "Fact statement"),
+            reviewState = OrganizationPersonFactState.UNREVIEWED,
+            reviewNote = null,
+            reviewedAt = null,
+            createdAt = now,
+            updatedAt = now,
+            evidenceExcerpt = buildPersonFactEvidenceExcerpt(draft, source),
+            sourceCapturedAt = source.capturedAt,
+            extractionMethod = OrganizationPersonFactExtractionMethod.OPERATOR_ENTERED,
+            extractorId = OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_ID,
+            extractorVersion = OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_VERSION,
+            extractedAt = now
+        )
+        database.organizationPersonFactDao().insert(fact)
+        database.organizationDao().touch(person.organizationId, now)
+        database.appendBusinessActivity(
+            person.organizationId, organization.canonicalName, BusinessActivityEntityType.PERSON_FACT,
+            fact.id, "Person profile fact", BusinessActivityAction.CREATED, "Person profile fact added",
+            toStatus = OrganizationPersonFactState.UNREVIEWED,
+            details = "A source-backed person fact was added and left unreviewed; fact text is not copied into activity history.",
+            occurredAt = now
+        )
+        fact
+    }
+
+    suspend fun updatePersonFact(factId: String, draft: OrganizationPersonFactDraft): OrganizationPersonFactEntity = database.withTransaction {
+        val existing = database.organizationPersonFactDao().getById(factId)
+            ?: throw IllegalArgumentException("Person profile fact no longer exists.")
+        val person = database.organizationPersonDao().getById(existing.personId)
+            ?: throw IllegalArgumentException("Contact no longer exists.")
+        require(person.organizationId == existing.organizationId) { "Person fact and contact must belong to the same company." }
+        val organization = database.organizationDao().getById(existing.organizationId)
+            ?: throw IllegalArgumentException("Company dossier no longer exists.")
+        val source = database.organizationSourceDao().getById(draft.sourceId)
+            ?: throw IllegalArgumentException("Select a saved source for this person fact.")
+        require(source.organizationId == existing.organizationId) {
+            "A person fact can only use a source attached to the same company dossier."
+        }
+        val field = cleanRequired(draft.field, 80, "Fact field")
+        val statement = cleanRequired(draft.statement, 2_000, "Fact statement")
+        val evidenceExcerpt = buildPersonFactEvidenceExcerpt(draft, source)
+        if (existing.sourceId == source.id && existing.field == field && existing.statement == statement && existing.evidenceExcerpt == evidenceExcerpt) {
+            return@withTransaction existing
+        }
+        val now = System.currentTimeMillis()
+        val updated = existing.copy(
+            sourceId = source.id,
+            field = field,
+            statement = statement,
+            reviewState = OrganizationPersonFactState.UNREVIEWED,
+            reviewNote = null,
+            reviewedAt = null,
+            updatedAt = now,
+            evidenceExcerpt = evidenceExcerpt,
+            sourceCapturedAt = source.capturedAt,
+            extractionMethod = OrganizationPersonFactExtractionMethod.OPERATOR_ENTERED,
+            extractorId = OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_ID,
+            extractorVersion = OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_VERSION,
+            extractedAt = now
+        )
+        database.organizationPersonFactDao().update(updated)
+        database.organizationDao().touch(existing.organizationId, now)
+        database.appendBusinessActivity(
+            existing.organizationId, organization.canonicalName, BusinessActivityEntityType.PERSON_FACT,
+            existing.id, "Person profile fact", BusinessActivityAction.UPDATED, "Person profile fact corrected",
+            fromStatus = existing.reviewState, toStatus = OrganizationPersonFactState.UNREVIEWED,
+            details = "The fact, source or excerpt changed; the previous human review was cleared and must be repeated.",
+            occurredAt = now
+        )
+        updated
+    }
+
+    suspend fun reviewPersonFact(factId: String, state: String, note: String = ""): Boolean = database.withTransaction {
+        require(state in OrganizationPersonFactState.ALL) { "Unsupported person fact review state." }
+        require(note.length <= 1_000) { "Review note is too long." }
+        val existing = database.organizationPersonFactDao().getById(factId) ?: return@withTransaction false
+        val person = database.organizationPersonDao().getById(existing.personId)
+            ?: throw IllegalArgumentException("Contact no longer exists.")
+        require(person.organizationId == existing.organizationId) { "Person fact and contact must belong to the same company." }
+        val organization = database.organizationDao().getById(existing.organizationId)
+            ?: return@withTransaction false
+        val source = database.organizationSourceDao().getById(existing.sourceId)
+            ?: throw IllegalArgumentException("The saved person fact source no longer exists.")
+        require(
+            source.organizationId == existing.organizationId &&
+                existing.sourceCapturedAt == source.capturedAt &&
+                existing.extractionMethod in OrganizationPersonFactExtractionMethod.ALL &&
+                existing.extractorId.isNotBlank() && existing.extractorVersion.isNotBlank() &&
+                existing.extractedAt >= 0 && isEvidenceExcerptGrounded(existing.evidenceExcerpt, source.excerpt)
+        ) {
+            "A person fact needs current same-company source provenance and a grounded excerpt before review."
+        }
+        val cleanNote = note.trim().ifBlank { null }
+        if (existing.reviewState == state && existing.reviewNote == cleanNote) return@withTransaction true
+        val now = System.currentTimeMillis()
+        database.organizationPersonFactDao().update(
+            existing.copy(
+                reviewState = state,
+                reviewNote = cleanNote,
+                reviewedAt = if (state == OrganizationPersonFactState.UNREVIEWED) null else now,
+                updatedAt = now
+            )
+        )
+        database.organizationDao().touch(existing.organizationId, now)
+        database.appendBusinessActivity(
+            existing.organizationId, organization.canonicalName, BusinessActivityEntityType.PERSON_FACT,
+            existing.id, "Person profile fact", BusinessActivityAction.FACT_REVIEWED, "Person profile fact review changed",
+            fromStatus = existing.reviewState, toStatus = state,
+            details = "Human review changed; fact text and personal details are not copied into activity history.",
+            occurredAt = now
+        )
         true
     }
     suspend fun findByDomain(domain: String): List<OrganizationEntity> {
@@ -256,6 +430,7 @@ class OrganizationRepository(private val database: TraderDatabase) {
         require(source.organizationId == organizationId) {
             "A claim can only use a source attached to the same company dossier."
         }
+        val evidenceExcerpt = buildClaimEvidenceExcerpt(draft, source)
         val now = System.currentTimeMillis()
         val claim = OrganizationClaimEntity(
             id = UUID.randomUUID().toString(),
@@ -267,7 +442,13 @@ class OrganizationRepository(private val database: TraderDatabase) {
             reviewNote = null,
             reviewedAt = null,
             createdAt = now,
-            updatedAt = now
+            updatedAt = now,
+            evidenceExcerpt = evidenceExcerpt,
+            sourceCapturedAt = source.capturedAt,
+            extractionMethod = OrganizationClaimExtractionMethod.OPERATOR_ENTERED,
+            extractorId = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_ID,
+            extractorVersion = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_VERSION,
+            extractedAt = now
         )
         database.organizationClaimDao().insert(claim)
         database.organizationDao().touch(organizationId, now)
@@ -292,7 +473,9 @@ class OrganizationRepository(private val database: TraderDatabase) {
         }
         val field = cleanRequired(draft.field, 80, "Claim field")
         val statement = cleanRequired(draft.statement, 2_000, "Claim statement")
-        if (existing.sourceId == source.id && existing.field == field && existing.statement == statement) {
+        val evidenceExcerpt = buildClaimEvidenceExcerpt(draft, source)
+        if (existing.sourceId == source.id && existing.field == field && existing.statement == statement &&
+            existing.evidenceExcerpt == evidenceExcerpt) {
             return@withTransaction existing
         }
 
@@ -304,7 +487,13 @@ class OrganizationRepository(private val database: TraderDatabase) {
             reviewState = OrganizationClaimState.UNREVIEWED,
             reviewNote = null,
             reviewedAt = null,
-            updatedAt = now
+            updatedAt = now,
+            evidenceExcerpt = evidenceExcerpt,
+            sourceCapturedAt = source.capturedAt,
+            extractionMethod = OrganizationClaimExtractionMethod.OPERATOR_ENTERED,
+            extractorId = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_ID,
+            extractorVersion = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_VERSION,
+            extractedAt = now
         )
         database.organizationClaimDao().update(updated)
         database.organizationDao().touch(existing.organizationId, now)
@@ -324,6 +513,20 @@ class OrganizationRepository(private val database: TraderDatabase) {
         val existing = database.organizationClaimDao().getById(claimId) ?: return@withTransaction false
         val organization = database.organizationDao().getById(existing.organizationId)
             ?: return@withTransaction false
+        if (state == OrganizationClaimState.SUPPORTED) {
+            val source = database.organizationSourceDao().getById(existing.sourceId)
+                ?: throw IllegalArgumentException("The saved claim source no longer exists.")
+            require(
+                existing.sourceCapturedAt == source.capturedAt &&
+                    existing.extractionMethod in OrganizationClaimExtractionMethod.ALL &&
+                    existing.extractorId.isNotBlank() &&
+                    existing.extractorVersion.isNotBlank() &&
+                    existing.extractedAt >= 0 &&
+                    isEvidenceExcerptGrounded(existing.evidenceExcerpt, source.excerpt)
+            ) {
+                "A claim needs current source provenance and an excerpt from its saved source before it can be marked supported."
+            }
+        }
         val cleanNote = note.trim().ifBlank { null }
         if (existing.reviewState == state && existing.reviewNote == cleanNote) return@withTransaction true
         val now = System.currentTimeMillis()
@@ -361,6 +564,24 @@ class OrganizationRepository(private val database: TraderDatabase) {
         )
         database.organizationDao().deleteById(id) > 0
     }
+    private fun buildClaimEvidenceExcerpt(draft: OrganizationClaimDraft, source: OrganizationSourceEntity): String {
+        val supplied = cleanOptional(draft.evidenceExcerpt, 2_000, "Evidence excerpt")
+        val excerpt = supplied ?: source.excerpt.take(2_000)
+        require(excerpt.isBlank() || isEvidenceExcerptGrounded(excerpt, source.excerpt)) {
+            "The claim excerpt must be present in the saved source snapshot."
+        }
+        return excerpt
+    }
+
+    private fun buildPersonFactEvidenceExcerpt(draft: OrganizationPersonFactDraft, source: OrganizationSourceEntity): String {
+        val supplied = cleanOptional(draft.evidenceExcerpt, 2_000, "Evidence excerpt")
+        val excerpt = supplied ?: source.excerpt.take(2_000)
+        require(excerpt.isNotBlank() && isEvidenceExcerptGrounded(excerpt, source.excerpt)) {
+            "A person fact needs a non-empty excerpt from its saved source snapshot."
+        }
+        return excerpt
+    }
+
     private fun buildPerson(organizationId: String, draft: OrganizationPersonDraft, id: String, now: Long): OrganizationPersonEntity {
         val name = cleanRequired(draft.fullName, 160, "Contact name")
         val role = cleanOptional(draft.role, 160, "Role")

@@ -29,6 +29,10 @@ class TraderBackupManagerTest {
             .allowMainThreadQueries().build()
         try {
             seedCompleteWorkspace(source)
+            CaptureRepository(source).confirmClassification(
+                source.captureDao().getAll().single().id,
+                CaptureType.PRODUCT
+            )
             target.problemDao().insert(problem("local-only", "This must be replaced"))
 
             val output = ByteArrayOutputStream()
@@ -62,16 +66,38 @@ class TraderBackupManagerTest {
             assertEquals(3, target.sourceRunDao().getForRun("discovery-run-1").single().resultCount)
             assertEquals(1, target.discoveryDocumentDao().getAll().size)
             assertEquals("Buyer requirement", target.discoveryDocumentDao().getAll().single().title)
+            assertEquals(1, target.captureDao().getAll().size)
+            assertEquals("Shared note", target.captureDao().getAll().single().title)
+            assertEquals(CaptureTriageStatus.REVIEWED, target.captureDao().getAll().single().triageStatus)
+            assertEquals(CaptureClassificationState.CONFIRMED, target.captureDao().getAll().single().classificationState)
+            assertEquals(CaptureType.PRODUCT, target.captureDao().getAll().single().confirmedType)
+            assertTrue(target.captureDao().getAll().single().reviewedAt != null)
+            assertEquals(null, target.captureDao().getAll().single().promotedEntityType)
             assertEquals(1, target.organizationDao().getAll().size)
             assertEquals("Acme Industrial", target.organizationDao().getAll().single().canonicalName)
             assertEquals(1, target.organizationSourceDao().getAll().size)
             assertEquals("https://acme.example/rfq", target.organizationSourceDao().getAll().single().url)
             assertEquals(1, target.organizationClaimDao().getAll().size)
-            assertEquals(OrganizationClaimState.SUPPORTED, target.organizationClaimDao().getAll().single().reviewState)
+            val restoredClaim = target.organizationClaimDao().getAll().single()
+            assertEquals(OrganizationClaimState.SUPPORTED, restoredClaim.reviewState)
+            assertEquals("Public requirement page", restoredClaim.evidenceExcerpt)
+            assertEquals(1_700_000_000_012L, restoredClaim.sourceCapturedAt)
+            assertEquals(OrganizationClaimExtractionMethod.OPERATOR_ENTERED, restoredClaim.extractionMethod)
+            assertEquals(OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_ID, restoredClaim.extractorId)
+            assertEquals(OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_VERSION, restoredClaim.extractorVersion)
+            assertEquals(1_700_000_000_013L, restoredClaim.extractedAt)
             assertEquals(1, target.organizationPersonDao().getAll().size)
             assertEquals("Ada Buyer", target.organizationPersonDao().getAll().single().fullName)
             assertEquals("ada@acme.example", target.organizationPersonDao().getAll().single().email)
             assertEquals("User-confirmed contact", target.organizationPersonDao().getAll().single().notes)
+            assertEquals(1, target.organizationPersonFactDao().getAll().size)
+            val restoredPersonFact = target.organizationPersonFactDao().getAll().single()
+            assertEquals("org-person-1", restoredPersonFact.personId)
+            assertEquals("org-source-1", restoredPersonFact.sourceId)
+            assertEquals(OrganizationPersonFactState.SUPPORTED, restoredPersonFact.reviewState)
+            assertEquals("Public requirement page", restoredPersonFact.evidenceExcerpt)
+            assertEquals(1_700_000_000_012L, restoredPersonFact.sourceCapturedAt)
+            assertEquals(OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_VERSION, restoredPersonFact.extractorVersion)
             assertEquals(1, target.buyerRequirementDao().getAll().size)
             assertEquals(1_700_000_000_026L, target.buyerRequirementDao().getAll().single().deletedAt)
             assertEquals(1, target.supplierOfferDao().getAll().size)
@@ -125,6 +151,81 @@ class TraderBackupManagerTest {
             targetStore.replaceAll(emptyList())
             source.close()
             target.close()
+        }
+    }
+
+    @Test
+    fun schemaSeventeenBackupBackfillsClaimProvenanceFromTheSavedSource() {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val root = JSONObject()
+                .put("formatVersion", 13)
+                .put("databaseSchemaVersion", 17)
+            listOf(
+                "problems", "planSteps", "activityEvents", "evidence", "opportunities",
+                "workflowRuns", "workflowSteps", "workflowEvents", "discoverySources",
+                "proofAssets", "discoveryStrategies", "discoveryRuns", "sourceRuns", "discoveryDocuments",
+                "organizationPeople", "organizationPersonAliases", "organizationPersonIdentityDecisions",
+                "buyerRequirements", "buyerRequirementItems", "buyerRequirementEvidence",
+                "supplierOffers", "supplierOfferItems", "supplierOfferEvidence", "sourcingReviews",
+                "businessActivityEvents", "products", "productEvidence",
+                "fitAssessments", "fitAssessmentEvidence", "fitAssessmentOverrides"
+            ).forEach { root.put(it, JSONArray()) }
+            root.put("organizations", JSONArray().put(
+                JSONObject().put("id", "org").put("canonicalName", "Acme")
+                    .put("createdAt", 1).put("updatedAt", 1)
+            ))
+            root.put("organizationSources", JSONArray().put(
+                JSONObject().put("id", "source").put("organizationId", "org")
+                    .put("sourceKind", OrganizationSourceKind.MANUAL_REFERENCE)
+                    .put("title", "Capabilities").put("url", "https://acme.example/capabilities")
+                    .put("excerpt", "Acme manufactures precision components.")
+                    .put("capturedAt", 42)
+            ))
+            root.put("organizationClaims", JSONArray().put(
+                JSONObject().put("id", "claim").put("organizationId", "org")
+                    .put("sourceId", "source").put("field", "Capability")
+                    .put("statement", "Manufactures precision components.")
+                    .put("reviewState", OrganizationClaimState.SUPPORTED)
+                    .put("createdAt", 40).put("updatedAt", 43).put("reviewedAt", 43)
+            ))
+
+            val claim = TraderBackupManager(database).decodeSnapshot(root.toString()).organizationClaims.single()
+            assertEquals("Acme manufactures precision components.", claim.evidenceExcerpt)
+            assertEquals(42L, claim.sourceCapturedAt)
+            assertEquals(OrganizationClaimExtractionMethod.OPERATOR_ENTERED, claim.extractionMethod)
+            assertEquals(OrganizationClaimExtractionMethod.LEGACY_BACKUP_EXTRACTOR_ID, claim.extractorId)
+            assertEquals("snapshot-v13", claim.extractorVersion)
+            assertEquals(40L, claim.extractedAt)
+            assertEquals(OrganizationClaimState.SUPPORTED, claim.reviewState)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun schemaEighteenBackupRemainsReadableWithoutPersonProfileFacts() {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val snapshot = TraderBackupManager(database).decodeSnapshot(emptyBackupRoot(18, 14).toString())
+            assertTrue(snapshot.organizationPersonFacts.isEmpty())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun schemaNineteenBackupRequiresThePersonProfileFactsArray() {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val result = runCatching { TraderBackupManager(database).decodeSnapshot(emptyBackupRoot(19, 15).toString()) }
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("person profile facts"))
+        } finally {
+            database.close()
         }
     }
 
@@ -191,6 +292,101 @@ class TraderBackupManagerTest {
         } finally {
             database.close()
         }
+    }
+
+    @Test
+    fun schemaEighteenCaptureWithoutClassificationStateRestoresAsUnclassified() {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val capture = JSONObject()
+                .put("id", "legacy-capture")
+                .put("captureMethod", CaptureMethod.MANUAL_NOTE)
+                .put("title", "Legacy capture")
+                .put("content", "Original source content is preserved.")
+                .put("sourceUri", JSONObject.NULL)
+                .put("sourceLabel", "Manual note")
+                .put("capturedAt", 100)
+                .put("sourceTimestamp", JSONObject.NULL)
+                .put("contentHash", "a".repeat(64))
+                .put("dedupeKey", "b".repeat(64))
+                .put("triageStatus", CaptureTriageStatus.UNREVIEWED)
+                .put("suggestedType", JSONObject.NULL)
+                .put("suggestionReason", JSONObject.NULL)
+                .put("suggestionConfidence", JSONObject.NULL)
+                .put("confirmedType", JSONObject.NULL)
+                .put("promotedEntityType", JSONObject.NULL)
+                .put("promotedEntityId", JSONObject.NULL)
+                .put("reviewedAt", JSONObject.NULL)
+                .put("updatedAt", 100)
+            val root = legacySnapshotRoot(databaseSchemaVersion = 18)
+                .put("captures", JSONArray().put(capture))
+
+            val decoded = TraderBackupManager(database).decodeSnapshot(root.toString())
+
+            assertEquals(1, decoded.captures.size)
+            assertEquals(CaptureClassificationState.UNCLASSIFIED, decoded.captures.single().classificationState)
+            assertEquals(CaptureTriageStatus.UNREVIEWED, decoded.captures.single().triageStatus)
+            assertEquals("Original source content is preserved.", decoded.captures.single().content)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun schemaNineteenCaptureMissingClassificationStateIsRejected() {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val capture = JSONObject()
+                .put("id", "invalid-capture")
+                .put("captureMethod", CaptureMethod.MANUAL_NOTE)
+                .put("title", "Legacy capture")
+                .put("content", "Original source content is preserved.")
+                .put("sourceUri", JSONObject.NULL)
+                .put("sourceLabel", JSONObject.NULL)
+                .put("capturedAt", 100)
+                .put("sourceTimestamp", JSONObject.NULL)
+                .put("contentHash", "a".repeat(64))
+                .put("dedupeKey", "b".repeat(64))
+                .put("triageStatus", CaptureTriageStatus.UNREVIEWED)
+                .put("suggestedType", JSONObject.NULL)
+                .put("suggestionReason", JSONObject.NULL)
+                .put("suggestionConfidence", JSONObject.NULL)
+                .put("confirmedType", JSONObject.NULL)
+                .put("promotedEntityType", JSONObject.NULL)
+                .put("promotedEntityId", JSONObject.NULL)
+                .put("reviewedAt", JSONObject.NULL)
+                .put("updatedAt", 100)
+            val root = legacySnapshotRoot(databaseSchemaVersion = 19)
+                .put("captures", JSONArray().put(capture))
+            var rejected = false
+            try {
+                TraderBackupManager(database).decodeSnapshot(root.toString())
+            } catch (failure: IllegalArgumentException) {
+                rejected = failure.message?.contains("classification state") == true
+            }
+            assertTrue(rejected)
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun legacySnapshotRoot(databaseSchemaVersion: Int): JSONObject {
+        val root = JSONObject()
+            .put("formatVersion", if (databaseSchemaVersion >= 18) 14 else 13)
+            .put("databaseSchemaVersion", databaseSchemaVersion)
+        listOf(
+            "problems", "planSteps", "activityEvents", "evidence", "opportunities",
+            "workflowRuns", "workflowSteps", "workflowEvents", "discoverySources",
+            "proofAssets", "discoveryStrategies", "organizationPeople",
+            "organizationPersonAliases", "organizationPersonIdentityDecisions",
+            "buyerRequirements", "buyerRequirementItems", "buyerRequirementEvidence",
+            "supplierOffers", "supplierOfferItems", "supplierOfferEvidence",
+            "sourcingReviews", "businessActivityEvents", "products", "productEvidence",
+            "fitAssessments", "fitAssessmentEvidence", "fitAssessmentOverrides"
+        ).forEach { root.put(it, JSONArray()) }
+        return root
     }
 
     @Test
@@ -332,6 +528,16 @@ class TraderBackupManagerTest {
         database.discoveryRunDao().insert(DiscoveryRunEntity("discovery-run-1", null, "Find buyer requirements", "COMPLETED", now + 7, now + 8, now + 10, null, null))
         database.sourceRunDao().insert(SourceRunEntity("source-run-1", "discovery-run-1", "source-1", "rss.atom", "SUCCEEDED", now + 8, now + 9, 3, null, null))
         database.discoveryDocumentDao().insert(DiscoveryDocumentEntity("finding-1", "discovery-run-1", "source-1", "Example Feed", "native-1", "Buyer requirement", "https://example.test/requirement", "CNC machining requirement", now + 7, now + 9))
+        CaptureRepository(database).capture(
+            CaptureDraft(
+                captureMethod = CaptureMethod.SHARED_TEXT,
+                title = "Shared note",
+                content = "A supplier sent a catalogue link; review before classifying.",
+                sourceUri = "https://supplier.example/catalogue?session=discard-me",
+                sourceLabel = "Android share",
+                capturedAt = now + 9
+            )
+        )
         database.organizationDao().insert(
             OrganizationEntity("org-1", "Acme Industrial", "https://acme.example", "acme.example", "Poland", "Kraków", "Industrial machining", "User-entered note", now + 10, now + 11)
         )
@@ -339,10 +545,32 @@ class TraderBackupManagerTest {
             OrganizationSourceEntity("org-source-1", "org-1", OrganizationSourceKind.DISCOVERY_RESULT, "Acme RFQ", "https://acme.example/rfq", "Public requirement page", now + 12)
         )
         database.organizationClaimDao().insert(
-            OrganizationClaimEntity("org-claim-1", "org-1", "org-source-1", "Buyer requirement", "Requests 500 machined parts per quarter.", OrganizationClaimState.SUPPORTED, null, now + 13, now + 12, now + 13)
+            OrganizationClaimEntity(
+                "org-claim-1", "org-1", "org-source-1", "Buyer requirement",
+                "Requests 500 machined parts per quarter.", OrganizationClaimState.SUPPORTED, null,
+                now + 13, now + 12, now + 13,
+                evidenceExcerpt = "Public requirement page",
+                sourceCapturedAt = now + 12,
+                extractionMethod = OrganizationClaimExtractionMethod.OPERATOR_ENTERED,
+                extractorId = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_ID,
+                extractorVersion = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_VERSION,
+                extractedAt = now + 13
+            )
         )
         database.organizationPersonDao().insert(
             OrganizationPersonEntity("org-person-1", "org-1", "Ada Buyer", "Procurement Manager", "ada@acme.example", "+48 600 000 000", "https://www.linkedin.com/in/ada-buyer", "User-confirmed contact", now + 14, now + 15)
+        )
+        database.organizationPersonFactDao().insert(
+            OrganizationPersonFactEntity(
+                id = "org-person-fact-1", organizationId = "org-1", personId = "org-person-1", sourceId = "org-source-1",
+                field = "Responsibilities", statement = "Ada Buyer handles procurement.", reviewState = OrganizationPersonFactState.SUPPORTED,
+                reviewNote = "Reviewed against the saved source.", reviewedAt = now + 16, createdAt = now + 15, updatedAt = now + 16,
+                evidenceExcerpt = "Public requirement page", sourceCapturedAt = now + 12,
+                extractionMethod = OrganizationPersonFactExtractionMethod.OPERATOR_ENTERED,
+                extractorId = OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_ID,
+                extractorVersion = OrganizationPersonFactExtractionMethod.OPERATOR_EXTRACTOR_VERSION,
+                extractedAt = now + 15
+            )
         )
         database.buyerRequirementDao().insert(BuyerRequirementEntity("buyer-req-1", "org-1", "CNC housings", "Buyer request", "OPEN", "Poland", "Kraków", "Q1 2027", "EUR", null, null, now + 16, now + 17, now + 26))
         database.buyerRequirementLineItemDao().insert(BuyerRequirementLineItemEntity("buyer-item-1", "buyer-req-1", "Aluminium housing", "6082-T6", "100", "pcs", 2500, now + 18))
@@ -375,4 +603,23 @@ class TraderBackupManagerTest {
         updatedAt = 1_700_000_000_001L,
         archivedAt = null
     )
+
+    private fun emptyBackupRoot(schemaVersion: Int, formatVersion: Int): JSONObject {
+        val root = JSONObject()
+            .put("formatVersion", formatVersion)
+            .put("databaseSchemaVersion", schemaVersion)
+        listOf(
+            "problems", "planSteps", "activityEvents", "evidence", "opportunities",
+            "workflowRuns", "workflowSteps", "workflowEvents", "discoverySources",
+            "proofAssets", "discoveryStrategies", "discoveryRuns", "sourceRuns", "discoveryDocuments",
+            "organizations", "organizationSources", "organizationClaims", "organizationPeople",
+            "organizationPersonAliases", "organizationPersonIdentityDecisions",
+            "buyerRequirements", "buyerRequirementItems", "buyerRequirementEvidence",
+            "supplierOffers", "supplierOfferItems", "supplierOfferEvidence", "sourcingReviews",
+            "businessActivityEvents", "products", "productEvidence",
+            "fitAssessments", "fitAssessmentEvidence", "fitAssessmentOverrides"
+        ).forEach { root.put(it, JSONArray()) }
+        return root
+    }
+
 }
