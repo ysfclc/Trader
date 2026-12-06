@@ -102,6 +102,12 @@ class TraderSourcingJourneySmokeTest {
         }
 
         composeRule.onNodeWithTag("nav-sourcing").performClick()
+        // Sourcing collects requirements asynchronously. Wait for the persisted buyer request
+        // before scrolling; otherwise the empty-state list has fewer than seven items.
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Carbide milling cutters", substring = false)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         // The offer action is a later LazyColumn item; scroll it into composition before locating it.
         composeRule.onNodeWithTag("sourcing-screen-list").performScrollToIndex(6)
         composeRule.waitUntil(timeoutMillis = 5_000) {

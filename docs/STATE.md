@@ -221,3 +221,11 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - Extended the real-MainActivity Sourcing Compose journey to reopen an existing supplier review, change its decision from SHORTLISTED to NOT_SUITABLE, and assert that the database retains one current review row with the revised status.
 - This verifies that a human sourcing decision can be reconsidered through the visible UI; it does not imply supplier qualification or external communication.
 - Verification is pending the feature-head GitHub Actions run for this commit. Physical-device acceptance, multiple-offer comparison and Sharesheet handoff remain open. The commit was created through the Git database/ref API; if GitHub does not enqueue its push event, trigger CI via an authorized workflow-dispatch or PR event before marking this regression verified.
+
+
+## Sourcing journey CI failure diagnosis and test synchronization (2026-12-06)
+
+- Run [#868](https://github.com/ysfclc/Trader/actions/runs/47635760031) failed in `:app:testDebugUnitTest`, not compilation or APK assembly. The failing test was `TraderSourcingJourneySmokeTest.bottomNavigationCompletesBuyerToSupplierShortlistJourney`, at the Sourcing Add-offer visibility wait.
+- Root cause from test and screen source: Sourcing observes buyer requirements asynchronously. The test navigated and immediately scrolled to LazyColumn index 6 while the initial empty-state branch was still rendered; that branch has no Add-offer action.
+- Added an explicit wait for the persisted buyer requirement title to render before scrolling to the Add-offer action. This addresses the observed race without changing production behavior or weakening the workflow assertion.
+- The SHORTLISTED → NOT_SUITABLE edit-and-persist assertion remains part of the end-to-end journey. CI verification of the repair is pending.
