@@ -144,7 +144,7 @@ fun OrganizationsScreen(
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("companies-list"),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
@@ -259,11 +259,11 @@ private fun OrganizationDossierScreen(
     }
 
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).testTag("buyer-dossier-scroll"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onBack) {
+        TextButton(onClick = onBack, modifier = Modifier.testTag("buyer-back-to-companies")) {
             androidx.compose.material3.Icon(Icons.Rounded.ArrowBack, contentDescription = null)
             Text(stringResource(R.string.company_back_to_list))
         }

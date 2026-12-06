@@ -29,6 +29,10 @@ class TraderBackupManagerTest {
             .allowMainThreadQueries().build()
         try {
             seedCompleteWorkspace(source)
+            CaptureRepository(source).confirmClassification(
+                source.captureDao().getAll().single().id,
+                CaptureType.PRODUCT
+            )
             target.problemDao().insert(problem("local-only", "This must be replaced"))
 
             val output = ByteArrayOutputStream()
@@ -62,6 +66,13 @@ class TraderBackupManagerTest {
             assertEquals(3, target.sourceRunDao().getForRun("discovery-run-1").single().resultCount)
             assertEquals(1, target.discoveryDocumentDao().getAll().size)
             assertEquals("Buyer requirement", target.discoveryDocumentDao().getAll().single().title)
+            assertEquals(1, target.captureDao().getAll().size)
+            assertEquals("Shared note", target.captureDao().getAll().single().title)
+            assertEquals(CaptureTriageStatus.REVIEWED, target.captureDao().getAll().single().triageStatus)
+            assertEquals(CaptureClassificationState.CONFIRMED, target.captureDao().getAll().single().classificationState)
+            assertEquals(CaptureType.PRODUCT, target.captureDao().getAll().single().confirmedType)
+            assertTrue(target.captureDao().getAll().single().reviewedAt != null)
+            assertEquals(null, target.captureDao().getAll().single().promotedEntityType)
             assertEquals(1, target.organizationDao().getAll().size)
             assertEquals("Acme Industrial", target.organizationDao().getAll().single().canonicalName)
             assertEquals(1, target.organizationSourceDao().getAll().size)
@@ -191,6 +202,101 @@ class TraderBackupManagerTest {
         } finally {
             database.close()
         }
+    }
+
+    @Test
+    fun schemaEighteenCaptureWithoutClassificationStateRestoresAsUnclassified() {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val capture = JSONObject()
+                .put("id", "legacy-capture")
+                .put("captureMethod", CaptureMethod.MANUAL_NOTE)
+                .put("title", "Legacy capture")
+                .put("content", "Original source content is preserved.")
+                .put("sourceUri", JSONObject.NULL)
+                .put("sourceLabel", "Manual note")
+                .put("capturedAt", 100)
+                .put("sourceTimestamp", JSONObject.NULL)
+                .put("contentHash", "a".repeat(64))
+                .put("dedupeKey", "b".repeat(64))
+                .put("triageStatus", CaptureTriageStatus.UNREVIEWED)
+                .put("suggestedType", JSONObject.NULL)
+                .put("suggestionReason", JSONObject.NULL)
+                .put("suggestionConfidence", JSONObject.NULL)
+                .put("confirmedType", JSONObject.NULL)
+                .put("promotedEntityType", JSONObject.NULL)
+                .put("promotedEntityId", JSONObject.NULL)
+                .put("reviewedAt", JSONObject.NULL)
+                .put("updatedAt", 100)
+            val root = legacySnapshotRoot(databaseSchemaVersion = 18)
+                .put("captures", JSONArray().put(capture))
+
+            val decoded = TraderBackupManager(database).decodeSnapshot(root.toString())
+
+            assertEquals(1, decoded.captures.size)
+            assertEquals(CaptureClassificationState.UNCLASSIFIED, decoded.captures.single().classificationState)
+            assertEquals(CaptureTriageStatus.UNREVIEWED, decoded.captures.single().triageStatus)
+            assertEquals("Original source content is preserved.", decoded.captures.single().content)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun schemaNineteenCaptureMissingClassificationStateIsRejected() {
+        val database = Room.inMemoryDatabaseBuilder(context, TraderDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val capture = JSONObject()
+                .put("id", "invalid-capture")
+                .put("captureMethod", CaptureMethod.MANUAL_NOTE)
+                .put("title", "Legacy capture")
+                .put("content", "Original source content is preserved.")
+                .put("sourceUri", JSONObject.NULL)
+                .put("sourceLabel", JSONObject.NULL)
+                .put("capturedAt", 100)
+                .put("sourceTimestamp", JSONObject.NULL)
+                .put("contentHash", "a".repeat(64))
+                .put("dedupeKey", "b".repeat(64))
+                .put("triageStatus", CaptureTriageStatus.UNREVIEWED)
+                .put("suggestedType", JSONObject.NULL)
+                .put("suggestionReason", JSONObject.NULL)
+                .put("suggestionConfidence", JSONObject.NULL)
+                .put("confirmedType", JSONObject.NULL)
+                .put("promotedEntityType", JSONObject.NULL)
+                .put("promotedEntityId", JSONObject.NULL)
+                .put("reviewedAt", JSONObject.NULL)
+                .put("updatedAt", 100)
+            val root = legacySnapshotRoot(databaseSchemaVersion = 19)
+                .put("captures", JSONArray().put(capture))
+            var rejected = false
+            try {
+                TraderBackupManager(database).decodeSnapshot(root.toString())
+            } catch (failure: IllegalArgumentException) {
+                rejected = failure.message?.contains("classification state") == true
+            }
+            assertTrue(rejected)
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun legacySnapshotRoot(databaseSchemaVersion: Int): JSONObject {
+        val root = JSONObject()
+            .put("formatVersion", if (databaseSchemaVersion >= 18) 14 else 13)
+            .put("databaseSchemaVersion", databaseSchemaVersion)
+        listOf(
+            "problems", "planSteps", "activityEvents", "evidence", "opportunities",
+            "workflowRuns", "workflowSteps", "workflowEvents", "discoverySources",
+            "proofAssets", "discoveryStrategies", "organizationPeople",
+            "organizationPersonAliases", "organizationPersonIdentityDecisions",
+            "buyerRequirements", "buyerRequirementItems", "buyerRequirementEvidence",
+            "supplierOffers", "supplierOfferItems", "supplierOfferEvidence",
+            "sourcingReviews", "businessActivityEvents", "products", "productEvidence",
+            "fitAssessments", "fitAssessmentEvidence", "fitAssessmentOverrides"
+        ).forEach { root.put(it, JSONArray()) }
+        return root
     }
 
     @Test
@@ -332,6 +438,16 @@ class TraderBackupManagerTest {
         database.discoveryRunDao().insert(DiscoveryRunEntity("discovery-run-1", null, "Find buyer requirements", "COMPLETED", now + 7, now + 8, now + 10, null, null))
         database.sourceRunDao().insert(SourceRunEntity("source-run-1", "discovery-run-1", "source-1", "rss.atom", "SUCCEEDED", now + 8, now + 9, 3, null, null))
         database.discoveryDocumentDao().insert(DiscoveryDocumentEntity("finding-1", "discovery-run-1", "source-1", "Example Feed", "native-1", "Buyer requirement", "https://example.test/requirement", "CNC machining requirement", now + 7, now + 9))
+        CaptureRepository(database).capture(
+            CaptureDraft(
+                captureMethod = CaptureMethod.SHARED_TEXT,
+                title = "Shared note",
+                content = "A supplier sent a catalogue link; review before classifying.",
+                sourceUri = "https://supplier.example/catalogue?session=discard-me",
+                sourceLabel = "Android share",
+                capturedAt = now + 9
+            )
+        )
         database.organizationDao().insert(
             OrganizationEntity("org-1", "Acme Industrial", "https://acme.example", "acme.example", "Poland", "Kraków", "Industrial machining", "User-entered note", now + 10, now + 11)
         )

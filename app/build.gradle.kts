@@ -123,7 +123,8 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     systemProperty("robolectric.dependency.repo.id", "central")
     testLogging {
-        events("failed")
+        // Emit per-test progress so a slow or stuck Robolectric test is identifiable in CI logs.
+        events("started", "passed", "failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
 }

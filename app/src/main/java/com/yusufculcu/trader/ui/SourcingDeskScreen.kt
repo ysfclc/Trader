@@ -544,7 +544,7 @@ private fun SupplierOfferCreateDialog(
         onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(stringResource(R.string.sourcing_add_offer)) },
         text = {
-            Column(Modifier.fillMaxWidth().heightIn(max = 580.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 580.dp).verticalScroll(rememberScrollState()).testTag("supplier-offer-dialog-scroll"), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 TextButton(onClick = { organizationMenu = true }, modifier = Modifier.testTag("supplier-offer-company-picker")) { Text(selectedOrganization?.canonicalName ?: stringResource(R.string.sourcing_choose_supplier)) }
                 DropdownMenu(expanded = organizationMenu, onDismissRequest = { organizationMenu = false }) {
                     organizations.forEach { org ->
