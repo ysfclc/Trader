@@ -102,7 +102,10 @@ class SourcingVerticalSliceUiSmokeTest {
         // Robolectric retains every ended Trace section in an unbounded history queue.
         // Compose emits frequent trace sections during this long UI flow; disable app tracing
         // for this test so its behavior is tested without exhausting the test JVM heap.
-        ShadowTrace.setAppTracingAllowed(false)
+        ShadowTrace::class.java
+            .getDeclaredMethod("setAppTracingAllowed", Boolean::class.javaPrimitiveType)
+            .apply { isAccessible = true }
+            .invoke(null, false)
         val application = RuntimeEnvironment.getApplication() as TraderApplication
         val seeded = runBlocking(Dispatchers.IO) {
             application.database.clearAllTables()
