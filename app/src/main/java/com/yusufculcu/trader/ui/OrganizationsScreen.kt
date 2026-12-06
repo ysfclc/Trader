@@ -257,7 +257,7 @@ private fun OrganizationDossierScreen(
     val current = organization
     if (current == null) {
         Column(modifier.fillMaxSize().padding(20.dp)) {
-            TextButton(onClick = onBack, modifier = Modifier.testTag("company-back-to-list")) {
+            TextButton(onClick = onBack, modifier = Modifier.testTag("buyer-back-to-companies")) {
                 androidx.compose.material3.Icon(Icons.Rounded.ArrowBack, contentDescription = null)
                 Text(stringResource(R.string.company_back_to_list))
             }
