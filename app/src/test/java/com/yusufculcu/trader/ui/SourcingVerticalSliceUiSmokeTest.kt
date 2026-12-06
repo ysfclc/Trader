@@ -103,7 +103,7 @@ class SourcingVerticalSliceUiSmokeTest {
         // Compose emits frequent trace sections during this long UI flow; disable app tracing
         // for this test so its behavior is tested without exhausting the test JVM heap.
         ShadowTrace::class.java
-            .getDeclaredMethod("setAppTracingAllowed", Boolean::class.javaPrimitiveType)
+            .getDeclaredMethod("setAppTracingAllowed", Boolean::class.javaPrimitiveType!!)
             .apply { isAccessible = true }
             .invoke(null, false)
         val application = RuntimeEnvironment.getApplication() as TraderApplication
