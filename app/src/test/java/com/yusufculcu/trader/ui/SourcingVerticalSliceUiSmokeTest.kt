@@ -33,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.shadows.ShadowTrace
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -98,6 +99,10 @@ class SourcingVerticalSliceUiSmokeTest {
 
     @Test
     fun operatorCanCreateRequirementOfferAndReachShortlistThroughRealAppNavigation() {
+        // Robolectric retains every ended Trace section in an unbounded history queue.
+        // Compose emits frequent trace sections during this long UI flow; disable app tracing
+        // for this test so its behavior is tested without exhausting the test JVM heap.
+        ShadowTrace.setAppTracingAllowed(false)
         val application = RuntimeEnvironment.getApplication() as TraderApplication
         val seeded = runBlocking(Dispatchers.IO) {
             application.database.clearAllTables()
