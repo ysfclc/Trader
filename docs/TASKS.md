@@ -100,6 +100,7 @@ This is the active ordered backlog. Preserve completed items and evidence; do no
 
 - [ ] T4.1 Define a Trader-owned provider-neutral AI interface; no Memo runtime dependency.
 - [ ] T4.2 Implement deterministic extraction, normalization and source-claim linking.
+- [~] T4.2a Add a bounded deterministic source-span candidate extractor as the first safe extraction slice. Candidates retain exact same-source excerpts and stable ordering, deduplicate normalized repeats and never infer fields, truth, confidence or review state. Persisting a claim still requires an explicit operator field choice and the existing grounded-source validation; UI adoption and device acceptance remain open.
 - [ ] T4.3 Add optional on-device model discovery and inference adapter only after device feasibility tests.
 - [ ] T4.4 Add optional external model adapters; paid credits must never be required for core flows.
 - [ ] T4.5 Implement bounded context packets, redaction, prompt versioning and explicit remote-model consent.

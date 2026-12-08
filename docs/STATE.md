@@ -229,3 +229,11 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - Root cause from test and screen source: Sourcing observes buyer requirements asynchronously. The test navigated and immediately scrolled to LazyColumn index 6 while the initial empty-state branch was still rendered; that branch has no Add-offer action.
 - Added an explicit wait for the persisted buyer requirement title to render before scrolling to the Add-offer action. This addresses the observed race without changing production behavior or weakening the workflow assertion.
 - The SHORTLISTED → NOT_SUITABLE edit-and-persist assertion remains part of the end-to-end journey. CI verification of the repair is pending. This state update intentionally creates a normal branch push event so GitHub Actions runs against the corrected test commit.
+
+
+## 2026-12-08 — deterministic source-claim extraction foundation
+
+- Added a bounded, deterministic candidate extractor for saved organization-source excerpts. It emits only exact source spans, preserves source identity and stable order, deduplicates normalized repeats, and enforces 8,000-character source / 40-candidate / 2,000-character candidate limits.
+- The extractor deliberately assigns no semantic field, confidence, truth value or review state. Candidates remain drafts; existing repository validation and explicit human review are still required before a claim can influence fit or a profile context packet.
+- Added focused tests for exact excerpt preservation, punctuation/newline segmentation, duplicate handling, source mismatch, tampering and bounds. CI verification is pending; this is a domain foundation, not yet wired into the dossier UI.
+- Current branch checkpoint before this increment: [0256d93](https://github.com/ysfclc/Trader/commit/0256d93884bee3b84f74424b9902078112d21ab9) with CI [#871](https://github.com/ysfclc/Trader/actions/runs/47667172616) passing; installable artifact [trader-installable-apk](https://github.com/ysfclc/Trader/actions/runs/47667172616/artifacts/15995520807).
