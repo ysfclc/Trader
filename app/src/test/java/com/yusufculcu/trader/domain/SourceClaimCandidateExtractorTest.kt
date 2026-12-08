@@ -21,7 +21,7 @@ class SourceClaimCandidateExtractorTest {
 
     @Test
     fun newlineAndSentenceBoundariesAreHandledWithoutRewritingText() {
-        val source = "ISO 9001 certified supplier.\\nExports industrial valves\\nMaintains a service team."
+        val source = "ISO 9001 certified supplier.\nExports industrial valves\nMaintains a service team."
         val candidates = SourceClaimCandidateExtractor.extract("source-1", source)
 
         assertEquals(3, candidates.size)
@@ -30,7 +30,7 @@ class SourceClaimCandidateExtractorTest {
 
     @Test
     fun duplicateSpansAreRemovedDeterministically() {
-        val source = "Produces steel parts.\\nProduces   steel parts."
+        val source = "Produces steel parts.\nProduces   steel parts."
         val candidates = SourceClaimCandidateExtractor.extract("source-1", source)
         assertEquals(1, candidates.size)
         assertEquals("Produces steel parts.", candidates.single().statement)
@@ -55,7 +55,7 @@ class SourceClaimCandidateExtractorTest {
         catch (_: IllegalArgumentException) { invalidIdRejected = true }
         assertTrue(invalidIdRejected)
 
-        val many = (1..60).joinToString("\\n") { "Supplier capability number $it is documented." }
+        val many = (1..60).joinToString("\n") { "Supplier capability number $it is documented." }
         assertEquals(SourceClaimCandidateExtractor.MAX_CANDIDATES,
             SourceClaimCandidateExtractor.extract("source-1", many).size)
 
