@@ -237,3 +237,5 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - The extractor deliberately assigns no semantic field, confidence, truth value or review state. Candidates remain drafts; existing repository validation and explicit human review are still required before a claim can influence fit or a profile context packet.
 - Added focused tests for exact excerpt preservation, punctuation/newline segmentation, duplicate handling, source mismatch, tampering and bounds. CI verification is pending; this is a domain foundation, not yet wired into the dossier UI.
 - Current branch checkpoint before this increment: [0256d93](https://github.com/ysfclc/Trader/commit/0256d93884bee3b84f74424b9902078112d21ab9) with CI [#871](https://github.com/ysfclc/Trader/actions/runs/47667172616) passing; installable artifact [trader-installable-apk](https://github.com/ysfclc/Trader/actions/runs/47667172616/artifacts/15995520807).
+
+- CI trigger: this documentation-only follow-up is a normal contents-API push so the extractor/test increment is evaluated by the Android workflow; no installable publication is requested.
