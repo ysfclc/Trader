@@ -1,5 +1,5 @@
 # State Ledger
-_Last updated: 2026-12-04 — latest product-code commit `d85463f` on canonical main; PR #28 merged; main CI [47313458206](https://github.com/ysfclc/Trader/actions/runs/47313458206) passed; manual APK publication and physical-device acceptance remain open_
+_Last updated: 2026-12-09 — canonical `main` remains `68e45f7` (2026-12-04); post-baseline capture/workspace/profile work is on open PRs #29, #31, #32 and #33; integration and physical-device acceptance remain open_
 
 ## Product snapshot
 Trader is an independent Android-first, local-first, free-first problem-solving and opportunity-execution system. The product loop is capture → understand outcome/constraints → gather evidence/context → discover options/resources/people → plan → execute bounded actions with permission/approval → verify outcomes → retain learning. It is not a trading-only app and must not force every problem into a lead. Trade, services and careers are initial specialist workflows, not product boundaries. Canonical scope: `docs/PROJECT_LOCK.md`; architecture, data, operating rules, product experience, source ecosystem and local AI designs remain authoritative.
@@ -203,3 +203,25 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - Added ten focused tests covering support, partial/unknown, contradiction, conflict, unverified company evidence, expired proof, override independence, input-order stability and fail-closed validation.
 - CI run [45836135050](https://github.com/ysfclc/Trader/actions/runs/45836135050) (#575) passed **186 tests, 0 failures, 0 errors, 0 skipped**, the 67-class historical coverage floor, OSV scan, lint, APK assembly and persistent-signature/package checks. No dependency, Room schema, backup format, UI or app identity changed. APK publication was skipped under the normal push trigger.
 - Remaining T4.9 work: persist assessment evidence and append-only reviewer overrides, validate relationships across Room/backup restore, and surface the assessment in the company dossier in EN/PL/TR. No user-facing fit-assessment feature is claimed yet.
+
+
+## Integration readiness audit (2026-12-09)
+
+The canonical branch and the newer product candidates are deliberately separate. Do not treat a successful feature-branch workflow as a mainline release or as proof that the final integration is safe.
+
+- **Canonical main:** `68e45f737ed7ed12493e1aae231bd3420da3baf1`, dated 2026-12-04. The last documented canonical installable candidate remains `0.14.1-debug` / versionCode 15; the latest published installable artifact remains `0.14.0-debug`. The current Android workflow still requires the dedicated Trader development signing secrets and explicit `workflow_dispatch` approval before uploading an installable APK.
+- **PR #29** (`product/universal-capture-redesign`, head `2246032d`): neutral capture schema/UI foundation, Room 17→18 and backup snapshot v14. It remains open. Its stated limitations include incomplete suggestion→operator-confirmation→typed-promotion lifecycle and no physical-device visual/share acceptance.
+- **PR #31** (`feature/ux-workspace-navigation-capture-clarity`, head `95562c4`): four-workspace navigation slice. Exact-head PR CI [#866](https://github.com/ysfclc/Trader/actions/runs/47606246031) failed in `Verify and build`; do not treat this branch as verified.
+- **PR #32** (`ux/workspace-navigation-capture-clarity`, head `e60e51e`): reviewable capture intake and UX foundation. Exact-head CI [#811](https://github.com/ysfclc/Trader/actions/runs/47327184960) passed 213 unit/UI tests, migration/backup round-trip tests, package/signature checks and SBOM/OSV. This is CI evidence only; visual review, incoming-share behavior and device acceptance remain open.
+- **PR #33** (`integration/trader-final-consolidation`, head `ebd4a79`): integration of neutral capture/workspace and evidence-backed organization/person profile lines. It reconciles independent Room schema-19 and encrypted-backup snapshot-15 histories into schema 20 / snapshot 16. Its exact-head workflow [#872](https://github.com/ysfclc/Trader/actions/runs/47692940100) was cancelled; no successful exact-head migration/backup gate is recorded. Keep it draft and do not merge on the basis of PR #32's success.
+- **Run #875** [48027005473](https://github.com/ysfclc/Trader/actions/runs/48027005473) passed on `feature/discovery-run-persistence` at `95b4e519`; it is not the head of PR #33, PR #32, or canonical main and does not validate their changes.
+
+### Merge and release gates
+
+1. Reconcile the Room migration graph from the actual canonical main schema through both independent schema-19 histories and the integrated schema 20. Test each supported starting schema, not only a fresh database.
+2. Reconcile encrypted backup snapshots through snapshot 16. Test legacy imports, strict required arrays, FK-safe restore ordering, relationship ownership, and failure atomicity; test exports from both source histories.
+3. Run the full Android test, historical coverage, lint, SBOM/OSV, package/version and pinned signing-certificate gates on the exact final integration head.
+4. Keep APK publication behind the existing manual approval input. Never sideload a CI-only or differently signed APK as an update.
+5. Perform real device visual/share and install-over-existing/backup-restore acceptance before marking the product workflow verified.
+
+No branch was merged and no installable APK was published during this audit. The product/device gate remains authoritative; this audit does not authorize parallel product expansion.
