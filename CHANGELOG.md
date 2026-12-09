@@ -1,3 +1,10 @@
+## 2026-12-09 — Capture/profile integration readiness audit
+
+- Audited canonical main, product docs, task ledger, tree, open PRs and exact-head GitHub Actions runs.
+- Recorded the distinct status of PRs #29–#33 and separated PR #32's passing CI from PR #33's cancelled integration run and PR #31's failed run.
+- Added explicit Room schema-20 and encrypted-backup snapshot-16 merge gates covering both independent schema-19 histories. No code, schema, package identity, signing configuration or release artifact changed.
+- Evidence and merge gates: [integration readiness audit](docs/INTEGRATION_READINESS_2026-12-09.md).
+
 ## 2026-12-04 — Sourcing vertical-slice UI smoke coverage
 
 - Merged [PR #28](https://github.com/ysfclc/Trader/pull/28) into canonical `main` as [d85463f](https://github.com/ysfclc/Trader/commit/d85463fbf7a2c551c3363f423186971a795db03c).
