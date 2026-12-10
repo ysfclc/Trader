@@ -218,3 +218,12 @@ Do not start broad scraping, bulk outreach, cloud sync or large AI integrations 
 
 
 - [ ] T6.0g **Sourcing review-revision acceptance — CI repair in progress** — Run #868 failed in the real-MainActivity Compose journey at the Add-offer visibility wait. The test scrolled to LazyColumn index 6 before the asynchronously observed buyer requirement had rendered, leaving the empty-state branch active. The test now waits for the persisted buyer requirement title before scrolling. The SHORTLISTED → NOT_SUITABLE edit-and-persist assertion remains and must pass on fresh feature-head CI before closure.
+
+
+## T4.2 — source-span candidate review integration
+
+- [x] Surface deterministic source-span candidates from each saved organization source in the company dossier.
+- [x] Require the operator to choose a candidate and assign its semantic field in the existing claim editor; preserve the exact excerpt and source association.
+- [x] Persist deterministic extractor method/id/version separately from operator-entered claims. Both begin UNREVIEWED; no candidate is auto-supported and fit assessment continues to require explicit review.
+- [x] Keep candidate extraction bounded and fail closed for empty/oversized or invalid source snapshots.
+- [ ] Verify CI, backup round-trip provenance, and a real-device dossier review flow.

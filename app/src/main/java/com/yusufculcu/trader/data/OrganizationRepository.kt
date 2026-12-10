@@ -27,9 +27,12 @@ object OrganizationClaimExtractionMethod {
     const val OPERATOR_ENTERED = "OPERATOR_ENTERED"
     const val OPERATOR_EXTRACTOR_ID = "operator-entry"
     const val OPERATOR_EXTRACTOR_VERSION = "manual-v1"
+    const val DETERMINISTIC_SOURCE_SPAN = "DETERMINISTIC_SOURCE_SPAN"
+    const val SOURCE_SPAN_EXTRACTOR_ID = "source-span-extractor"
+    const val SOURCE_SPAN_EXTRACTOR_VERSION = "sentence-boundary-v1"
     const val LEGACY_ROOM_EXTRACTOR_ID = "legacy-import"
     const val LEGACY_BACKUP_EXTRACTOR_ID = "legacy-backup-import"
-    val ALL = setOf(OPERATOR_ENTERED)
+    val ALL = setOf(OPERATOR_ENTERED, DETERMINISTIC_SOURCE_SPAN)
 }
 
 object OrganizationPersonFactState {
@@ -74,7 +77,10 @@ data class OrganizationClaimDraft(
     val sourceId: String,
     val field: String,
     val statement: String,
-    val evidenceExcerpt: String = ""
+    val evidenceExcerpt: String = "",
+    val extractionMethod: String = OrganizationClaimExtractionMethod.OPERATOR_ENTERED,
+    val extractorId: String = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_ID,
+    val extractorVersion: String = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_VERSION
 )
 
 data class OrganizationPersonFactDraft(
@@ -422,6 +428,19 @@ class OrganizationRepository(private val database: TraderDatabase) {
         )
         normalized
     }
+    private fun validateClaimExtractionProvenance(draft: OrganizationClaimDraft) {
+        val expected = when (draft.extractionMethod) {
+            OrganizationClaimExtractionMethod.OPERATOR_ENTERED ->
+                OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_ID to OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_VERSION
+            OrganizationClaimExtractionMethod.DETERMINISTIC_SOURCE_SPAN ->
+                OrganizationClaimExtractionMethod.SOURCE_SPAN_EXTRACTOR_ID to OrganizationClaimExtractionMethod.SOURCE_SPAN_EXTRACTOR_VERSION
+            else -> throw IllegalArgumentException("Unsupported claim extraction method.")
+        }
+        require(draft.extractorId == expected.first && draft.extractorVersion == expected.second) {
+            "Claim extraction provenance does not match the selected method."
+        }
+    }
+
     suspend fun addClaim(organizationId: String, draft: OrganizationClaimDraft): OrganizationClaimEntity = database.withTransaction {
         val organization = database.organizationDao().getById(organizationId)
             ?: throw IllegalArgumentException("Company dossier does not exist.")
@@ -431,6 +450,7 @@ class OrganizationRepository(private val database: TraderDatabase) {
             "A claim can only use a source attached to the same company dossier."
         }
         val evidenceExcerpt = buildClaimEvidenceExcerpt(draft, source)
+        validateClaimExtractionProvenance(draft)
         val now = System.currentTimeMillis()
         val claim = OrganizationClaimEntity(
             id = UUID.randomUUID().toString(),
@@ -445,9 +465,9 @@ class OrganizationRepository(private val database: TraderDatabase) {
             updatedAt = now,
             evidenceExcerpt = evidenceExcerpt,
             sourceCapturedAt = source.capturedAt,
-            extractionMethod = OrganizationClaimExtractionMethod.OPERATOR_ENTERED,
-            extractorId = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_ID,
-            extractorVersion = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_VERSION,
+            extractionMethod = draft.extractionMethod,
+            extractorId = draft.extractorId,
+            extractorVersion = draft.extractorVersion,
             extractedAt = now
         )
         database.organizationClaimDao().insert(claim)

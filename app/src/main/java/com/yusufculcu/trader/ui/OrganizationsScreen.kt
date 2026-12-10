@@ -81,6 +81,8 @@ import com.yusufculcu.trader.discovery.DiscoveryDocument
 import com.yusufculcu.trader.domain.OrganizationProfileContextBuilder
 import com.yusufculcu.trader.domain.PersonIdentityCandidates
 import com.yusufculcu.trader.domain.PersonIdentitySignal
+import com.yusufculcu.trader.domain.SourceClaimCandidate
+import com.yusufculcu.trader.domain.SourceClaimCandidateExtractor
 import kotlinx.coroutines.launch
 
 @Composable
@@ -243,6 +245,8 @@ private fun OrganizationDossierScreen(
     var editingPerson by remember { mutableStateOf<OrganizationPersonEntity?>(null) }
     var aliasPerson by remember { mutableStateOf<OrganizationPersonEntity?>(null) }
     var claimSource by remember { mutableStateOf<OrganizationSourceEntity?>(null) }
+    var candidateSource by remember { mutableStateOf<OrganizationSourceEntity?>(null) }
+    var selectedClaimCandidate by remember { mutableStateOf<SourceClaimCandidate?>(null) }
     var editingClaim by remember { mutableStateOf<OrganizationClaimEntity?>(null) }
     var personFactPerson by remember { mutableStateOf<OrganizationPersonEntity?>(null) }
     var editingPersonFact by remember { mutableStateOf<OrganizationPersonFactEntity?>(null) }
@@ -474,7 +478,12 @@ private fun OrganizationDossierScreen(
                         if (source.excerpt.isNotBlank()) Text(source.excerpt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { onOpenSource(source.url) }) { Text(stringResource(R.string.company_open_source)) }
-                            TextButton(onClick = { claimSource = source }) { Text(stringResource(R.string.company_add_claim)) }
+                            TextButton(onClick = { claimSource = source; selectedClaimCandidate = null }) { Text(stringResource(R.string.company_add_claim)) }
+                            TextButton(
+                                onClick = { candidateSource = source },
+                                enabled = source.excerpt.isNotBlank(),
+                                modifier = Modifier.testTag("company-extract-claims-" + source.id)
+                            ) { Text(stringResource(R.string.company_extract_candidates)) }
                         }
                     }
                 }
@@ -594,16 +603,41 @@ private fun OrganizationDossierScreen(
             }
         )
     }
+    candidateSource?.let { source ->
+        OrganizationClaimCandidateDialog(
+            source = source,
+            onDismiss = { candidateSource = null },
+            onSelect = { candidate ->
+                selectedClaimCandidate = candidate
+                claimSource = source
+                candidateSource = null
+            }
+        )
+    }
     claimSource?.let { source ->
         OrganizationClaimDialog(
             source = source,
             sources = sources,
+            candidate = selectedClaimCandidate,
             onDismiss = { claimSource = null },
             onSave = { sourceId, field, statement, evidenceExcerpt ->
-                repository.addClaim(organizationId, OrganizationClaimDraft(sourceId, field, statement, evidenceExcerpt)).id
+                val candidate = selectedClaimCandidate
+                repository.addClaim(
+                    organizationId,
+                    OrganizationClaimDraft(
+                        sourceId, field, statement, evidenceExcerpt,
+                        extractionMethod = if (candidate == null) OrganizationClaimExtractionMethod.OPERATOR_ENTERED
+                            else OrganizationClaimExtractionMethod.DETERMINISTIC_SOURCE_SPAN,
+                        extractorId = if (candidate == null) OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_ID
+                            else OrganizationClaimExtractionMethod.SOURCE_SPAN_EXTRACTOR_ID,
+                        extractorVersion = if (candidate == null) OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_VERSION
+                            else OrganizationClaimExtractionMethod.SOURCE_SPAN_EXTRACTOR_VERSION
+                    )
+                ).id
             },
             onSaved = {
                 claimSource = null
+                selectedClaimCandidate = null
                 notice = "Claim added as unreviewed."
             }
         )
@@ -1149,19 +1183,51 @@ private fun OrganizationSourceDialog(
 }
 
 @Composable
+private fun OrganizationClaimCandidateDialog(
+    source: OrganizationSourceEntity,
+    onDismiss: () -> Unit,
+    onSelect: (SourceClaimCandidate) -> Unit
+) {
+    val candidates = remember(source.id, source.excerpt) {
+        runCatching { SourceClaimCandidateExtractor.extract(source.id, source.excerpt) }.getOrDefault(emptyList())
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.company_extract_candidates)) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(source.title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+                Text(stringResource(R.string.company_candidate_review_notice), style = MaterialTheme.typography.bodySmall)
+                if (candidates.isEmpty()) Text(stringResource(R.string.company_no_candidates), style = MaterialTheme.typography.bodySmall)
+                candidates.forEach { candidate ->
+                    TextButton(onClick = { onSelect(candidate) }, modifier = Modifier.fillMaxWidth().testTag("company-candidate-" + candidate.ordinal)) {
+                        Text(candidate.statement, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.company_cancel)) } }
+    )
+}
+
+@Composable
 internal fun OrganizationClaimDialog(
     source: OrganizationSourceEntity,
     sources: List<OrganizationSourceEntity>,
     initial: OrganizationClaimEntity? = null,
+    candidate: SourceClaimCandidate? = null,
     onDismiss: () -> Unit,
     onSave: suspend (String, String, String, String) -> String,
     onSaved: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var field by remember(initial) { mutableStateOf(initial?.field.orEmpty()) }
-    var statement by remember(initial) { mutableStateOf(initial?.statement.orEmpty()) }
-    var selectedSourceId by remember(initial, source) { mutableStateOf(initial?.sourceId ?: source.id) }
-    var evidenceExcerpt by remember(initial, source) { mutableStateOf(initial?.evidenceExcerpt?.takeIf { it.isNotBlank() } ?: source.excerpt.take(2_000)) }
+    var statement by remember(initial, candidate) { mutableStateOf(initial?.statement ?: candidate?.statement.orEmpty()) }
+    var selectedSourceId by remember(initial, source, candidate) { mutableStateOf(initial?.sourceId ?: candidate?.sourceId ?: source.id) }
+    var evidenceExcerpt by remember(initial, source, candidate) { mutableStateOf(initial?.evidenceExcerpt?.takeIf { it.isNotBlank() } ?: candidate?.evidenceExcerpt ?: source.excerpt.take(2_000)) }
     var sourceMenuExpanded by remember { mutableStateOf(false) }
     val selectedSource = sources.firstOrNull { it.id == selectedSourceId } ?: source
     var saving by remember { mutableStateOf(false) }
@@ -1172,7 +1238,7 @@ internal fun OrganizationClaimDialog(
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box {
-                    TextButton(onClick = { sourceMenuExpanded = true }, enabled = !saving) {
+                    TextButton(onClick = { sourceMenuExpanded = true }, enabled = !saving && candidate == null) {
                         Text(stringResource(R.string.company_claim_source, selectedSource.title))
                     }
                     DropdownMenu(expanded = sourceMenuExpanded, onDismissRequest = { sourceMenuExpanded = false }) {

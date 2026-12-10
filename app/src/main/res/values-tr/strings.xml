@@ -298,6 +298,9 @@
     <string name="company_source_excerpt">Alıntı / ilgili bağlam</string>
     <string name="company_open_source">Kaynağı aç</string>
     <string name="company_add_claim">İddia ekle</string>
+    <string name="company_extract_candidates">İddia adaylarını çıkar</string>
+    <string name="company_candidate_review_notice">Bunlar kaydedilmiş kaynaktan alınan birebir metin parçalarıdır; doğrulanmış gerçekler değildir. Birini seç, alanını belirle ve kendin incele.</string>
+    <string name="company_no_candidates">Bu kaynakta sınırlarımıza uyan metin adayı bulunamadı.</string>
     <string name="company_edit_claim">İddiayı düzenle</string>
     <string name="company_claim_corrected">İddia düzeltildi. İnceleme sıfırlandı.</string>
     <string name="company_claim_edit_resets_review">Düzeltmeyi kaydetmek önceki incelemeyi temizler. İddia yeniden incelenmelidir.</string>

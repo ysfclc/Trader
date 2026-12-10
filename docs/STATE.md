@@ -239,3 +239,11 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - Current branch checkpoint before this increment: [0256d93](https://github.com/ysfclc/Trader/commit/0256d93884bee3b84f74424b9902078112d21ab9) with CI [#871](https://github.com/ysfclc/Trader/actions/runs/47667172616) passing; installable artifact [trader-installable-apk](https://github.com/ysfclc/Trader/actions/runs/47667172616/artifacts/15995520807).
 
 - CI trigger: this documentation-only follow-up is a normal contents-API push so the extractor/test increment is evaluated by the Android workflow; no installable publication is requested.
+
+
+## 2026-12-10 — source-claim candidate review integration (candidate)
+
+- The company dossier now offers deterministic candidate extraction on each saved source. The operator selects an exact source span, assigns the claim field in the existing editor, and explicitly saves it.
+- Saved candidate claims carry `DETERMINISTIC_SOURCE_SPAN` plus the fixed extractor ID/version; manual entries retain `OPERATOR_ENTERED`. Repository validation rejects method/identifier/version mismatches. Candidate claims remain UNREVIEWED and the fit evaluator still requires explicit human support review and grounded source provenance.
+- No new Room columns or backup schema are required: claim provenance fields already exist in Room and encrypted snapshots. A focused Compose regression test covers exact candidate prefill and confirms that the field is not inferred.
+- Verification pending on the feature branch. Physical-device workflow and encrypted backup round-trip remain acceptance gates.

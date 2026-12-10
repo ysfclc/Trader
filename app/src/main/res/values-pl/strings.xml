@@ -298,6 +298,9 @@
     <string name="company_source_excerpt">Fragment / istotny kontekst</string>
     <string name="company_open_source">Otwórz źródło</string>
     <string name="company_add_claim">Dodaj twierdzenie</string>
+    <string name="company_extract_candidates">Wyodrębnij kandydatów na twierdzenia</string>
+    <string name="company_candidate_review_notice">To dokładne fragmenty zapisanego źródła, a nie zweryfikowane fakty. Wybierz fragment, przypisz mu pole, a następnie samodzielnie go oceń.</string>
+    <string name="company_no_candidates">W tym źródle nie znaleziono ograniczonych fragmentów tekstu.</string>
     <string name="company_edit_claim">Edytuj twierdzenie</string>
     <string name="company_claim_corrected">Twierdzenie poprawiono. Weryfikacja została zresetowana.</string>
     <string name="company_claim_edit_resets_review">Zapisanie poprawki usuwa poprzedni wynik weryfikacji. Twierdzenie trzeba sprawdzić ponownie.</string>
