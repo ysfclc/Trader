@@ -247,3 +247,5 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - Saved candidate claims carry `DETERMINISTIC_SOURCE_SPAN` plus the fixed extractor ID/version; manual entries retain `OPERATOR_ENTERED`. Repository validation rejects method/identifier/version mismatches. Candidate claims remain UNREVIEWED and the fit evaluator still requires explicit human support review and grounded source provenance.
 - No new Room columns or backup schema are required: claim provenance fields already exist in Room and encrypted snapshots. A focused Compose regression test covers exact candidate prefill and confirms that the field is not inferred.
 - Verification pending on the feature branch. Physical-device workflow and encrypted backup round-trip remain acceptance gates.
+
+- CI trigger: queued via a normal documentation push after the Git database ref update; verify the workflow against the exact feature-head commit before treating this phase as complete.
