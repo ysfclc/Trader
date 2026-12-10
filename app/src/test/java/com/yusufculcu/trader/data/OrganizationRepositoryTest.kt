@@ -311,6 +311,54 @@ class OrganizationRepositoryTest {
     }
 
     @Test
+    fun deterministicSourceSpanClaimsPersistExactExtractorProvenanceAndRejectForgedMetadata() = runBlocking {
+        val company = repository.createOrganization(OrganizationDraft("Candidate Provenance Works"))
+        val source = repository.addSource(
+            company.id,
+            OrganizationSourceDraft(
+                OrganizationSourceKind.MANUAL_REFERENCE, "Capabilities",
+                "https://candidate-provenance.example/capabilities",
+                "The company manufactures precision aluminium parts.", 77L
+            )
+        )
+        val candidate = repository.addClaim(
+            company.id,
+            OrganizationClaimDraft(
+                sourceId = source.id,
+                field = "Manufacturing capability",
+                statement = "The company manufactures precision aluminium parts.",
+                evidenceExcerpt = "The company manufactures precision aluminium parts.",
+                extractionMethod = OrganizationClaimExtractionMethod.DETERMINISTIC_SOURCE_SPAN,
+                extractorId = OrganizationClaimExtractionMethod.SOURCE_SPAN_EXTRACTOR_ID,
+                extractorVersion = OrganizationClaimExtractionMethod.SOURCE_SPAN_EXTRACTOR_VERSION
+            )
+        )
+        assertEquals(OrganizationClaimState.UNREVIEWED, candidate.reviewState)
+        assertEquals(OrganizationClaimExtractionMethod.DETERMINISTIC_SOURCE_SPAN, candidate.extractionMethod)
+        assertEquals(OrganizationClaimExtractionMethod.SOURCE_SPAN_EXTRACTOR_ID, candidate.extractorId)
+        assertEquals(OrganizationClaimExtractionMethod.SOURCE_SPAN_EXTRACTOR_VERSION, candidate.extractorVersion)
+        assertEquals(77L, candidate.sourceCapturedAt)
+        assertTrue(repository.reviewClaim(candidate.id, OrganizationClaimState.SUPPORTED))
+
+        var forgedProvenanceRejected = false
+        try {
+            repository.addClaim(
+                company.id,
+                OrganizationClaimDraft(
+                    source.id, "Capability", "A grounded claim.",
+                    "The company manufactures precision aluminium parts.",
+                    extractionMethod = OrganizationClaimExtractionMethod.DETERMINISTIC_SOURCE_SPAN,
+                    extractorId = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_ID,
+                    extractorVersion = OrganizationClaimExtractionMethod.OPERATOR_EXTRACTOR_VERSION
+                )
+            )
+        } catch (_: IllegalArgumentException) {
+            forgedProvenanceRejected = true
+        }
+        assertTrue(forgedProvenanceRejected)
+    }
+
+    @Test
     fun claimCannotBorrowAnotherOrganizationSourceAndUnsafeUrlsAreRejected() = runBlocking {
         val first = repository.createOrganization(OrganizationDraft("First Company"))
         val second = repository.createOrganization(OrganizationDraft("Second Company"))

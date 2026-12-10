@@ -4,6 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onNodeWithTag
 import com.yusufculcu.trader.data.OrganizationClaimEntity
 import com.yusufculcu.trader.data.OrganizationClaimExtractionMethod
 import com.yusufculcu.trader.data.OrganizationClaimState
@@ -49,12 +51,13 @@ class OrganizationClaimDialogTest {
             }
         }
         composeRule.onNodeWithText(candidate.statement).assertExists()
+        composeRule.onNodeWithTag("company-claim-field").performTextInput("Capability")
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitForIdle()
         composeRule.runOnIdle {
             assertEquals(candidate.statement, savedStatement)
             assertEquals(candidate.evidenceExcerpt, savedExcerpt)
-            assertEquals("", savedField)
+            assertEquals("Capability", savedField)
         }
     }
 
