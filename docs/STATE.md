@@ -249,3 +249,10 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - Verification pending on the feature branch. Physical-device workflow and encrypted backup round-trip remain acceptance gates.
 
 - CI trigger: queued via a normal documentation push after the Git database ref update; verify the workflow against the exact feature-head commit before treating this phase as complete.
+
+
+## 2026-12-11 — claim candidate review test repair
+
+- Feature-head CI run [#884](https://github.com/ysfclc/Trader/actions/runs/48517101993) compiled and assembled the debug APK, then failed one of 236 unit tests. The failure was an ambiguous Compose text selector: the candidate text correctly appeared in both the editable statement and evidence-excerpt fields, so a selector expecting exactly one node found two.
+- Added stable test tags to the two distinct claim editor fields and changed the regression to assert each field independently. Production behavior and the operator-assigned field semantics are unchanged.
+- Re-run CI against the repair commit is required before T4.2 can be considered verified. Backup round-trip provenance and physical-device dossier review remain open.

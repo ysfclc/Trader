@@ -227,3 +227,4 @@ Do not start broad scraping, bulk outreach, cloud sync or large AI integrations 
 - [x] Persist deterministic extractor method/id/version separately from operator-entered claims. Both begin UNREVIEWED; no candidate is auto-supported and fit assessment continues to require explicit review.
 - [x] Keep candidate extraction bounded and fail closed for empty/oversized or invalid source snapshots.
 - [ ] Verify CI, backup round-trip provenance, and a real-device dossier review flow.
+- [x] Repair the claim-candidate Compose regression assertion to target statement and excerpt fields independently; expose stable semantics test tags for both fields.

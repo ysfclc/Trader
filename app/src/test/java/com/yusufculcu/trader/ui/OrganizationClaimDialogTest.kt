@@ -50,7 +50,8 @@ class OrganizationClaimDialogTest {
                 )
             }
         }
-        composeRule.onNodeWithText(candidate.statement).assertExists()
+        composeRule.onNodeWithTag("company-claim-statement").assertExists().assertTextContains(candidate.statement)
+        composeRule.onNodeWithTag("company-claim-excerpt").assertExists().assertTextContains(candidate.evidenceExcerpt)
         composeRule.onNodeWithTag("company-claim-field").performTextInput("Capability")
         composeRule.onNodeWithText("Save").performClick()
         composeRule.waitForIdle()

@@ -1255,8 +1255,8 @@ internal fun OrganizationClaimDialog(
                     }
                 }
                 OutlinedTextField(field, { field = it.take(80); error = null }, modifier = Modifier.fillMaxWidth().testTag("company-claim-field"), label = { Text(stringResource(R.string.company_claim_field)) }, singleLine = true)
-                OutlinedTextField(statement, { statement = it.take(2_000); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_claim_statement)) }, minLines = 3, maxLines = 7)
-                OutlinedTextField(evidenceExcerpt, { evidenceExcerpt = it.take(2_000); error = null }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.company_claim_excerpt)) }, minLines = 2, maxLines = 5)
+                OutlinedTextField(statement, { statement = it.take(2_000); error = null }, modifier = Modifier.fillMaxWidth().testTag("company-claim-statement"), label = { Text(stringResource(R.string.company_claim_statement)) }, minLines = 3, maxLines = 7)
+                OutlinedTextField(evidenceExcerpt, { evidenceExcerpt = it.take(2_000); error = null }, modifier = Modifier.fillMaxWidth().testTag("company-claim-excerpt"), label = { Text(stringResource(R.string.company_claim_excerpt)) }, minLines = 2, maxLines = 5)
                 Text(stringResource(R.string.company_claim_excerpt_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(if (initial == null) R.string.company_unreviewed_notice else R.string.company_claim_edit_resets_review), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
