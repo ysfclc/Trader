@@ -258,3 +258,9 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - Re-run CI against the repair commit is required before T4.2 can be considered verified. Backup round-trip provenance and physical-device dossier review remain open.
 
 - CI trigger for the test repair: this state note is committed through the repository contents API so Actions evaluates the exact repaired branch head; no APK publication is requested.
+
+
+## 2026-12-12 — claim-editor test compilation repair
+
+- Run [#886](https://github.com/ysfclc/Trader/actions/runs/48752445887) failed at `:app:compileDebugUnitTestKotlin`: `OrganizationClaimDialogTest` referenced `assertTextContains` without importing the extension. Main app compilation and `assembleDebug` had already succeeded; unit tests did not execute, and APK signature/publication steps were skipped.
+- Added the missing Compose test import in commit [769f8af](https://github.com/ysfclc/Trader/commit/769f8afa43519ab415157bceee2c62f9faa3b684). Verification pending on the updated feature head; no passing test or installable artifact is claimed.
