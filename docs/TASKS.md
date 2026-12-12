@@ -228,3 +228,9 @@ Do not start broad scraping, bulk outreach, cloud sync or large AI integrations 
 - [x] Keep candidate extraction bounded and fail closed for empty/oversized or invalid source snapshots.
 - [ ] Verify CI, backup round-trip provenance, and a real-device dossier review flow.
 - [x] Repair the claim-candidate Compose regression assertion to target statement and excerpt fields independently; expose stable semantics test tags for both fields.
+
+
+## 2026-12-12 — Compose claim-editor test compilation repair
+
+- Feature-head CI run [#886](https://github.com/ysfclc/Trader/actions/runs/48752445887) compiled and assembled the application APK, then failed test-source compilation because `assertTextContains` was used without importing its Compose test extension.
+- Added the explicit `androidx.compose.ui.test.assertTextContains` import. This is a test compilation repair only; no production behavior changed. Re-run the full workflow against the repaired head before marking source-claim review integration verified.
