@@ -209,3 +209,17 @@ Do not start broad scraping, bulk outreach, cloud sync or large AI integrations 
 - [~] P1.7 Finish the product's edit/correction lifecycle before starting a second product; source-backed company claim correction is the first completed slice, with source reassignment follow-up in progress.
 - [x] P1.7a Add source-backed company claim correction: preserve claim identity/creation time, reset any prior human review to UNREVIEWED, and append an immutable Activity event. Merged as PR [#25](https://github.com/ysfclc/Trader/pull/25) at `0abfdba`; PR CI [#686](https://github.com/ysfclc/Trader/actions/runs/46076104134) passed all gates. Post-merge main CI #687 is running.
 - [x] P1.7b **CI-verified and merged** — operators can reassign a corrected claim to another saved source from the same company dossier. The Compose regression test selects a different source and verifies the callback payload. PR [#26](https://github.com/ysfclc/Trader/pull/26) merged as `12bac6b`; feature CI [#698](https://github.com/ysfclc/Trader/actions/runs/46077349122) and main CI [#699](https://github.com/ysfclc/Trader/actions/runs/46077907672) passed.
+
+## SUZEK branch tasks, 2026-12-10
+
+- [x] S0 Audit, decisions D-027 to D-035 and implementation ledger.
+- [x] S1 Room v18 universal graph, legacy projection, backup snapshot v14.
+- [x] S2 Need, capability, offer and deterministic matcher with reviewer decisions.
+- [x] S3 Source registry with truthful status and discovery findings as observations.
+- [x] S4 Agent bridge contract with idempotency, exact approval and ambiguous review.
+- [x] S5 Consent aware introductions with user handoff channels, no simulated send.
+- [x] S6 Opportunities, deals, fee agreements, commission events and lineage both ways.
+- [x] S7 Field workspace tab with pipeline, inspector basics, trace and live events.
+- [ ] S8 Physical device acceptance: install over existing, Room v17 to v18 migration, snapshot v14 restore, Field journey on the Redmi.
+- [ ] S9 Push branch and run CI when GitHub is connected. Publish installable candidate only after explicit approval.
+- [ ] S10 Consolidate navigation toward Field, Discover, Opportunities, Live and Studio after device acceptance.

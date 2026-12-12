@@ -75,7 +75,7 @@ import java.util.Date
 import java.util.Calendar
 import java.util.Locale
 
-private enum class AppTab { INBOX, DISCOVER, SOURCING, PIPELINE, ACTIVITY, BROWSER, AI }
+private enum class AppTab { INBOX, DISCOVER, SOURCING, PIPELINE, ACTIVITY, BROWSER, AI, FIELD }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -171,6 +171,7 @@ fun TraderApp(
                 NavigationBarItem(tab == AppTab.ACTIVITY, { tab = AppTab.ACTIVITY }, icon = { Icon(Icons.Rounded.Timeline, null) }, label = { Text(stringResource(R.string.activity)) })
                 NavigationBarItem(tab == AppTab.BROWSER, { tab = AppTab.BROWSER }, icon = { Icon(Icons.Rounded.Public, null) }, label = { Text("Browser") })
                 NavigationBarItem(tab == AppTab.AI, { tab = AppTab.AI }, icon = { Text("AI") }, label = { Text("Models") })
+                NavigationBarItem(tab == AppTab.FIELD, { tab = AppTab.FIELD }, modifier = Modifier.testTag("tab-field"), icon = { Icon(Icons.Rounded.Timeline, null) }, label = { Text(stringResource(R.string.field_nav)) })
             }
         },
         floatingActionButton = {
@@ -232,6 +233,10 @@ fun TraderApp(
                 section = pipelineSection,
                 onSectionChange = { pipelineSection = it },
                 onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.BROWSER },
+                modifier = Modifier.padding(padding)
+            )
+            tab == AppTab.FIELD -> SuzekFieldScreen(
+                repository = (context.applicationContext as TraderApplication).suzekRepository,
                 modifier = Modifier.padding(padding)
             )
             else -> ActivityContent(events, businessEvents, Modifier.padding(padding))
