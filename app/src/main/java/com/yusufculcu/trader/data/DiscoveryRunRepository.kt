@@ -49,6 +49,20 @@ class DiscoveryRunRepository(private val database: TraderDatabase) {
 
         val row = DiscoveryDocumentEntity(UUID.randomUUID().toString(), runId, document.sourceId, document.sourceName, document.nativeId.take(4096), document.title, document.url, document.summary, document.publishedAt, document.retrievedAt)
         database.discoveryDocumentDao().insert(row)
+        // SUZEK evidence graph: the same finding becomes an immutable observation
+        // with provenance, in the same transaction. Claims and entities are only
+        // created later by explicit promotion or approved agent messages.
+        SuzekRepository(database).ingestDiscoveryDocumentLocked(
+            runId = runId,
+            sourceId = document.sourceId,
+            sourceName = document.sourceName,
+            nativeId = document.nativeId.take(4096),
+            title = document.title,
+            url = document.url,
+            summary = document.summary,
+            publishedAt = document.publishedAt,
+            retrievedAt = document.retrievedAt
+        )
         row
     }
 

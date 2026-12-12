@@ -268,3 +268,118 @@ Trader's Android application ID is a durable data identity and must not change b
 **Reason:** Android preserves app-private Room data, preferences and WebView storage during a valid in-place package update. Uninstalling or clearing storage destroys that continuity; a different signing certificate prevents an in-place update even when the package ID matches.
 
 **Consequences:** Keep the keystore outside Git and configure `TRADER_KEYSTORE_BASE64` and `TRADER_KEYSTORE_PASSWORD` as protected repository Actions secrets. Never silently change package ID, signing key or app data location. Before any unavoidable one-time signing migration, export a verified encrypted workspace backup. Snapshot v2 now includes non-secret discovery source configurations and restore; provider credentials, cookies and signing material remain excluded. Verify the actual certificate and in-place update on the Redmi. Production release signing is a separate future identity and gate.
+
+
+## D-027 — SUZEK direction supersedes expansion sequencing, device gate stays open
+**Date:** 2026-12-10
+**Status:** Accepted by user instruction
+
+Yusuf supplied the SUZEK Product and Engineering Specification v1.0 and directed building it on this repository without starting from scratch. This supersedes the README sequencing rule that expansion waits for Industrial Sourcing Desk device acceptance. It does not close that gate. Physical device install, migration, backup restore and workflow acceptance remain open risks and must be recorded as such in every state update until they pass.
+
+**Reason:** The product direction changed by explicit user decision, which is the only route the project lock allows for changing locked sequencing.
+
+**Consequences:** SUZEK milestones proceed on a feature branch with additive migrations only. No SUZEK result may be described as device accepted. The device checklist grows by the Room 17 to 18 migration, backup snapshot 14 and the Field tab.
+
+## D-028 — One additive Room v18 schema for the SUZEK graph, legacy records projected not replaced
+**Date:** 2026-12-10
+**Status:** Accepted
+
+All SUZEK tables are created in one additive migration from Room 17 to 18, with backup snapshot 13 to 14 in the same step. Tables carry a suzek_ prefix. Existing organizations, people, sources, claims, requirements, offers, products, evidence and discovery documents remain the original records. Graph rows projected from them carry a legacy reference and a deterministic identifier, so projection is idempotent and nothing is duplicated or deleted. Behaviour for each table arrives in its milestone; an empty table is not a capability claim.
+
+**Reason:** One device migration to verify is safer than one per milestone while device acceptance is open, and projection preserves user data and every existing workflow.
+
+**Consequences:** The ledger must state per milestone which tables gained behaviour. Older backup snapshots decode SUZEK tables as empty. A snapshot 14 backup cannot be restored into the older app, which is the intended fail closed behaviour.
+
+## D-029 — Agent bridge is a durable contract, not an invented Muse integration
+**Date:** 2026-12-10
+**Status:** Accepted
+
+SUZEK records agent work through a versioned message contract with durable inbox and outbox rows, operation and run identifiers, idempotency keys and exact approval binding. No direct Muse API is available to this Android app, so none is claimed. Capability declarations state plainly what is available in the app, what needs a user handoff and what is not implemented. Introductions use share, mailto, tel and browser handoffs and are never simulated as sent.
+
+**Reason:** The specification requires a documented adapter boundary and honest capability reporting. Inventing a connector would break the evidence and approval laws this repository already enforces.
+
+**Consequences:** An external executor can attach later against the same contract. Until then, agent messages are the durable record of proposed, approved and completed work, and ambiguous external outcomes enter review instead of being retried.
+
+
+## D-030 — The repository is the vision; Muse with Zara is the operating surface
+**Date:** 2026-12-10
+**Status:** Accepted by user instruction
+
+Yusuf stated that the repository is his vision and that he wants to use SUZEK in Muse with Zara as operator, with the ODDO Facebook Page renamed to Suzek as the public brand channel. The hierarchy is fixed. The Trader repository, its project lock, documents, data model and laws, together with the SUZEK specification, govern the product. The Muse Space with Zara is the primary operating surface for using it together. The renamed Page is the public channel. The Android app is the durable local foundation and companion, holding the graph, backup and install identity. The MuseBridge contract is the seam between the operating surface and the foundation. Both sides use the same universal model, identifiers and lineage semantics. There is no second data silo.
+
+No surface may dilute or reinterpret the repository vision into a generic CRM, dashboard or marketplace. Where Muse Space convenience conflicts with repository laws, the laws win: evidence before claims, unknown is not a pass, one graph, exact approval gates and no fake capability.
+
+The operating loop is explicit. Zara creates tasks, observations, claims, matches and introduction drafts in SUZEK. Yusuf approves in Muse. Zara executes through her real connectors and browser. Receipts and replies write back as events. Approval binding, idempotency and ambiguous state rules are unchanged by the surface.
+
+The ODDO Page rename to SUZEK was submitted on 2026-12-10 through Page settings. Facebook said review may take up to 3 days. The Page and facebook-cli already display SUZEK, with 98 followers and the username still oddoturkey. Review approval is not claimed. Publishing on the Page stays approval gated through the existing Page tools.
+
+**Reason:** Yusuf defined where SUZEK is used and what governs it. Recording the hierarchy prevents each surface from drifting into its own product.
+
+**Consequences:** Android work continues as briefed. Bridge design names the Zara in Muse loop and the Page channel instance with truthful status. Any future Muse Space feature that cannot honour repository laws is out of scope until it can.
+
+
+## D-031 — Plain language product line and structured pipeline
+**Date:** 2026-12-10
+**Status:** Accepted by user instruction
+
+Yusuf described SUZEK in one line: someone looks for something, someone offers something, Suzek finds both. Job, trading opportunity, sales opportunity and so on. The plain language product line is: someone is looking for something, someone is offering something, SUZEK finds both. It sits alongside the tagline Turn noise into value and must be used instead of abstract platform language wherever a human first meets the product.
+
+Yusuf also directed proper fields, entities, pipeline and stages. SUZEK records are structured, not free text notes. Entities are Person, Company, Need, Offer and Capability, Match, Opportunity, Introduction, Deal, FeeAgreement, CommissionEvent, Observation, Claim and Task or Action. Each carries typed fields where they apply: identity, contact route and permission, domain, category, geography, language, quantity, budget, salary or price only when stated, timing and deadline, required and preferred constraints, evidence references, verification state, owner, next action and dates. Unknown stays unknown and is never filled by guessing. Fields that matter for filtering are real columns, not buried in text.
+
+The universal opportunity pipeline stages are: Signal captured, Qualified, Matched, Reviewable, Approved to approach, Introduced, In conversation, Terms, Deal agreed, Delivered or started, Commission due, Commission paid, plus Lost and Stale with a reason. Terms means quote, interview or proposal depending on domain. Need, Offer and Match keep their own substates from the specification. Every stage change is an append only event with actor, reason and evidence references. Stage is never silently edited.
+
+**Reason:** The product must be explainable in one sentence and operable as structured records with a visible pipeline. Free text notes cannot be matched, filtered or traced to commission.
+
+**Consequences:** Schema, matcher, Field workspace and Muse operating surface all expose the same entities, fields and stages. A record that cannot show its stage history and evidence is incomplete.
+
+
+## D-032 — Hunt big value, source is wherever people talk
+**Date:** 2026-12-10
+**Status:** Accepted by user instruction
+
+Yusuf directed that the money part must not be forgotten, that SUZEK hunts big always, and that the source is the whole internet wherever people talk about looking for something or offering something: Facebook groups and Pages, LinkedIn, Instagram, Threads, TikTok, X, Reddit, forums, job boards, marketplaces, company pages, procurement notices, directories and web search.
+
+Every Need, Offer, Match and Opportunity carries value fields: deal value when stated, an estimated value range only when labelled as an estimate with its basis, fee basis and rate only when agreed, expected commission only when labelled and derived from an agreement or a labelled scenario, and a value score used for ranking. Ranking hunts big value first, always. Value never overrides evidence and qualification gates. A big unverified signal ranks for investigation, not for introduction, until its evidence and consent state support the next stage. No commission rate, deal value or probability is invented to make a record look valuable.
+
+The source registry covers the whole internet as a strategy, with truthful status per source: available, browser assisted, auth required, user authorization required, rate limited, blocked by policy, temporarily unavailable or not implemented. A source family appearing in the registry is not a claim that a connector exists. Access respects platform terms, group anonymity for Yusuf personal name, consent and approval gates. There is no indiscriminate scraping, no spam and no invented connector claim. Private or semi private communities are used only with appropriate authorization, and group participation follows the anonymity rule already recorded for Yusuf.
+
+**Reason:** Value decides where operator time goes, and demand and supply signals live where people talk, not only in feeds and search results.
+
+**Consequences:** Value fields and value based ranking are part of the schema, matcher output, Field workspace and Muse operating loop. Source instances for social and community surfaces are registered with honest status before any adapter work, and each adapter must prove its access basis before it can move from not implemented to available.
+
+
+## D-033 — SUZEK is the brand, every channel is only a door
+**Date:** 2026-12-10
+**Status:** Accepted by user instruction
+
+SUZEK is the brand above all channels. The Facebook Page is a channel: an intake, engagement and data gathering door where people who are looking for something or offering something can arrive and talk. The Page does not represent the app or the system, and it carries no app screenshots and no product machinery claims. The same rule applies to LinkedIn, Instagram, the web and any later channel. Channels feed the system and carry the brand. The system itself lives behind them in Muse with Zara as operator and in the Trader foundation.
+
+**Reason:** Yusuf locked the brand hierarchy so a channel never becomes the product story and the system never gets reduced to a Page.
+
+**Consequences:** Page content speaks in the plain product line, someone is looking for something, someone is offering something, SUZEK finds both. Signals gathered through any channel enter the same graph with source, consent and evidence state. No channel may claim capabilities the system does not have.
+
+## D-034 — First source first, middlemen skipped, proper scoring
+**Date:** 2026-12-10
+**Status:** Accepted by user instruction
+
+Yusuf directed: always prioritize first source, skip other middlemen unless really necessary, add proper scorings, and apply what was learned in the other spaces as adapted principles, not copy paste, in user interface, structure, copy and principle.
+
+Every entity carries a source position classification. First source means the manufacturer, producer, recycler, actual buyer, employer, candidate or owner. Middleman means distributor, trader, broker, agent or marketplace standing between the real sides. Unknown stays unknown until evidence classifies it. Ranking puts first source at the top. Middlemen are skipped by default and only used when really necessary, with the reason recorded on the record. A middleman never silently replaces the first source in a match, introduction or commission lineage.
+
+Qualification scoring is a proper breakdown from 0 to 100 with visible components: intent, first source position, value, ability to pay, footprint, reachability, fit, freshness and evidence quality. Each component states its basis or says unknown. The total ranks investigation and approach order. It never overrides evidence, consent or approval gates, and a high score with weak evidence ranks for verification, not for introduction.
+
+Principles adapted from the CRM and Social OS work, restated in SUZEK terms rather than copied: approvals are shown one by one with the evidence first and the exact payload visible. Nothing is sent twice to the same entity, company, person or post. Replies are verified across comments, nested threads, messages and email before anyone reports that there are none. Qualification always shows its breakdown. The one next step that only Yusuf can take is prominent, not buried in queues. Approved execution is visible live with queued, running, blocked and done states. Anything shown to Yusuf that is not English or Turkish carries its English translation beside it. Group participation never uses Yusuf personal name. Copy is plain human sentences. The mobile home stays simple, with actions before analytics.
+
+**Reason:** Commission and trust both come from connecting the real sides. Middlemen add cost, delay and attribution risk, and an unexplained score cannot be trusted or corrected.
+
+**Consequences:** Source position and qualification breakdown are schema fields on entities, inputs to ranking in the matcher, Field workspace and Muse operating loop, and visible in the inspector. Using a middleman requires a recorded reason. The adapted principles bind every surface, including the Muse Space and the Page channel, without importing their layouts or copy wholesale.
+
+## D-035 — Seller pays, transparent, agreed before introduction
+**Date:** 2026-12-10
+**Status:** Accepted by user instruction
+
+The SUZEK money model is simple and stated plainly. The seller pays the commission. It is transparent, agreed before the introduction, and success only. It is earned from value created and from the first source margin that connecting the real sides frees. There is never a hidden markup, because nobody wants to overpay. The rate is negotiated per deal, never invented by the system, and repeat business protection is agreed in the fee agreement with its territory, exclusions and protection period.
+
+**Reason:** Hidden margins destroy trust and attribution. A transparent success fee agreed before names move is defensible to both sides and traceable to the introduction that created the value.
+
+**Consequences:** Fee agreements record payer, basis, rate, trigger, protection and acceptance evidence before an introduction is treated as commercial. Expected commission is labelled an estimate until the trigger evidence exists. The Field workspace drafts the fee on the supply side by default and says so.
