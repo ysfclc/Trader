@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.yusufculcu.trader.BuildConfig
 import kotlinx.coroutines.delay
 
 /**
@@ -75,6 +76,11 @@ object AccessibilityBridge {
     }
 
     fun readiness(context: Context): String? = when {
+        !BuildConfig.ACCESSIBILITY_INCLUDED ->
+            "App control is not included in this installable build. Play Protect blocks " +
+                "downloaded apps that declare an accessibility service, so this sideload " +
+                "build leaves it out. The full operator build includes app control and " +
+                "must be installed over ADB or through Play distribution."
         killSwitchOn(context) ->
             "Accessibility kill switch is ON. Owner: Yusuf turns it off in the operator panel."
         !TraderAccessibilityService.isEnabledInSettings(context) ->

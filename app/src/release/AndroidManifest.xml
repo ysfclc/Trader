@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Release is a sideload-safe build without app control. Play Protect
+  automatically blocks internet-sideloaded apps that declare an
+  accessibility service, so TraderAccessibilityService is removed here.
+  Full app control lives in the operator variant (ADB or Play distribution).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <service
+            android:name=".agent.TraderAccessibilityService"
+            tools:node="remove" />
+    </application>
+</manifest>

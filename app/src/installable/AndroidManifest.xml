@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sideload build: Play Protect automatically blocks internet-sideloaded apps
+  that declare an accessibility service. This variant must stay installable
+  from a downloaded APK, so it must not declare TraderAccessibilityService.
+  Full app control lives in the operator variant (ADB or Play distribution).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <service
+            android:name=".agent.TraderAccessibilityService"
+            tools:node="remove" />
+    </application>
+</manifest>

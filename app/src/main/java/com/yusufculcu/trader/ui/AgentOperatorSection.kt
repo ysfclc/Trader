@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.yusufculcu.trader.BuildConfig
 import com.yusufculcu.trader.agent.AgentOperatorController
 import com.yusufculcu.trader.agent.AgentRunStatus
 import com.yusufculcu.trader.agent.TraderAccessibilityService
@@ -62,8 +63,12 @@ fun AgentOperatorSection(
             Text("SUZEK operator", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
                 "Local model proposes one action at a time. Trader kernel owns policy, approvals and truth. " +
-                    "Hands and eyes: Trader browser and Android apps. Bigger questions escalate to a frontier chat " +
-                    "only after you approve the exact packet.",
+                    (if (BuildConfig.ACCESSIBILITY_INCLUDED) {
+                        "Hands and eyes: Trader browser and Android apps. "
+                    } else {
+                        "Hands and eyes in this installable build: Trader browser only. Android app control needs the operator build. "
+                    }) +
+                    "Bigger questions escalate to a frontier chat only after you approve the exact packet.",
                 style = MaterialTheme.typography.bodySmall
             )
 
@@ -80,17 +85,19 @@ fun AgentOperatorSection(
                 "App control: " + (state.accessibilityReadiness ?: "ready (accessibility service connected)"),
                 style = MaterialTheme.typography.bodySmall
             )
-            if (state.accessibilityReadiness != null && !state.killSwitchOn) {
+            if (BuildConfig.ACCESSIBILITY_INCLUDED && state.accessibilityReadiness != null && !state.killSwitchOn) {
                 OutlinedButton(onClick = { TraderAccessibilityService.openSettings(context) }) {
                     Text("Open Android accessibility settings")
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(
-                    checked = state.killSwitchOn,
-                    onCheckedChange = { controller.setKillSwitch(it) }
-                )
-                Text("  Accessibility kill switch", style = MaterialTheme.typography.bodySmall)
+            if (BuildConfig.ACCESSIBILITY_INCLUDED) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(
+                        checked = state.killSwitchOn,
+                        onCheckedChange = { controller.setKillSwitch(it) }
+                    )
+                    Text("  Accessibility kill switch", style = MaterialTheme.typography.bodySmall)
+                }
             }
             Text(
                 "Browser: " + (state.browserReadiness ?: "ready (Trader browser open)"),

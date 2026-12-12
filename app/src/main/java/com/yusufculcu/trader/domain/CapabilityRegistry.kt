@@ -354,7 +354,7 @@ object CapabilityRegistry {
         CapabilityDescriptor(
             id = "android.accessibility.action",
             title = "Bounded installed-app interaction",
-            description = "Perform a narrowly scoped, visible interaction through a user-enabled accessibility service",
+            description = "Perform a narrowly scoped, visible interaction through a user-enabled accessibility service. Operator build only: the sideload installable build does not declare an accessibility service because Play Protect blocks downloaded accessibility apps, so app control there is unavailable until the operator build is installed over ADB or through Play distribution",
             availability = CapabilityAvailability.NOT_IMPLEMENTED,
             effect = CapabilityEffect.APP_INTERACTION,
             retryPolicy = RetryPolicy.NEVER,

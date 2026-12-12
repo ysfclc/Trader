@@ -35,8 +35,8 @@ android {
         applicationId = "com.yusufculcu.trader"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.16.1"
+        versionCode = 19
+        versionName = "0.16.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -61,6 +61,11 @@ android {
             // cleaner long-term published build once the workflow can change.
             isDebuggable = false
             enableUnitTestCoverage = true
+            // Sideload build: src/debug/AndroidManifest.xml removes the
+            // accessibility service, because Play Protect automatically
+            // blocks internet-sideloaded apps that declare one. App control
+            // is operator-variant only; readiness text says so truthfully.
+            buildConfigField("boolean", "ACCESSIBILITY_INCLUDED", "false")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             if (stableDebugKeystore != null && !stableDebugPassword.isNullOrBlank()) {
@@ -69,6 +74,8 @@ android {
         }
         release {
             isMinifyEnabled = false
+            // Sideload-safe: no accessibility service declaration.
+            buildConfigField("boolean", "ACCESSIBILITY_INCLUDED", "false")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         // Future published sideload build once the CI workflow can be changed
@@ -82,7 +89,29 @@ android {
             initWith(getByName("release"))
             isDebuggable = false
             isMinifyEnabled = false
+            // Sideload build: src/installable/AndroidManifest.xml removes
+            // the accessibility service for Play Protect. No app control.
+            buildConfigField("boolean", "ACCESSIBILITY_INCLUDED", "false")
             applicationIdSuffix = ".debug"
+            signingConfig = if (stableDebugKeystore != null && !stableDebugPassword.isNullOrBlank()) {
+                signingConfigs.getByName("traderStableDebug")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+        }
+        // Full operator build: the only variant that declares
+        // TraderAccessibilityService, so it has real Android app control.
+        // Play Protect blocks internet-sideloaded accessibility apps, so
+        // this variant is for ADB install or Play distribution only, never
+        // a downloaded-APK sideload. Same package suffix and signing as the
+        // sideload builds, so it updates the same app in place.
+        create("operator") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            isMinifyEnabled = false
+            buildConfigField("boolean", "ACCESSIBILITY_INCLUDED", "true")
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-operator"
             signingConfig = if (stableDebugKeystore != null && !stableDebugPassword.isNullOrBlank()) {
                 signingConfigs.getByName("traderStableDebug")
             } else {
@@ -94,7 +123,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     testOptions { unitTests.isIncludeAndroidResources = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }

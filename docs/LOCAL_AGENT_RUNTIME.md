@@ -129,7 +129,7 @@ packet by card id and summary only.
 | Web search to evidence cards | Implemented | Existing DuckDuckGo adapter, compact cards with source URLs. Snippets are source claims, not verified facts. |
 | Browser open, observe, capture | Implemented | Visible Trader WebView, distilled DOM with stable refs, capture to evidence card. Blocked truthfully when the Browser tab is not open. |
 | Browser click and fill by ref | Implemented | Live re-resolution, label check, exact composer equality read-back. Commit-labelled clicks require approval. Device verification still open. |
-| Android app observe, open, click, set text, scroll, back | Implemented, device-only proof pending | AccessibilityService Yusuf enables in Android settings. Foreground visible operation, kill switch, package safety, sensitive-screen stops. Not yet proven on a physical phone. |
+| Android app observe, open, click, set text, scroll, back | Implemented in operator build only, device-only proof pending | Play Protect blocks internet-sideloaded apps declaring an accessibility service, proven on Yusuf's phone 2026-12-12, so sideload builds (debug, installable, release) remove the service declaration and report app control as not included. The operator variant declares the AccessibilityService Yusuf enables in Android settings, with foreground visible operation, kill switch, package safety and sensitive-screen stops, and must be installed over ADB or through Play distribution. Not yet proven on a physical phone. |
 | SUZEK search, read, propose | Implemented | Over the Room v18 graph through repository validation. Proposals land as observations labelled hypothesis. |
 | Frontier escalation packet | Implemented | Compact packet with provenance and unknowns, redaction and anonymity applied, exact preview and approval, paste with composer equality verification, reply captured as untrusted evidence and parsed into typed proposals only where JSON validates. Sending stays Yusuf's own action in the browser; auto-submit is deliberately not implemented. Provider login is not automated and not claimed. |
 | Operator UI in Field | Implemented | Goal entry, readiness, run and step state, exact approval payload with approve and reject, pause, takeover, stop, evidence cards, final result, manual search, read-only watches. |
@@ -204,9 +204,11 @@ Nothing below is claimed until checked on the device.
    steps journal with model id per step.
 5. Open the Browser tab, run a goal that opens a public page, observes it
    and captures evidence. Confirm refs tap the right elements.
-6. Enable the Trader accessibility service in Android settings. Run a goal
-   that opens a harmless app, observes, scrolls and goes back. Confirm the
-   kill switch stops control immediately.
+6. Operator build only, installed over ADB or through Play: enable the
+   Trader accessibility service in Android settings. Run a goal that opens
+   a harmless app, observes, scrolls and goes back. Confirm the kill
+   switch stops control immediately. The sideload build must instead show
+   app control as not included, with no accessibility settings button.
 7. Draft a message in a chat app through the agent. Confirm the exact
    payload approval appears before Send, reject once and confirm nothing
    was sent, then approve inside the recipient window and confirm one send.
