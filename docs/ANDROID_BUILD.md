@@ -17,18 +17,18 @@ The Gradle wrapper is committed. Do not replace it with an unpinned system Gradl
 Open the repository in Android Studio or run:
 
 ```bash
-./gradlew --no-daemon clean testDebugUnitTest assembleDebug lintDebug
+./gradlew --no-daemon clean testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug lintDebug
 ```
 
-The debug APK is written to:
+The APK CI publishes is written to:
 
 `app/build/outputs/apk/debug/app-debug.apk`
 
-The debug build has the stable application ID `com.yusufculcu.trader.debug` and version code 2 (`0.2.0-debug`). The package ID is intentionally unchanged across updates. When the dedicated Trader development keystore is configured in GitHub Actions, every installable debug APK is signed with that same certificate; Android can update the app in place and retain its Room database and app-private preferences. The debug key is not a production release identity.
+Android and Play Protect block debuggable sideloaded APKs on Yusuf's phone with no settings route around it, so the published APK must be non-debuggable. The existing CI workflow builds and uploads the `debug` variant, and the GitHub App integration cannot modify `.github/workflows/android.yml` (403 Resource not accessible by integration), so for now the `debug` build type itself is configured `isDebuggable = false`. It keeps the stable application ID `com.yusufculcu.trader.debug`, the `-debug` version name suffix and, in CI, the persistent Trader signing certificate, so it updates the existing app in place and retains its Room database and app-private preferences. Tradeoffs of publishing the debug variant: no debugger attach or `run-as` on the installed app, and `debugImplementation` dependencies (Compose tooling, UI test manifest) are still packaged. A dedicated non-debuggable `installable` build type also exists locally (`assembleInstallable`, output `app/build/outputs/apk/installable/app-installable.apk`, same application ID and signing) and becomes the published build once the workflow file can be changed to build and upload it instead.
 
 ## CI
 
-GitHub Actions runs the same Gradle tasks on pushes to `main`, `build/**` and `feature/**`, and on pull requests targeting `main` or `feature/**`. It uploads `trader-installable-apk` only when both `TRADER_KEYSTORE_BASE64` and `TRADER_KEYSTORE_PASSWORD` repository Actions secrets are configured. Without them, it uploads `trader-ci-debug-apk-not-for-installation`; that ephemeral CI signature must never be sideloaded as an update target.
+GitHub Actions runs the same Gradle tasks on pushes to `main`, `build/**` and `feature/**`, and on pull requests targeting `main` or `feature/**`. It uploads `trader-installable-apk` (currently the non-debuggable debug variant APK) only on a manual `workflow_dispatch` run with `approve_installable_apk=true` and only when both `TRADER_KEYSTORE_BASE64` and `TRADER_KEYSTORE_PASSWORD` repository Actions secrets are configured, so the APK carries the persistent Trader certificate. Without the secrets the APK would carry an ephemeral CI signature and must never be sideloaded as an update target.
 
 
 Robolectric tests use Maven Central's canonical `repo.maven.apache.org` host for Android SDK artifacts rather than the default `repo1.maven.org` checksum endpoint, which returned intermittent 404 responses in CI.

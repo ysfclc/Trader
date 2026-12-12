@@ -35,8 +35,8 @@ android {
         applicationId = "com.yusufculcu.trader"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "0.16.0"
+        versionCode = 18
+        versionName = "0.16.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -51,6 +51,15 @@ android {
     }
     buildTypes {
         debug {
+            // The existing CI workflow publishes this variant and cannot be
+            // changed by the GitHub App integration yet, so the published
+            // sideload APK must be non-debuggable here: Android and Play
+            // Protect block debuggable sideloaded APKs on Yusuf's phone with
+            // no settings route around it. Tradeoff: no debugger attach or
+            // run-as on this variant, and debugImplementation dependencies
+            // are still packaged. The installable variant below is the
+            // cleaner long-term published build once the workflow can change.
+            isDebuggable = false
             enableUnitTestCoverage = true
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
@@ -61,6 +70,24 @@ android {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // Future published sideload build once the CI workflow can be changed
+        // to build it: release-like and non-debuggable, but it must update the
+        // existing app in place, so it keeps the .debug application ID suffix
+        // and, in CI, the same persistent trader-upload signing key. Without
+        // the stable key (local builds) it falls back to the debug key so the
+        // variant still assembles. Until the workflow changes, CI publishes
+        // the non-debuggable debug variant above instead.
+        create("installable") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            isMinifyEnabled = false
+            applicationIdSuffix = ".debug"
+            signingConfig = if (stableDebugKeystore != null && !stableDebugPassword.isNullOrBlank()) {
+                signingConfigs.getByName("traderStableDebug")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
     compileOptions {
