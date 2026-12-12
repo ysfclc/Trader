@@ -639,4 +639,5 @@
     <string name="field_score">Score</string>
     <string name="field_value">Value</string>
     <string name="field_all_domains">All</string>
+    <string name="accessibility_service_description">Trader SUZEK operator hands and eyes. Only when you enable it and start a run, Trader reads the foreground app screen as a short list of labelled elements and can tap, type, scroll and go back for the goal you gave. Password fields are never read or typed. Sending, submitting, publishing, buying or deleting always asks you first with the exact payload. Turn this off any time here or with the kill switch in the Field tab.</string>
 </resources>

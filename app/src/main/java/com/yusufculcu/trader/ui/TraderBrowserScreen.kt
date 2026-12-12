@@ -47,6 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yusufculcu.trader.data.ProblemEntity
+import com.yusufculcu.trader.agent.BrowserController
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -313,6 +314,7 @@ fun TraderBrowserScreen(
             pendingFileCallback?.onReceiveValue(null)
             pendingFileCallback = null
             cookieManager.flush()
+            mainWebView?.let { BrowserController.unregister(it) }
             listOfNotNull(popupWebView, mainWebView).forEach { view ->
                 runCatching {
                     view.stopLoading()
@@ -482,6 +484,7 @@ fun TraderBrowserScreen(
                     val webView = WebView(ctx)
                     configureWebView(webView, true)
                     mainWebView = webView
+                    BrowserController.register(webView)
                     addView(
                         webView,
                         FrameLayout.LayoutParams(

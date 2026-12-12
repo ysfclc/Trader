@@ -639,4 +639,5 @@
     <string name="field_score">Wynik</string>
     <string name="field_value">Wartość</string>
     <string name="field_all_domains">Wszystkie</string>
+    <string name="accessibility_service_description">Ręce i oczy operatora SUZEK w Traderze. Tylko gdy włączysz tę usługę i uruchomisz zadanie, Trader odczytuje ekran aplikacji na pierwszym planie jako krótką listę oznaczonych elementów i może klikać, wpisywać, przewijać i cofać dla celu, który podałeś. Pola haseł nigdy nie są odczytywane ani wypełniane. Wysłanie, opublikowanie, zakup lub usunięcie zawsze najpierw pyta o dokładną treść. Wyłącz w każdej chwili tutaj albo wyłącznikiem awaryjnym w aplikacji.</string>
 </resources>

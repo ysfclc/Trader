@@ -639,4 +639,5 @@
     <string name="field_score">Puan</string>
     <string name="field_value">Değer</string>
     <string name="field_all_domains">Tümü</string>
+    <string name="accessibility_service_description">Trader SUZEK operatörünün elleri ve gözleri. Yalnızca sen etkinleştirip bir görev başlattığında Trader, ön plandaki uygulama ekranını etiketli öğelerin kısa bir listesi olarak okur ve verdiğin hedef için dokunabilir, yazabilir, kaydırabilir ve geri gidebilir. Şifre alanları asla okunmaz veya doldurulmaz. Gönderme, yayınlama, satın alma veya silme her zaman önce tam içeriği sorar. İstediğin zaman buradan veya uygulamadaki acil durdurma düğmesinden kapat.</string>
 </resources>

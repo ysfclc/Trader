@@ -867,9 +867,13 @@ interface FitAssessmentOverrideDao {
         SuzekAgentMessageEntity::class,
         SuzekGraphEventEntity::class,
         SuzekSourceInstanceEntity::class,
-        SuzekMissingSideTaskEntity::class
+        SuzekMissingSideTaskEntity::class,
+        AgentRunEntity::class,
+        AgentStepEntity::class,
+        AgentCardEntity::class,
+        AgentResponsibilityEntity::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = true
 )
 abstract class TraderDatabase : RoomDatabase() {
@@ -924,6 +928,10 @@ abstract class TraderDatabase : RoomDatabase() {
     abstract fun suzekGraphEventDao(): SuzekGraphEventDao
     abstract fun suzekSourceInstanceDao(): SuzekSourceInstanceDao
     abstract fun suzekMissingSideTaskDao(): SuzekMissingSideTaskDao
+    abstract fun agentRunDao(): AgentRunDao
+    abstract fun agentStepDao(): AgentStepDao
+    abstract fun agentCardDao(): AgentCardDao
+    abstract fun agentResponsibilityDao(): AgentResponsibilityDao
 }
 
 val MIGRATION_1_2 = object : Migration(1, 2) {

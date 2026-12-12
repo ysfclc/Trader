@@ -11,6 +11,32 @@ Each catalogue entry records a stable Trader ID, intended role, publisher, upstr
 | Qwen3 0.6B | Fast | 344.7 MB | `litert-community/Qwen3-0.6B` @ `e668717` |
 | Qwen3 1.7B | Analyst | 977.2 MB | `litert-community/Qwen3-1.7B` @ `87603f0` |
 | Qwen3 4B Thinking | Deep | 2,477.2 MB | `litert-community/Qwen3-4B-Thinking-2507` @ `f8ce479` |
+| Gemma 4 E2B IT | Router, extractor, analyst | 2,588.1 MB | `litert-community/gemma-4-E2B-it-litert-lm` @ `b3ca0d2f076785a8f4b2219ddbd2bdb99954eae1` |
+| Gemma 4 E4B IT | Analyst, deep | 3,659.5 MB | `litert-community/gemma-4-E4B-it-litert-lm` @ `2eee7ac325f20eb8c9ac1d0e972f7c84663062da` |
+
+Catalogue version 3 (2026-12-12) is organized around jobs, not model names: router/function caller, fast extractor, analyst, deep reasoning, embedding/retrieval, vision and speech. One model may fill several jobs. Yusuf can assign installed models per job or accept the recommended setup for his phone. Agent steps record the model that filled the job. Gemma 4 entries are Apache License 2.0 per upstream model card metadata, with the Gemma Prohibited Use Policy also applying; Trader uses them text only, vision and audio parts of the artifacts are not wired. Qwen3 license status still requires upstream model card review.
+
+Device fit uses measured total and available RAM, free storage, Android version and CPU architecture. The recommendation explains download size, storage after install and memory risk. Artifact size is never presented as RAM use and upstream benchmarks are never presented as this phone performance.
+
+The on-device self test measures load and first answer time, total latency, structured JSON action validity, tool choice, extraction and Turkish, Polish and English sample handling, with available RAM before and after. Results are stored locally with device model, Android SDK and runtime version, shown as catalogue badges and detail history, and no score exists before a test runs.
+
+Delete confirms the exact model and freed space. The active model cannot be deleted without choosing a replacement installed model or disabling local AI. Inference is serialized in the agent worker; Trader does not load several large models at once and never falls back silently to cloud. Frontier chat remains explicit escalation.
+
+Importing a user supplied .litertlm file is blocked in this version. Trader only runs catalogue models with pinned revision, size and SHA-256. A safe import needs hash display, size, source unknown warning, compatibility test and explicit activation, which is not built yet.
+
+## Candidates and research, not runnable
+
+These are shown in Model Hub separated from runnable models. None can be downloaded or activated.
+
+| Model | Jobs | Why blocked |
+|---|---|---|
+| Gemma 3 1B IT | Router, extractor | Gated on Hugging Face; Yusuf must accept the Gemma license signed in. Artifact values not verified from primary metadata. |
+| FunctionGemma 270M | Router | Base model needing fine-tuning for Trader tools; published fine-tune targets Google mobile-actions, is license gated, 1024 token context. |
+| Gemma 3n E2B / E4B | Analyst, vision, speech | Listed in official LiteRT-LM overview; exact artifact revision, size, SHA-256 and license not verified; multimodal adapters missing. |
+| Phi-4-mini | Analyst, deep | Listed in official LiteRT-LM overview; exact artifact not verified. |
+| Qwen2.5 1.5B Instruct | Extractor, analyst | Apache 2.0 ungated, exact LiteRT-LM artifact not verified from primary metadata; Qwen3 covers this class. |
+| EmbeddingGemma 2 | Embedding | Embedding only; Trader has no embedding adapter or vector index yet. |
+
 
 Artifact size is not RAM requirement or performance. The license status for each current entry deliberately requires upstream model-card review; Trader has not completed a license audit. Do not infer context length, language coverage, benchmarks or commercial permissions without source-backed verification.
 
@@ -30,7 +56,7 @@ Current update channel: `reviewed-pinned`. Trader records upstream repository an
 
 A catalogue update requires upstream model-card/license review, immutable revision pinning, independent artifact size/hash verification, LiteRT-LM compatibility checks, quality and structured-output tests, device memory/latency/thermal testing, and an explicit user install/update action. Keep a previously verified release available until the candidate passes acceptance.
 
-Automatic upstream polling, update-available notifications, rollback slots, model import/scan, accelerator selection and benchmark history remain future work. The UI must not imply these capabilities already exist.
+Automatic upstream polling, update-available notifications, rollback slots, model import/scan and accelerator selection remain future work. Benchmark history and per-job assignment shipped in catalogue version 3. The UI must not imply the remaining capabilities already exist.
 
 ## Device acceptance
 

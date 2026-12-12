@@ -91,7 +91,11 @@ class TraderBackupManager(
                     suzekAgentMessages = database.suzekAgentMessageDao().getAll(),
                     suzekGraphEvents = database.suzekGraphEventDao().getAll(),
                     suzekSourceInstances = database.suzekSourceInstanceDao().getAll(),
-                    suzekMissingSideTasks = database.suzekMissingSideTaskDao().getAll()
+                    suzekMissingSideTasks = database.suzekMissingSideTaskDao().getAll(),
+                    agentRuns = database.agentRunDao().getAll(),
+                    agentSteps = database.agentStepDao().getAll(),
+                    agentCards = database.agentCardDao().getAll(),
+                    agentResponsibilities = database.agentResponsibilityDao().getAll()
                 )
             }
             val cleartext = encodeSnapshot(snapshot).toByteArray(StandardCharsets.UTF_8)
@@ -155,6 +159,10 @@ class TraderBackupManager(
                     // SharedPreferences cannot join Room's transaction; apply settings first and compensate on DB failure.
                     discoverySourceStore?.replaceAll(snapshot.discoverySources)
                     database.withTransaction {
+                        database.agentCardDao().deleteAll()
+                        database.agentStepDao().deleteAll()
+                        database.agentRunDao().deleteAll()
+                        database.agentResponsibilityDao().deleteAll()
                         database.suzekCommissionEventDao().deleteAll()
                         database.suzekFeeAgreementDao().deleteAll()
                         database.suzekDealDao().deleteAll()
@@ -258,6 +266,10 @@ class TraderBackupManager(
                         database.suzekMissingSideTaskDao().insertAll(snapshot.suzekMissingSideTasks)
                         database.suzekGraphEventDao().insertAll(snapshot.suzekGraphEvents)
                         database.suzekAgentMessageDao().insertAll(snapshot.suzekAgentMessages)
+                        database.agentRunDao().insertAll(snapshot.agentRuns)
+                        database.agentStepDao().insertAll(snapshot.agentSteps)
+                        database.agentCardDao().insertAll(snapshot.agentCards)
+                        database.agentResponsibilityDao().insertAll(snapshot.agentResponsibilities)
                     }
                 } catch (failure: Throwable) {
                     if (previousSources != null) {
@@ -364,6 +376,10 @@ class TraderBackupManager(
             .put("suzekGraphEvents", jsonArray(snapshot.suzekGraphEvents, ::encodeSuzekGraphEvents))
             .put("suzekSourceInstances", jsonArray(snapshot.suzekSourceInstances, ::encodeSuzekSourceInstances))
             .put("suzekMissingSideTasks", jsonArray(snapshot.suzekMissingSideTasks, ::encodeSuzekMissingSideTasks))
+            .put("agentRuns", jsonArray(snapshot.agentRuns, ::encodeAgentRuns))
+            .put("agentSteps", jsonArray(snapshot.agentSteps, ::encodeAgentSteps))
+            .put("agentCards", jsonArray(snapshot.agentCards, ::encodeAgentCards))
+            .put("agentResponsibilities", jsonArray(snapshot.agentResponsibilities, ::encodeAgentResponsibilities))
         return root.toString()
     }
 
@@ -433,7 +449,11 @@ class TraderBackupManager(
             suzekAgentMessages = if (backupSchemaVersion >= 18) { require(root.has("suzekAgentMessages")) { "Backup is missing SUZEK suzekAgentMessages records." }; decodeArray(root, "suzekAgentMessages", ::decodeSuzekAgentMessages) } else emptyList(),
             suzekGraphEvents = if (backupSchemaVersion >= 18) { require(root.has("suzekGraphEvents")) { "Backup is missing SUZEK suzekGraphEvents records." }; decodeArray(root, "suzekGraphEvents", ::decodeSuzekGraphEvents) } else emptyList(),
             suzekSourceInstances = if (backupSchemaVersion >= 18) { require(root.has("suzekSourceInstances")) { "Backup is missing SUZEK suzekSourceInstances records." }; decodeArray(root, "suzekSourceInstances", ::decodeSuzekSourceInstances) } else emptyList(),
-            suzekMissingSideTasks = if (backupSchemaVersion >= 18) { require(root.has("suzekMissingSideTasks")) { "Backup is missing SUZEK suzekMissingSideTasks records." }; decodeArray(root, "suzekMissingSideTasks", ::decodeSuzekMissingSideTasks) } else emptyList()
+            suzekMissingSideTasks = if (backupSchemaVersion >= 18) { require(root.has("suzekMissingSideTasks")) { "Backup is missing SUZEK suzekMissingSideTasks records." }; decodeArray(root, "suzekMissingSideTasks", ::decodeSuzekMissingSideTasks) } else emptyList(),
+            agentRuns = if (backupSchemaVersion >= 19) { require(root.has("agentRuns")) { "Backup is missing agent run records." }; decodeArray(root, "agentRuns", ::decodeAgentRuns) } else emptyList(),
+            agentSteps = if (backupSchemaVersion >= 19) { require(root.has("agentSteps")) { "Backup is missing agent step records." }; decodeArray(root, "agentSteps", ::decodeAgentSteps) } else emptyList(),
+            agentCards = if (backupSchemaVersion >= 19) { require(root.has("agentCards")) { "Backup is missing agent card records." }; decodeArray(root, "agentCards", ::decodeAgentCards) } else emptyList(),
+            agentResponsibilities = if (backupSchemaVersion >= 19) { require(root.has("agentResponsibilities")) { "Backup is missing agent responsibility records." }; decodeArray(root, "agentResponsibilities", ::decodeAgentResponsibilities) } else emptyList()
         )
         validateSnapshot(snapshot)
         return snapshot
@@ -443,7 +463,7 @@ class TraderBackupManager(
         val rowCount = snapshot.problems.size.toLong() + snapshot.planSteps.size +
             snapshot.activityEvents.size + snapshot.evidence.size + snapshot.opportunities.size + snapshot.workflowRuns.size +
             snapshot.workflowSteps.size + snapshot.workflowEvents.size + snapshot.discoverySources.size + snapshot.proofAssets.size + snapshot.discoveryStrategies.size + snapshot.discoveryRuns.size + snapshot.sourceRuns.size + snapshot.discoveryDocuments.size + snapshot.organizations.size + snapshot.organizationSources.size + snapshot.organizationClaims.size + snapshot.organizationPeople.size + snapshot.organizationPersonAliases.size + snapshot.organizationPersonIdentityDecisions.size + snapshot.buyerRequirements.size + snapshot.buyerRequirementItems.size + snapshot.buyerRequirementEvidence.size + snapshot.supplierOffers.size + snapshot.supplierOfferItems.size + snapshot.supplierOfferEvidence.size + snapshot.sourcingReviews.size + snapshot.businessActivityEvents.size + snapshot.products.size + snapshot.productEvidence.size + snapshot.fitAssessments.size +
-            snapshot.fitAssessmentEvidence.size + snapshot.fitAssessmentOverrides.size + snapshot.suzekEntities.size + snapshot.suzekEntityRoles.size + snapshot.suzekObservations.size + snapshot.suzekClaims.size + snapshot.suzekRelationships.size + snapshot.suzekNeeds.size + snapshot.suzekCapabilities.size + snapshot.suzekOffers.size + snapshot.suzekMatches.size + snapshot.suzekMatchDecisions.size + snapshot.suzekOpportunities.size + snapshot.suzekIntroductions.size + snapshot.suzekDeals.size + snapshot.suzekFeeAgreements.size + snapshot.suzekCommissionEvents.size + snapshot.suzekAgentMessages.size + snapshot.suzekGraphEvents.size + snapshot.suzekSourceInstances.size + snapshot.suzekMissingSideTasks.size
+            snapshot.fitAssessmentEvidence.size + snapshot.fitAssessmentOverrides.size + snapshot.suzekEntities.size + snapshot.suzekEntityRoles.size + snapshot.suzekObservations.size + snapshot.suzekClaims.size + snapshot.suzekRelationships.size + snapshot.suzekNeeds.size + snapshot.suzekCapabilities.size + snapshot.suzekOffers.size + snapshot.suzekMatches.size + snapshot.suzekMatchDecisions.size + snapshot.suzekOpportunities.size + snapshot.suzekIntroductions.size + snapshot.suzekDeals.size + snapshot.suzekFeeAgreements.size + snapshot.suzekCommissionEvents.size + snapshot.suzekAgentMessages.size + snapshot.suzekGraphEvents.size + snapshot.suzekSourceInstances.size + snapshot.suzekMissingSideTasks.size + snapshot.agentRuns.size + snapshot.agentSteps.size + snapshot.agentCards.size + snapshot.agentResponsibilities.size
         require(rowCount <= MAX_ROWS) { "Backup contains more records than this version supports." }
 
         fun unique(values: List<String>, label: String) {
@@ -1103,6 +1123,15 @@ class TraderBackupManager(
     private fun decodeSuzekMissingSideTasks(o: JSONObject) = SuzekMissingSideTaskEntity(id = o.getString("id"), direction = o.getString("direction"), domain = o.getString("domain"), needId = o.stringOrNull("needId"), capabilityId = o.stringOrNull("capabilityId"), objective = o.getString("objective"), strategyRef = o.stringOrNull("strategyRef"), status = o.getString("status"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
 
 
+    private fun encodeAgentRuns(row: AgentRunEntity) = json("id" to row.id, "goal" to row.goal, "status" to row.status, "surface" to row.surface, "stepCount" to row.stepCount, "maxSteps" to row.maxSteps, "modelId" to row.modelId, "recipientTimeZone" to row.recipientTimeZone, "urgent" to row.urgent, "activeConversation" to row.activeConversation, "finalSummary" to row.finalSummary, "blocker" to row.blocker, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeAgentRuns(o: JSONObject) = AgentRunEntity(id = o.getString("id"), goal = o.getString("goal"), status = o.getString("status"), surface = o.getString("surface"), stepCount = o.getInt("stepCount"), maxSteps = o.getInt("maxSteps"), modelId = o.stringOrNull("modelId"), recipientTimeZone = o.stringOrNull("recipientTimeZone"), urgent = o.getBoolean("urgent"), activeConversation = o.getBoolean("activeConversation"), finalSummary = o.getString("finalSummary"), blocker = o.getString("blocker"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+    private fun encodeAgentSteps(row: AgentStepEntity) = json("id" to row.id, "runId" to row.runId, "stepIndex" to row.stepIndex, "toolId" to row.toolId, "argsJson" to row.argsJson, "why" to row.why, "status" to row.status, "effectClass" to row.effectClass, "approvalHash" to row.approvalHash, "approvalPayload" to row.approvalPayload, "resultSummary" to row.resultSummary, "observationSummary" to row.observationSummary, "cardIdsJson" to row.cardIdsJson, "modelId" to row.modelId, "error" to row.error, "startedAt" to row.startedAt, "finishedAt" to row.finishedAt)
+    private fun decodeAgentSteps(o: JSONObject) = AgentStepEntity(id = o.getString("id"), runId = o.getString("runId"), stepIndex = o.getInt("stepIndex"), toolId = o.getString("toolId"), argsJson = o.getString("argsJson"), why = o.getString("why"), status = o.getString("status"), effectClass = o.getString("effectClass"), approvalHash = o.stringOrNull("approvalHash"), approvalPayload = o.stringOrNull("approvalPayload"), resultSummary = o.getString("resultSummary"), observationSummary = o.getString("observationSummary"), cardIdsJson = o.getString("cardIdsJson"), modelId = o.stringOrNull("modelId"), error = o.getString("error"), startedAt = o.getLong("startedAt"), finishedAt = o.longOrNull("finishedAt"))
+    private fun encodeAgentCards(row: AgentCardEntity) = json("id" to row.id, "runId" to row.runId, "kind" to row.kind, "title" to row.title, "summary" to row.summary, "sourceUrl" to row.sourceUrl, "provenance" to row.provenance, "claimClass" to row.claimClass, "rawContent" to row.rawContent, "createdAt" to row.createdAt)
+    private fun decodeAgentCards(o: JSONObject) = AgentCardEntity(id = o.getString("id"), runId = o.getString("runId"), kind = o.getString("kind"), title = o.getString("title"), summary = o.getString("summary"), sourceUrl = o.stringOrNull("sourceUrl"), provenance = o.getString("provenance"), claimClass = o.getString("claimClass"), rawContent = o.getString("rawContent"), createdAt = o.getLong("createdAt"))
+    private fun encodeAgentResponsibilities(row: AgentResponsibilityEntity) = json("id" to row.id, "title" to row.title, "goal" to row.goal, "scope" to row.scope, "intervalMillis" to row.intervalMillis, "readOnly" to row.readOnly, "maxStepsPerRun" to row.maxStepsPerRun, "quietStartHour" to row.quietStartHour, "quietEndHour" to row.quietEndHour, "cooldownMillis" to row.cooldownMillis, "notifyPolicy" to row.notifyPolicy, "enabled" to row.enabled, "lastRunAt" to row.lastRunAt, "nextDueAt" to row.nextDueAt, "createdAt" to row.createdAt)
+    private fun decodeAgentResponsibilities(o: JSONObject) = AgentResponsibilityEntity(id = o.getString("id"), title = o.getString("title"), goal = o.getString("goal"), scope = o.getString("scope"), intervalMillis = o.getLong("intervalMillis"), readOnly = o.getBoolean("readOnly"), maxStepsPerRun = o.getInt("maxStepsPerRun"), quietStartHour = o.getInt("quietStartHour"), quietEndHour = o.getInt("quietEndHour"), cooldownMillis = o.getLong("cooldownMillis"), notifyPolicy = o.getString("notifyPolicy"), enabled = o.getBoolean("enabled"), lastRunAt = o.longOrNull("lastRunAt"), nextDueAt = o.getLong("nextDueAt"), createdAt = o.getLong("createdAt"))
+
     /** Self referencing rows insert parent first so foreign keys hold in any snapshot order. */
     private fun <T> parentFirst(rows: List<T>, id: (T) -> String, parentId: (T) -> String?): List<T> {
         val byId = rows.associateBy(id)
@@ -1179,13 +1208,17 @@ class TraderBackupManager(
         val suzekAgentMessages: List<SuzekAgentMessageEntity> = emptyList(),
         val suzekGraphEvents: List<SuzekGraphEventEntity> = emptyList(),
         val suzekSourceInstances: List<SuzekSourceInstanceEntity> = emptyList(),
-        val suzekMissingSideTasks: List<SuzekMissingSideTaskEntity> = emptyList()
+        val suzekMissingSideTasks: List<SuzekMissingSideTaskEntity> = emptyList(),
+        val agentRuns: List<AgentRunEntity> = emptyList(),
+        val agentSteps: List<AgentStepEntity> = emptyList(),
+        val agentCards: List<AgentCardEntity> = emptyList(),
+        val agentResponsibilities: List<AgentResponsibilityEntity> = emptyList()
     )
 
     companion object {
         private const val MIN_SNAPSHOT_VERSION = 1
-        private const val SNAPSHOT_VERSION = 14
-        private const val DATABASE_SCHEMA_VERSION = 18
+        private const val SNAPSHOT_VERSION = 15
+        private const val DATABASE_SCHEMA_VERSION = 19
         private const val MIN_SUPPORTED_DATABASE_SCHEMA_VERSION = 3
         private const val FORMAT_VERSION: Byte = 1
         private val MAGIC = "TRDBKUP!".toByteArray(StandardCharsets.US_ASCII)

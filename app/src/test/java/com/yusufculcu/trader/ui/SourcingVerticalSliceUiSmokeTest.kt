@@ -35,7 +35,12 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = TraderApplication::class)
+// Height qualifier only: combining w411dp-h891dp makes any AlertDialog
+// containing a text field enter an infinite measure/layout loop in the
+// dialog window under Robolectric (verified with a minimal dialog: w+h
+// loops, h alone idles) and Compose never gets idle. h891dp alone keeps a
+// realistic phone height for this journey without the loop.
+@Config(sdk = [34], application = TraderApplication::class, qualifiers = "h891dp")
 class SourcingVerticalSliceUiSmokeTest {
 
     @get:Rule
@@ -130,11 +135,13 @@ class SourcingVerticalSliceUiSmokeTest {
             }
         }
 
-        // Real bottom navigation -> Companies workspace -> buyer dossier.
+        // Consolidated navigation: Work destination -> Pipeline view -> Companies.
+        composeRule.onNodeWithTag("tab-work").performClick()
         composeRule.onNodeWithTag("tab-pipeline").performClick()
         composeRule.onNodeWithTag("pipeline-companies").performClick()
         awaitClickableText("Buyer Co")
         composeRule.onNode(hasClickAction() and hasText("Buyer Co", substring = true)).performClick()
+        composeRule.waitForIdle()
         awaitTag("buyer-add-requirement")
 
         // Create a buyer requirement and a structured requirement line item.

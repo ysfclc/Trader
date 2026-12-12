@@ -66,7 +66,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun SuzekFieldScreen(
     repository: SuzekRepository,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    agentOperator: com.yusufculcu.trader.agent.AgentOperatorController? = null,
+    onOpenBrowser: () -> Unit = {},
+    onOpenModels: () -> Unit = {}
 ) {
     val entities by repository.observeEntities().collectAsState(initial = emptyList())
     val needs by repository.observeNeeds().collectAsState(initial = emptyList())
@@ -136,6 +139,15 @@ fun SuzekFieldScreen(
                 )
                 Text(stringResource(R.string.field_tagline), color = MaterialTheme.colorScheme.primary)
                 Text(stringResource(R.string.field_plain_line), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (agentOperator != null) {
+            item {
+                AgentOperatorSection(
+                    controller = agentOperator,
+                    onOpenBrowser = onOpenBrowser,
+                    onOpenModels = onOpenModels
+                )
             }
         }
         item {

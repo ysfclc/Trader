@@ -48,6 +48,105 @@ class TraderModelStore(context: Context) {
     }
     fun activeModelFile(): File? = activeModelId()?.let { installedFile(TraderModelCatalog.find(it)!!) }
 
+    /** Per-job assignment. Falls back to the active model when a job has no assignment. */
+    fun assignedModelId(job: ModelJob): String? {
+        val assigned = prefs.getString("job_${job.name}", null)
+        val spec = assigned?.let { TraderModelCatalog.find(it) }
+        if (spec != null && job in spec.jobs && installedFile(spec) != null) return spec.id
+        return activeModelId()
+    }
+
+    fun assignJob(job: ModelJob, modelId: String): Boolean {
+        val spec = TraderModelCatalog.find(modelId) ?: return false
+        if (job !in spec.jobs || installedFile(spec) == null) return false
+        prefs.edit().putString("job_${job.name}", modelId).apply()
+        return true
+    }
+
+    fun applyRecommendation(recommendation: Recommendation): Int {
+        var applied = 0
+        for ((job, modelId) in recommendation.jobAssignments) if (assignJob(job, modelId)) applied++
+        return applied
+    }
+
+    fun installedIds(): Set<String> = TraderModelCatalog.entries.filter { installedFile(it) != null }.map { it.id }.toSet()
+
+    fun storageUsedBytes(): Long = dir.listFiles()?.sumOf { it.length() } ?: 0L
+
+    fun deviceProfile(): DeviceProfile = DeviceProfile.measure(app, dir)
+
+    sealed interface DeleteResult {
+        data class Deleted(val freedBytes: Long) : DeleteResult
+        data class Blocked(val reason: String) : DeleteResult
+    }
+
+    /**
+     * Deletes an installed model. The active model cannot be deleted unless a replacement
+     * installed model is chosen or local AI is explicitly disabled.
+     */
+    fun deleteModel(id: String, replacementId: String? = null, disableLocalAi: Boolean = false): DeleteResult {
+        val spec = TraderModelCatalog.find(id) ?: return DeleteResult.Blocked("Unknown model.")
+        if (states.value[id]?.status == Status.DOWNLOADING || states.value[id]?.status == Status.VERIFYING) {
+            return DeleteResult.Blocked("Pause the download before deleting ${spec.name}.")
+        }
+        if (activeModelId() == id) {
+            when {
+                replacementId != null && replacementId != id -> {
+                    if (!setActiveModel(replacementId)) return DeleteResult.Blocked("Replacement model is not installed and verified.")
+                }
+                disableLocalAi -> prefs.edit().remove("active_model").apply()
+                else -> return DeleteResult.Blocked("${spec.name} is the active model. Choose a replacement or disable local AI first.")
+            }
+        }
+        var freed = 0L
+        for (suffix in listOf("", ".sha256", ".part")) {
+            val file = File(dir, spec.fileName + suffix)
+            if (file.exists()) { freed += file.length(); file.delete() }
+        }
+        val editor = prefs.edit()
+        for (job in ModelJob.entries) if (prefs.getString("job_${job.name}", null) == id) editor.remove("job_${job.name}")
+        editor.apply()
+        publish(id, ModelState(Status.NOT_INSTALLED, 0f, "Deleted; freed ${formatBytes(freed)}"))
+        return DeleteResult.Deleted(freed)
+    }
+
+    fun recordBenchmark(benchmark: ModelBenchmark) {
+        val history = benchmarkHistory(benchmark.modelId).toMutableList()
+        history.add(0, benchmark)
+        val trimmed = history.take(20)
+        val json = org.json.JSONArray()
+        for (item in trimmed) json.put(org.json.JSONObject().apply {
+            put("modelId", item.modelId); put("ranAt", item.ranAtEpochMs); put("device", item.deviceModel)
+            put("sdk", item.androidSdk); put("runtime", item.runtimeVersion)
+            put("firstMs", item.loadAndFirstAnswerMs); put("totalMs", item.totalMs)
+            put("json", item.jsonActionValid); put("tool", item.toolChoiceValid); put("extract", item.extractionValid)
+            put("tr", item.turkishHandled); put("pl", item.polishHandled); put("en", item.englishHandled)
+            put("ramBefore", item.availableRamBeforeBytes); put("ramAfter", item.availableRamAfterBytes)
+            put("failure", item.failure)
+        })
+        prefs.edit().putString("benchmarks_${benchmark.modelId}", json.toString()).apply()
+    }
+
+    fun benchmarkHistory(modelId: String): List<ModelBenchmark> {
+        val raw = prefs.getString("benchmarks_$modelId", null) ?: return emptyList()
+        return runCatching {
+            val array = org.json.JSONArray(raw)
+            (0 until array.length()).map { index ->
+                val item = array.getJSONObject(index)
+                ModelBenchmark(
+                    modelId = item.optString("modelId", modelId), ranAtEpochMs = item.optLong("ranAt"),
+                    deviceModel = item.optString("device"), androidSdk = item.optInt("sdk"),
+                    runtimeVersion = item.optString("runtime"), loadAndFirstAnswerMs = item.optLong("firstMs"),
+                    totalMs = item.optLong("totalMs"), jsonActionValid = item.optBoolean("json"),
+                    toolChoiceValid = item.optBoolean("tool"), extractionValid = item.optBoolean("extract"),
+                    turkishHandled = item.optBoolean("tr"), polishHandled = item.optBoolean("pl"),
+                    englishHandled = item.optBoolean("en"), availableRamBeforeBytes = item.optLong("ramBefore"),
+                    availableRamAfterBytes = item.optLong("ramAfter"), failure = item.optString("failure"),
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
     fun installedFile(spec: TraderModelSpec): File? {
         val file = File(dir, spec.fileName)
         val sidecar = File(dir, spec.fileName + ".sha256")

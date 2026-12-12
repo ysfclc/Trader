@@ -75,7 +75,17 @@ import java.util.Date
 import java.util.Calendar
 import java.util.Locale
 
-private enum class AppTab { INBOX, DISCOVER, SOURCING, PIPELINE, ACTIVITY, BROWSER, AI, FIELD }
+/**
+ * Five primary destinations. One operating workspace, not a tab per entity:
+ * Operate (needs Yusuf, goal composer, approvals, best matches), Discover,
+ * Work (Pipeline, Inbox, Sourcing as filtered views), Live (Browser and
+ * activity), More (Field graph, Models). Every earlier surface stays
+ * reachable; nothing was deleted.
+ */
+private enum class AppTab { OPERATE, DISCOVER, WORK, LIVE, MORE }
+private enum class WorkSection { PIPELINE, INBOX, SOURCING }
+private enum class LiveSection { BROWSER, ACTIVITY }
+private enum class MoreSection { HOME, FIELD, MODELS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,7 +99,10 @@ fun TraderApp(
     val events by viewModel.activity.collectAsState()
     val businessEvents by viewModel.businessActivity.collectAsState()
     val opportunities by viewModel.opportunities.collectAsState()
-    var tab by rememberSaveable { mutableStateOf(AppTab.DISCOVER) }
+    var tab by rememberSaveable { mutableStateOf(AppTab.OPERATE) }
+    var workSection by rememberSaveable { mutableStateOf(WorkSection.PIPELINE) }
+    var liveSection by rememberSaveable { mutableStateOf(LiveSection.BROWSER) }
+    var moreSection by rememberSaveable { mutableStateOf(MoreSection.HOME) }
     var pipelineSection by rememberSaveable { mutableStateOf(PipelineWorkspaceSection.OPPORTUNITIES) }
     var requestedBrowserUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDiscoveryDocument by remember { mutableStateOf<DiscoveryDocument?>(null) }
@@ -164,18 +177,15 @@ fun TraderApp(
         },
         bottomBar = {
             if (selected == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                NavigationBarItem(tab == AppTab.INBOX, { tab = AppTab.INBOX }, icon = { Icon(Icons.Rounded.Inbox, null) }, label = { Text(stringResource(R.string.inbox)) })
-                NavigationBarItem(tab == AppTab.DISCOVER, { tab = AppTab.DISCOVER }, icon = { Icon(Icons.Rounded.Search, null) }, label = { Text(stringResource(R.string.discover_nav)) })
-                NavigationBarItem(tab == AppTab.SOURCING, { tab = AppTab.SOURCING }, modifier = Modifier.testTag("tab-sourcing"), icon = { Icon(Icons.Rounded.Inventory2, null) }, label = { Text(stringResource(R.string.sourcing_nav)) })
-                NavigationBarItem(tab == AppTab.PIPELINE, { tab = AppTab.PIPELINE }, modifier = Modifier.testTag("tab-pipeline"), icon = { Icon(Icons.Rounded.BusinessCenter, null) }, label = { Text(stringResource(R.string.pipeline)) })
-                NavigationBarItem(tab == AppTab.ACTIVITY, { tab = AppTab.ACTIVITY }, icon = { Icon(Icons.Rounded.Timeline, null) }, label = { Text(stringResource(R.string.activity)) })
-                NavigationBarItem(tab == AppTab.BROWSER, { tab = AppTab.BROWSER }, icon = { Icon(Icons.Rounded.Public, null) }, label = { Text("Browser") })
-                NavigationBarItem(tab == AppTab.AI, { tab = AppTab.AI }, icon = { Text("AI") }, label = { Text("Models") })
-                NavigationBarItem(tab == AppTab.FIELD, { tab = AppTab.FIELD }, modifier = Modifier.testTag("tab-field"), icon = { Icon(Icons.Rounded.Timeline, null) }, label = { Text(stringResource(R.string.field_nav)) })
+                NavigationBarItem(tab == AppTab.OPERATE, { tab = AppTab.OPERATE }, modifier = Modifier.testTag("tab-operate"), icon = { Icon(Icons.Rounded.CheckCircle, contentDescription = "Operate") }, label = { Text("Operate") })
+                NavigationBarItem(tab == AppTab.DISCOVER, { tab = AppTab.DISCOVER }, modifier = Modifier.testTag("tab-discover"), icon = { Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.discover_nav)) }, label = { Text(stringResource(R.string.discover_nav)) })
+                NavigationBarItem(tab == AppTab.WORK, { tab = AppTab.WORK }, modifier = Modifier.testTag("tab-work"), icon = { Icon(Icons.Rounded.BusinessCenter, contentDescription = "Work") }, label = { Text("Work") })
+                NavigationBarItem(tab == AppTab.LIVE, { tab = AppTab.LIVE }, modifier = Modifier.testTag("tab-live"), icon = { Icon(Icons.Rounded.Public, contentDescription = "Live") }, label = { Text("Live") })
+                NavigationBarItem(tab == AppTab.MORE, { tab = AppTab.MORE }, modifier = Modifier.testTag("tab-more"), icon = { Icon(Icons.Rounded.MoreVert, contentDescription = "More") }, label = { Text("More") })
             }
         },
         floatingActionButton = {
-            if (selected == null && tab == AppTab.INBOX && !showArchived) FloatingActionButton(
+            if (selected == null && tab == AppTab.WORK && workSection == WorkSection.INBOX && !showArchived) FloatingActionButton(
                 onClick = { showCreate = true },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -189,11 +199,12 @@ fun TraderApp(
                 onBack = { selectedId = null },
                 modifier = Modifier.padding(padding)
             )
-            tab == AppTab.INBOX -> InboxContent(
-                problems = if (showArchived) archivedProblems else problems,
-                showArchived = showArchived,
-                onShowArchived = { showArchived = it },
-                onOpen = { selectedId = it.id },
+            tab == AppTab.OPERATE -> OperateScreen(
+                controller = (context.applicationContext as TraderApplication).agentOperator,
+                suzekRepository = (context.applicationContext as TraderApplication).suzekRepository,
+                onOpenBrowser = { liveSection = LiveSection.BROWSER; tab = AppTab.LIVE },
+                onOpenModels = { moreSection = MoreSection.MODELS; tab = AppTab.MORE },
+                onOpenField = { moreSection = MoreSection.FIELD; tab = AppTab.MORE },
                 modifier = Modifier.padding(padding)
             )
             tab == AppTab.DISCOVER -> DiscoveryScreen(
@@ -201,45 +212,108 @@ fun TraderApp(
                 sourceStore = (context.applicationContext as TraderApplication).discoverySourceStore,
                 runRepository = (context.applicationContext as TraderApplication).discoveryRunRepository,
                 strategyRepository = (context.applicationContext as TraderApplication).discoveryStrategyRepository,
-                onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.BROWSER },
-                onCreateOrganizationFromDiscovery = { document -> pendingDiscoveryDocument = document; pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); tab = AppTab.PIPELINE },
+                onOpenSource = { url -> requestedBrowserUrl = url; liveSection = LiveSection.BROWSER; tab = AppTab.LIVE },
+                onCreateOrganizationFromDiscovery = { document -> pendingDiscoveryDocument = document; pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); workSection = WorkSection.PIPELINE; tab = AppTab.WORK },
                 modifier = Modifier.padding(padding)
             )
-            tab == AppTab.BROWSER -> TraderBrowserScreen(
-                modifier = Modifier.padding(padding),
-                initialUrl = requestedBrowserUrl,
-                onInitialUrlHandled = { requestedBrowserUrl = null },
-                problems = problems,
-                onSaveCapture = { problemId, title, url, content, onSaved ->
-                    viewModel.captureBrowserPage(problemId, title, url, content, onSaved)
+            tab == AppTab.WORK -> Column(Modifier.padding(padding)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = workSection == WorkSection.PIPELINE,
+                        onClick = { workSection = WorkSection.PIPELINE },
+                        label = { Text(stringResource(R.string.pipeline)) },
+                        modifier = Modifier.testTag("tab-pipeline")
+                    )
+                    FilterChip(
+                        selected = workSection == WorkSection.INBOX,
+                        onClick = { workSection = WorkSection.INBOX },
+                        label = { Text(stringResource(R.string.inbox)) },
+                        modifier = Modifier.testTag("tab-inbox")
+                    )
+                    FilterChip(
+                        selected = workSection == WorkSection.SOURCING,
+                        onClick = { workSection = WorkSection.SOURCING },
+                        label = { Text(stringResource(R.string.sourcing_nav)) },
+                        modifier = Modifier.testTag("tab-sourcing")
+                    )
                 }
-            )
-            tab == AppTab.AI -> TraderModelHubScreen(Modifier.padding(padding))
-            tab == AppTab.SOURCING -> SourcingDeskScreen(
-                buyerRepository = (context.applicationContext as TraderApplication).buyerRequirementRepository,
-                supplierRepository = (context.applicationContext as TraderApplication).supplierOfferRepository,
-                organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
-                onOpenCompanies = { pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); tab = AppTab.PIPELINE },
-                modifier = Modifier.padding(padding)
-            )
-            tab == AppTab.PIPELINE -> PipelineWorkspaceContent(
-                opportunities = opportunities,
-                onOpenOpportunity = { selectedId = it.id },
-                organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
-                strategyRepository = (context.applicationContext as TraderApplication).discoveryStrategyRepository,
-                fitAssessmentRepository = (context.applicationContext as TraderApplication).fitAssessmentRepository,
-                incomingDocument = pendingDiscoveryDocument,
-                onIncomingDocumentHandled = { pendingDiscoveryDocument = null },
-                section = pipelineSection,
-                onSectionChange = { pipelineSection = it },
-                onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.BROWSER },
-                modifier = Modifier.padding(padding)
-            )
-            tab == AppTab.FIELD -> SuzekFieldScreen(
-                repository = (context.applicationContext as TraderApplication).suzekRepository,
-                modifier = Modifier.padding(padding)
-            )
-            else -> ActivityContent(events, businessEvents, Modifier.padding(padding))
+                when (workSection) {
+                    WorkSection.PIPELINE -> PipelineWorkspaceContent(
+                        opportunities = opportunities,
+                        onOpenOpportunity = { selectedId = it.id },
+                        organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
+                        strategyRepository = (context.applicationContext as TraderApplication).discoveryStrategyRepository,
+                        fitAssessmentRepository = (context.applicationContext as TraderApplication).fitAssessmentRepository,
+                        incomingDocument = pendingDiscoveryDocument,
+                        onIncomingDocumentHandled = { pendingDiscoveryDocument = null },
+                        section = pipelineSection,
+                        onSectionChange = { pipelineSection = it },
+                        onOpenSource = { url -> requestedBrowserUrl = url; liveSection = LiveSection.BROWSER; tab = AppTab.LIVE },
+                        modifier = Modifier.weight(1f)
+                    )
+                    WorkSection.INBOX -> InboxContent(
+                        problems = if (showArchived) archivedProblems else problems,
+                        showArchived = showArchived,
+                        onShowArchived = { showArchived = it },
+                        onOpen = { selectedId = it.id },
+                        modifier = Modifier.weight(1f)
+                    )
+                    WorkSection.SOURCING -> SourcingDeskScreen(
+                        buyerRepository = (context.applicationContext as TraderApplication).buyerRequirementRepository,
+                        supplierRepository = (context.applicationContext as TraderApplication).supplierOfferRepository,
+                        organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
+                        onOpenCompanies = { pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); workSection = WorkSection.PIPELINE },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            tab == AppTab.LIVE -> Column(Modifier.padding(padding)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = liveSection == LiveSection.BROWSER,
+                        onClick = { liveSection = LiveSection.BROWSER },
+                        label = { Text("Browser") },
+                        modifier = Modifier.testTag("tab-browser")
+                    )
+                    FilterChip(
+                        selected = liveSection == LiveSection.ACTIVITY,
+                        onClick = { liveSection = LiveSection.ACTIVITY },
+                        label = { Text(stringResource(R.string.activity)) },
+                        modifier = Modifier.testTag("tab-activity")
+                    )
+                }
+                when (liveSection) {
+                    LiveSection.BROWSER -> TraderBrowserScreen(
+                        modifier = Modifier.weight(1f),
+                        initialUrl = requestedBrowserUrl,
+                        onInitialUrlHandled = { requestedBrowserUrl = null },
+                        problems = problems,
+                        onSaveCapture = { problemId, title, url, content, onSaved ->
+                            viewModel.captureBrowserPage(problemId, title, url, content, onSaved)
+                        }
+                    )
+                    LiveSection.ACTIVITY -> ActivityContent(events, businessEvents, Modifier.weight(1f))
+                }
+            }
+            else -> when (moreSection) {
+                MoreSection.FIELD -> SuzekFieldScreen(
+                    repository = (context.applicationContext as TraderApplication).suzekRepository,
+                    modifier = Modifier.padding(padding)
+                )
+                MoreSection.MODELS -> TraderModelHubScreen(Modifier.padding(padding))
+                MoreSection.HOME -> MoreHome(
+                    onOpenField = { moreSection = MoreSection.FIELD },
+                    onOpenModels = { moreSection = MoreSection.MODELS },
+                    onBackup = { showBackupDialog = true },
+                    modifier = Modifier.padding(padding)
+                )
+            }
         }
     }
 
@@ -1450,3 +1524,52 @@ private fun isBeforeToday(time: Long): Boolean {
 private fun formatDateOnly(time: Long): String = SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(time))
 
 private fun formatDate(time: Long): String = SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(Date(time))
+
+
+/** More: every remaining surface, named in human language, no dead ends. */
+@Composable
+private fun MoreHome(
+    onOpenField: () -> Unit,
+    onOpenModels: () -> Unit,
+    onBackup: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag("more-home"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("More", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(
+            "The graph, the local models and your backup. Daily work starts in Operate.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Card(Modifier.fillMaxWidth().clickable { onOpenField() }.testTag("tab-field")) {
+            Column(Modifier.padding(16.dp)) {
+                Text(stringResource(R.string.field_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    "Who looks for what, who offers what, matches, introductions, deals and commission evidence.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        Card(Modifier.fillMaxWidth().clickable { onOpenModels() }.testTag("tab-models")) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Local models", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    "Install and verify the on-device model the operator uses. No model means no agent runs and no silent cloud fallback.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        Card(Modifier.fillMaxWidth().clickable { onBackup() }.testTag("more-backup")) {
+            Column(Modifier.padding(16.dp)) {
+                Text(stringResource(R.string.backup_restore), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    "Encrypted backup of every Trader record, including agent runs and evidence.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}

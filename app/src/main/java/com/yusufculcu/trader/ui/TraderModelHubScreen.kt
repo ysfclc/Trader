@@ -2,228 +2,435 @@ package com.yusufculcu.trader.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import com.yusufculcu.trader.TraderApplication
+import com.yusufculcu.trader.ai.CandidateModel
+import com.yusufculcu.trader.ai.FitLevel
+import com.yusufculcu.trader.ai.ModelFitEvaluator
+import com.yusufculcu.trader.ai.ModelJob
+import com.yusufculcu.trader.ai.ModelSelfTest
 import com.yusufculcu.trader.ai.TraderModelCatalog
+import com.yusufculcu.trader.ai.TraderModelSpec
 import com.yusufculcu.trader.ai.TraderModelStore
 import com.yusufculcu.trader.ai.TraderModelUpdateChecker
-import com.yusufculcu.trader.ai.CandidateVerificationStatus
-import com.yusufculcu.trader.ai.ModelSourceStatus
-import com.yusufculcu.trader.ai.ModelUpdateResult
+import kotlinx.coroutines.launch
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TraderModelHubScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val app = context.applicationContext as TraderApplication
     val store = remember(app) { app.modelStore }
     val states by store.states.collectAsState()
-    var activeId by remember { mutableStateOf(store.activeModelId()) }
     val scope = rememberCoroutineScope()
-    var testOutput by remember { mutableStateOf("") }
-    var testing by remember { mutableStateOf(false) }
-    var settingsRefresh by remember { mutableStateOf(0) }
+    var refresh by remember { mutableStateOf(0) }
+    var query by remember { mutableStateOf("") }
+    var jobFilter by remember { mutableStateOf<ModelJob?>(null) }
+    var detail by remember { mutableStateOf<TraderModelSpec?>(null) }
+    var deleteTarget by remember { mutableStateOf<TraderModelSpec?>(null) }
+    var message by remember { mutableStateOf("") }
+    var testingId by remember { mutableStateOf<String?>(null) }
     val updateChecker = remember(app) { TraderModelUpdateChecker(app) }
-    val candidateVerifier = remember(app) { app.modelCandidateVerifier }
-    val candidateStates by candidateVerifier.states.collectAsState()
-    var candidateToVerify by remember { mutableStateOf<Pair<com.yusufculcu.trader.ai.TraderModelSpec, ModelUpdateResult>?>(null) }
-    var sourceChecks by remember { mutableStateOf(TraderModelCatalog.entries.associate { it.id to updateChecker.cachedResult(it) }) }
-    var checkingSources by remember { mutableStateOf(false) }
-    val candidateVerificationActive = candidateStates.values.any {
-        it.status == CandidateVerificationStatus.DOWNLOADING || it.status == CandidateVerificationStatus.VERIFYING
+    var updateMessage by remember { mutableStateOf("") }
+
+    val device = remember(refresh) { store.deviceProfile() }
+    val installedIds = remember(states, refresh) { store.installedIds() }
+    val recommendation = remember(device, installedIds) { ModelFitEvaluator.recommend(device, installedIds) }
+    val activeId = remember(states, refresh) { store.activeModelId() }
+
+    fun matches(spec: TraderModelSpec): Boolean {
+        val jobOk = jobFilter == null || jobFilter in spec.jobs
+        val queryOk = query.isBlank() || spec.name.contains(query, true) ||
+            spec.jobs.any { it.label.contains(query, true) }
+        return jobOk && queryOk
     }
-    LazyColumn(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp).testTag("model-hub"),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         item {
-            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                Text("Local AI · Model Hub", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Models run on your phone. Trader does not silently fall back to cloud AI.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Local AI models", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    "Models run on your phone. No silent cloud fallback. Jobs first: router, extractor, analyst, deep reasoning.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "This phone: ${ModelFitEvaluator.gb(device.totalRamBytes)} RAM, ${ModelFitEvaluator.gb(device.availableRamBytes)} free now, " +
+                        "${ModelFitEvaluator.gb(device.freeStorageBytes)} storage free, Android SDK ${device.androidSdk}, ${device.cpuAbi}. " +
+                        "Models use ${ModelFitEvaluator.gb(store.storageUsedBytes())} of storage.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodyMedium)
             }
         }
+
+        item {
+            Card(
+                Modifier.fillMaxWidth().testTag("model-recommended"),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Recommended for this phone", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(recommendation.explanation, style = MaterialTheme.typography.bodyMedium)
+                    for ((job, modelId) in recommendation.jobAssignments) {
+                        val spec = TraderModelCatalog.find(modelId)
+                        val installed = modelId in installedIds
+                        Text(
+                            "${job.label}: ${spec?.name ?: modelId}" + if (installed) " (installed)" else " (needs download ${spec?.let { ModelFitEvaluator.gb(it.sizeBytes) } ?: ""})",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                val applied = store.applyRecommendation(recommendation)
+                                message = if (applied > 0) "Recommended setup applied for $applied job(s)."
+                                else "Install the recommended models first, then apply."
+                                refresh++
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text("Use recommended setup") }
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    updateMessage = "Checking pinned sources..."
+                                    val results = updateChecker.checkAll()
+                                    updateMessage = results.values.joinToString("\n") { it.detail }
+                                        .ifBlank { "No update information." }
+                                }
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text("Check updates") }
+                    }
+                    if (updateMessage.isNotBlank()) {
+                        Text(updateMessage, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "Updates are pinned and reviewed. Nothing installs automatically.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it },
+                    label = { Text("Search models or jobs") },
+                    modifier = Modifier.fillMaxWidth().testTag("model-search"),
+                    singleLine = true,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = jobFilter == null, onClick = { jobFilter = null }, label = { Text("All jobs") })
+                    for (job in ModelJob.entries) {
+                        FilterChip(
+                            selected = jobFilter == job,
+                            onClick = { jobFilter = if (jobFilter == job) null else job },
+                            label = { Text(job.label.substringBefore(" /")) },
+                        )
+                    }
+                }
+            }
+        }
+
+        val installed = TraderModelCatalog.entries.filter { it.id in installedIds && matches(it) }
+        val available = TraderModelCatalog.entries.filter { it.id !in installedIds && matches(it) }
+
+        if (installed.isNotEmpty()) {
+            item { Text("Installed", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+            items(installed, key = { "installed-${it.id}" }) { spec ->
+                ModelCard(
+                    spec = spec, store = store, states = states, activeId = activeId,
+                    fit = recommendation.fits[spec.id], installed = true, testing = testingId == spec.id,
+                    onDetail = { detail = spec },
+                    onMessage = { message = it; refresh++ },
+                    onDelete = { deleteTarget = spec },
+                    onTest = {
+                        testingId = spec.id
+                        scope.launch {
+                            val result = ModelSelfTest.run(context, store, spec)
+                            testingId = null
+                            message = "${spec.name} self test: ${result.summary()}"
+                            refresh++
+                        }
+                    },
+                )
+            }
+        }
+
+        item { Text("Available to download", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+        if (available.isEmpty()) {
+            item {
+                Text(
+                    "No available models match. Clear the search or job filter.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(available, key = { "available-${it.id}" }) { spec ->
+            ModelCard(
+                spec = spec, store = store, states = states, activeId = activeId,
+                fit = recommendation.fits[spec.id], installed = false, testing = false,
+                onDetail = { detail = spec },
+                onMessage = { message = it; refresh++ },
+                onDelete = { deleteTarget = spec },
+                onTest = {},
+            )
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Candidates and research", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Known models Trader cannot run yet. Each says exactly what blocks it. None can be downloaded or activated here.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(TraderModelCatalog.candidates, key = { "candidate-${it.id}" }) { candidate ->
+            CandidateCard(candidate)
+        }
+
         item { DiscoveryStrategyWorkshop(app = app, modelStore = store) }
-        items(TraderModelCatalog.entries, key = { it.id }) { model ->
-            val state = states[model.id] ?: TraderModelStore.ModelState(TraderModelStore.Status.NOT_INSTALLED)
-            val enoughStorage = store.hasEnoughStorage(model)
-            val ramOkay = store.hasRamHeadroom(model)
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(model.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(model.role.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() } + " · ${formatModelSize(model.sizeBytes)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(model.description, style = MaterialTheme.typography.bodyMedium)
-                    Text("Publisher: " + model.publisher, style = MaterialTheme.typography.bodySmall)
-                    Text("Source: " + model.repository + " · revision " + model.sourceRevision, style = MaterialTheme.typography.bodySmall)
-                    Text("Format: " + model.format + " · " + model.quantization, style = MaterialTheme.typography.bodySmall)
-                    Text("License: " + model.licenseStatus, style = MaterialTheme.typography.bodySmall)
-                    Text("Strengths: " + model.strengths.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                    Text("Limitations: " + model.limitations.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                    Text("Device guidance: " + model.deviceGuidance, style = MaterialTheme.typography.bodySmall)
-                    Text("Artifact: " + model.fileName, style = MaterialTheme.typography.bodySmall)
-                    Text("SHA-256: " + model.sha256, style = MaterialTheme.typography.bodySmall)
-                    sourceChecks[model.id]?.let { check ->
-                        val statusColor = when (check.status) {
-                            ModelSourceStatus.CANDIDATE_REVIEW_REQUIRED -> MaterialTheme.colorScheme.tertiary
-                            ModelSourceStatus.ARTIFACT_MISSING, ModelSourceStatus.ARTIFACT_UNVERIFIED, ModelSourceStatus.CHECK_FAILED -> MaterialTheme.colorScheme.error
-                            else -> MaterialTheme.colorScheme.primary
-                        }
-                        Text("SOURCE CHECK · " + check.status.name.replace('_', ' '), style = MaterialTheme.typography.labelMedium, color = statusColor)
-                        if (check.latestRevision.isNotBlank()) Text("Upstream revision: " + check.latestRevision, style = MaterialTheme.typography.bodySmall)
-                        check.candidateSizeBytes?.let { Text("Upstream artifact size: " + formatModelSize(it), style = MaterialTheme.typography.bodySmall) }
-                        if (check.candidateSha256.isNotBlank()) Text("Upstream SHA-256: " + check.candidateSha256, style = MaterialTheme.typography.bodySmall)
-                        Text(check.detail, style = MaterialTheme.typography.bodySmall)
-                        Text("Checked: " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(check.checkedAtEpochMs)), style = MaterialTheme.typography.labelSmall)
-                    }
-                    val currentCandidate = sourceChecks[model.id]?.takeIf {
-                        it.status == ModelSourceStatus.CANDIDATE_REVIEW_REQUIRED &&
-                            it.latestRevision.matches(Regex("[a-fA-F0-9]{40}"))
-                    }
-                    val currentVerification = currentCandidate?.let { candidate ->
-                        candidateStates[model.id]?.takeIf { it.revision == candidate.latestRevision }
-                    }
-                    currentVerification?.let { verification ->
-                        val verificationColor = when (verification.status) {
-                            CandidateVerificationStatus.BYTES_VERIFIED -> MaterialTheme.colorScheme.primary
-                            CandidateVerificationStatus.FAILED -> MaterialTheme.colorScheme.error
-                            else -> MaterialTheme.colorScheme.tertiary
-                        }
-                        Text("CANDIDATE BYTE CHECK · " + verification.status.name.replace('_', ' '), style = MaterialTheme.typography.labelMedium, color = verificationColor)
-                        Text(verification.detail, style = MaterialTheme.typography.bodySmall)
-                        if (verification.actualSha256.isNotBlank()) {
-                            Text("Downloaded SHA-256: " + verification.actualSha256, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    currentCandidate?.let { candidate ->
-                        val activeVerification = currentVerification?.status == CandidateVerificationStatus.DOWNLOADING ||
-                            currentVerification?.status == CandidateVerificationStatus.VERIFYING
-                        if (activeVerification) {
-                            LinearProgressIndicator(
-                                progress = { currentVerification!!.progress },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            OutlinedButton(onClick = { candidateVerifier.cancel(model.id) }) { Text("Cancel byte verification") }
-                        } else if (currentVerification?.status != CandidateVerificationStatus.BYTES_VERIFIED) {
-                            val enoughCandidateStorage = candidateVerifier.hasEnoughStorage(candidate)
-                            OutlinedButton(
-                                enabled = enoughCandidateStorage && !checkingSources,
-                                onClick = { candidateToVerify = model to candidate }
-                            ) { Text("Verify candidate bytes") }
-                            if (!enoughCandidateStorage) {
-                                Text("Temporary verification needs the full candidate size plus 150 MB free storage.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                    Text(state.detail.ifBlank { state.status.name }, style = MaterialTheme.typography.labelMedium)
-                    if (state.status == TraderModelStore.Status.DOWNLOADING || state.status == TraderModelStore.Status.VERIFYING) LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
-                    if (!enoughStorage) Text("Insufficient storage available for download plus reserve.", color = MaterialTheme.colorScheme.error)
-                    if (!ramOkay) Text("Available RAM is below this model's preflight recommendation. Download is allowed, but inference may fail or be slow.", color = MaterialTheme.colorScheme.error)
-                    if (state.status == TraderModelStore.Status.INSTALLED) {
-                        val tokenBudget = store.outputTokenLimit(model)
-                        Text("Maximum output tokens: " + tokenBudget + " / " + model.maxOutputTokens, style = MaterialTheme.typography.bodySmall)
-                        Slider(value = tokenBudget.toFloat(), onValueChange = { store.setOutputTokenLimit(model, it.toInt()); settingsRefresh++ }, valueRange = TraderModelStore.MIN_OUTPUT_TOKENS.toFloat()..model.maxOutputTokens.toFloat())
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        when (state.status) {
-                            TraderModelStore.Status.INSTALLED -> {
-                                if (activeId == model.id) Text("ACTIVE MODEL", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                                else Button(onClick = { if (store.setActiveModel(model.id)) activeId = model.id }) { Text("Use model") }
-                            }
-                            TraderModelStore.Status.DOWNLOADING, TraderModelStore.Status.VERIFYING -> OutlinedButton(onClick = { store.pause(model.id) }) { Text("Pause") }
-                            else -> Button(enabled = enoughStorage, onClick = { store.download(model) }) { Text(if (state.status == TraderModelStore.Status.PAUSED) "Resume download" else "Download") }
-                        }
-                    }
-                }
-            }
-        }
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Runtime settings", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Backend: CPU. Cloud fallback: disabled. Models are stored in private app storage.", style = MaterialTheme.typography.bodyMedium)
-                    Text("Updates: checks the upstream immutable revision, artifact byte size and source-declared SHA-256. Changed artifacts remain review-only; Trader never installs them automatically.", style = MaterialTheme.typography.bodyMedium)
-                    Button(enabled = !checkingSources && !candidateVerificationActive && candidateToVerify == null, onClick = {
-                        checkingSources = true
-                        scope.launch {
-                            sourceChecks = updateChecker.checkAll()
-                            checkingSources = false
-                        }
-                    }) { Text(if (checkingSources) "Checking model sources…" else "Check upstream for updates") }
-                    Text("The digest comes from upstream LFS metadata; it is not an independent download-and-hash verification. A changed artifact is not installable until independently verified, reviewed and repinned.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Inference smoke test", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Run a real prompt on the active model. This confirms local inference, not discovery automation.", style = MaterialTheme.typography.bodyMedium)
-                    Button(enabled = activeId != null && !testing, onClick = {
-                        val id = store.activeModelId()
-                        val model = id?.let { TraderModelCatalog.find(it) }
-                        val file = store.activeModelFile()
-                        if (model == null || file == null) { testOutput = "No verified model is active. Download and select one above."; return@Button }
-                        testing = true
-                        testOutput = "Loading local model…"
-                        scope.launch {
-                            testOutput = runCatching {
-                                com.yusufculcu.trader.ai.TraderLocalInference().generate(
-                                    model, file,
-                                    "You are Trader, a private on-device assistant. Answer briefly and truthfully.",
-                                    "In one sentence, confirm that local inference is running and name one task you can help Trader with.",
-                                    maxOutputTokens = store.outputTokenLimit(model)
-                                )
-                            }.fold({ "Local inference succeeded:\\n\\n$it" }, { "Local inference failed: ${it.message ?: it.javaClass.simpleName}" })
-                            testing = false
-                        }
-                    }) { Text(if (testing) "Running…" else "Run local AI test") }
-                    if (testOutput.isNotBlank()) Text(testOutput, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            Text(
+                "Importing your own .litertlm file is blocked in this version: Trader only runs catalogue models with pinned revision, size and SHA-256. " +
+                    "A safe import needs hash display, source warning, compatibility test and explicit activation, which is not built yet.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 24.dp),
+            )
         }
-        item { Spacer(Modifier.height(12.dp)) }
     }
-    candidateToVerify?.let { (model, candidate) ->
+
+    detail?.let { spec ->
         AlertDialog(
-            onDismissRequest = { candidateToVerify = null },
-            title = { Text("Download candidate for verification?") },
+            onDismissRequest = { detail = null },
+            title = { Text(spec.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(spec.description)
+                    Text("Jobs: ${spec.jobs.joinToString { it.label }}")
+                    Text("Size: ${formatModelSize(spec.sizeBytes)} download. Artifact size is not RAM use.")
+                    Text("Context: ${spec.contextTokens?.toString() ?: "not verified for this artifact"}")
+                    Text("Languages: ${if (spec.languages.isEmpty()) "not verified in catalogue; self test measures Turkish, Polish, English" else spec.languages.joinToString()}")
+                    Text("Modalities: ${spec.modalities.joinToString()}")
+                    Text("Tool profile: ${spec.toolProfile}")
+                    Text("Backend: ${spec.backendSupport}")
+                    Text("Quantization: ${spec.quantization}")
+                    Text("License: ${spec.licenseStatus}")
+                    Text("Source: ${spec.repository} at revision ${spec.sourceRevision}")
+                    Text("File: ${spec.fileName}")
+                    Text("SHA-256: ${spec.sha256}")
+                    Text("Strengths: ${spec.strengths.joinToString("; ")}")
+                    Text("Limitations: ${spec.limitations.joinToString("; ")}")
+                    Text(spec.deviceGuidance)
+                    Text(spec.updatePolicy)
+                    val history = store.benchmarkHistory(spec.id)
+                    if (history.isNotEmpty()) {
+                        Text("Self test history on this phone:", fontWeight = FontWeight.SemiBold)
+                        for (item in history.take(5)) {
+                            Text("${java.util.Date(item.ranAtEpochMs)} · ${item.summary()} · ${item.deviceModel} · ${item.runtimeVersion}")
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { detail = null }) { Text("Close") } },
+        )
+    }
+
+    deleteTarget?.let { spec ->
+        val isActive = activeId == spec.id
+        val replacement = TraderModelCatalog.entries.firstOrNull { it.id != spec.id && it.id in installedIds }
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("Delete ${spec.name}?") },
             text = {
                 Text(
-                    "Trader will download the full ${formatModelSize(candidate.candidateSizeBytes ?: 0L)} candidate from ${model.repository} at immutable revision ${candidate.latestRevision}. It will check the actual byte count and SHA-256 against the upstream-declared metadata, then delete the temporary file. This does not install, activate, approve or repin the model. A 150 MB storage reserve is required."
+                    "This frees about ${formatModelSize(spec.sizeBytes)}." +
+                        if (isActive) " It is the active model." +
+                            (replacement?.let { " ${it.name} will become active." } ?: " Local AI will be disabled until you install another model.")
+                        else "",
                 )
             },
             confirmButton = {
-                Button(onClick = {
-                    candidateVerifier.verify(model, candidate)
-                    candidateToVerify = null
-                }) { Text("Download and verify") }
+                TextButton(onClick = {
+                    val result = store.deleteModel(
+                        spec.id,
+                        replacementId = if (isActive) replacement?.id else null,
+                        disableLocalAi = isActive && replacement == null,
+                    )
+                    message = when (result) {
+                        is TraderModelStore.DeleteResult.Deleted -> "Deleted ${spec.name}, freed ${formatModelSize(result.freedBytes)}."
+                        is TraderModelStore.DeleteResult.Blocked -> result.reason
+                    }
+                    deleteTarget = null
+                    refresh++
+                }) { Text("Delete") }
             },
-            dismissButton = {
-                TextButton(onClick = { candidateToVerify = null }) { Text("Cancel") }
-            }
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Keep") } },
         )
     }
-    @Suppress("UNUSED_EXPRESSION")
-    settingsRefresh
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ModelCard(
+    spec: TraderModelSpec,
+    store: TraderModelStore,
+    states: Map<String, TraderModelStore.ModelState>,
+    activeId: String?,
+    fit: com.yusufculcu.trader.ai.ModelFit?,
+    installed: Boolean,
+    testing: Boolean,
+    onDetail: () -> Unit,
+    onMessage: (String) -> Unit,
+    onDelete: () -> Unit,
+    onTest: () -> Unit,
+) {
+    val state = states[spec.id] ?: TraderModelStore.ModelState(TraderModelStore.Status.NOT_INSTALLED)
+    val latestBenchmark = remember(spec.id, installed) { store.benchmarkHistory(spec.id).firstOrNull() }
+    Card(Modifier.fillMaxWidth().testTag("model-${spec.id}")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(spec.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(formatModelSize(spec.sizeBytes), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (job in spec.jobs) AssistChip(onClick = {}, label = { Text(job.label.substringBefore(" /")) })
+                if (activeId == spec.id) AssistChip(onClick = {}, label = { Text("Active") })
+                fit?.let { AssistChip(onClick = {}, label = { Text("Fit: ${it.level.name.lowercase().replace('_', ' ')}") }) }
+                latestBenchmark?.let { AssistChip(onClick = {}, label = { Text("Self test ${it.passedChecks}/6") }) }
+            }
+            Text(
+                "Context ${spec.contextTokens?.toString() ?: "unverified"} · ${spec.modalities.firstOrNull() ?: "text"} · " +
+                    if (spec.languages.isEmpty()) "languages measured by self test" else spec.languages.joinToString(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            fit?.reasons?.firstOrNull()?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall)
+            }
+            if (state.status == TraderModelStore.Status.DOWNLOADING || state.status == TraderModelStore.Status.VERIFYING) {
+                LinearProgressIndicator(progress = { state.progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+            }
+            if (state.detail.isNotBlank()) {
+                Text(state.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    state.status == TraderModelStore.Status.DOWNLOADING || state.status == TraderModelStore.Status.VERIFYING ->
+                        OutlinedButton(onClick = { store.pause(spec.id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Pause") }
+                    installed -> {
+                        if (activeId != spec.id) {
+                            Button(
+                                onClick = { onMessage(if (store.setActiveModel(spec.id)) "${spec.name} is now active." else "Could not activate ${spec.name}.") },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) { Text("Activate") }
+                        }
+                        OutlinedButton(onClick = onTest, enabled = !testing, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(if (testing) "Testing..." else "Self test")
+                        }
+                        OutlinedButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp)) { Text("Delete") }
+                    }
+                    else -> Button(
+                        onClick = { store.download(spec) },
+                        enabled = fit?.level != FitLevel.DOES_NOT_FIT,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            when (state.status) {
+                                TraderModelStore.Status.PAUSED -> "Resume download"
+                                TraderModelStore.Status.FAILED -> "Retry download"
+                                else -> "Download"
+                            },
+                        )
+                    }
+                }
+                TextButton(onClick = onDetail, modifier = Modifier.heightIn(min = 48.dp)) { Text("Details") }
+            }
+            if (installed) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (job in spec.jobs) {
+                        val assigned = store.assignedModelId(job) == spec.id
+                        FilterChip(
+                            selected = assigned,
+                            onClick = {
+                                onMessage(
+                                    if (store.assignJob(job, spec.id)) "${spec.name} assigned to ${job.label}."
+                                    else "Could not assign ${spec.name} to ${job.label}.",
+                                )
+                            },
+                            label = { Text(job.label.substringBefore(" /")) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CandidateCard(candidate: CandidateModel) {
+    Card(
+        Modifier.fillMaxWidth().testTag("candidate-${candidate.id}"),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(candidate.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text("~${formatModelSize(candidate.approxSizeBytes)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                AssistChip(onClick = {}, label = { Text(candidate.availability.name.lowercase()) })
+                if (candidate.gated) AssistChip(onClick = {}, label = { Text("license gated") })
+                for (job in candidate.jobs) AssistChip(onClick = {}, label = { Text(job.label.substringBefore(" /")) })
+            }
+            Text(candidate.reason, style = MaterialTheme.typography.bodySmall)
+            Text(candidate.repository, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
 private fun formatModelSize(bytes: Long): String = String.format(Locale.getDefault(), "%.0f MB", bytes / 1_000_000f)
