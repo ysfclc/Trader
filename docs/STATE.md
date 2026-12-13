@@ -264,3 +264,10 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 
 - Run [#886](https://github.com/ysfclc/Trader/actions/runs/48752445887) failed at `:app:compileDebugUnitTestKotlin`: `OrganizationClaimDialogTest` referenced `assertTextContains` without importing the extension. Main app compilation and `assembleDebug` had already succeeded; unit tests did not execute, and APK signature/publication steps were skipped.
 - Added the missing Compose test import in commit [769f8af](https://github.com/ysfclc/Trader/commit/769f8afa43519ab415157bceee2c62f9faa3b684). Verification pending on the updated feature head; no passing test or installable artifact is claimed.
+
+
+## 2026-12-13 — claim-candidate review CI verified
+
+- Latest feature head at verification: [117142a](https://github.com/ysfclc/Trader/commit/117142a1852a3ac130b83ee2d71f43ac99d2aac9). CI [#895](https://github.com/ysfclc/Trader/actions/runs/48960412413) completed successfully. The verification job completed build/tests, lint, the 67-class historical covered-count floor, dependency resolution and OSV scan, and APK package/version plus persistent certificate checks. Verified package identity: `com.yusufculcu.trader.debug`, versionCode 17, versionName `0.16.0-debug`.
+- Unit-test, coverage, dependency-audit and test-result artifacts were uploaded. The APK signature and identity were checked in CI, but the installable APK artifact step was skipped because manual publication approval was not supplied. This is not a downloadable release.
+- Remaining acceptance: encrypted backup export/import round-trip for claim extraction provenance and real-device dossier review/update. CI does not establish those device/restore outcomes.

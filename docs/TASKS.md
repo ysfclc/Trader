@@ -226,7 +226,7 @@ Do not start broad scraping, bulk outreach, cloud sync or large AI integrations 
 - [x] Require the operator to choose a candidate and assign its semantic field in the existing claim editor; preserve the exact excerpt and source association.
 - [x] Persist deterministic extractor method/id/version separately from operator-entered claims. Both begin UNREVIEWED; no candidate is auto-supported and fit assessment continues to require explicit review.
 - [x] Keep candidate extraction bounded and fail closed for empty/oversized or invalid source snapshots.
-- [ ] Verify CI, backup round-trip provenance, and a real-device dossier review flow.
+- [x] Verify feature-head CI build, unit tests, lint, dependency scan, APK package identity and stable signing-certificate checks (run #895, commit 117142a); backup round-trip provenance and real-device dossier review remain open.
 - [x] Repair the claim-candidate Compose regression assertion to target statement and excerpt fields independently; expose stable semantics test tags for both fields.
 
 
@@ -234,3 +234,9 @@ Do not start broad scraping, bulk outreach, cloud sync or large AI integrations 
 
 - Feature-head CI run [#886](https://github.com/ysfclc/Trader/actions/runs/48752445887) compiled and assembled the application APK, then failed test-source compilation because `assertTextContains` was used without importing its Compose test extension.
 - Added the explicit `androidx.compose.ui.test.assertTextContains` import. This is a test compilation repair only; no production behavior changed. Re-run the full workflow against the repaired head before marking source-claim review integration verified.
+
+
+## 2026-12-13 — source-claim review integration CI verification
+
+- [x] Feature-head CI run [#895](https://github.com/ysfclc/Trader/actions/runs/48960412413) passed on commit [117142a](https://github.com/ysfclc/Trader/commit/117142a1852a3ac130b83ee2d71f43ac99d2aac9): clean Android build, unit-test task, lint, historical per-class coverage floor, dependency resolution/OSV scan, APK package/version identity and persistent signing-certificate equality.
+- [ ] Encrypted backup round-trip provenance and physical-device dossier review remain open. The normal push workflow skipped installable APK publication; no downloadable APK is associated with this run.
