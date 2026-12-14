@@ -174,6 +174,28 @@ class FitAssessmentRepositoryTest {
         assertNull(repository.getView("legacy-assessment"))
     }
 
+
+    @Test
+    fun proofClaimWithUnverifiedEvidenceIsUnknownUntilEvidenceIsExplicitlyVerified() = runBlocking {
+        val ids = seedAssessmentData()
+        val link = FitEvidenceLink(
+            ids.companyClaimId, ids.proofClaimId, FitEvidenceRelationship.SUPPORTS,
+            "The company source appears to match this capability.", 300
+        )
+
+        database.evidenceDao().updateVerificationState("proof-evidence", "UNREVIEWED")
+        val conservative = repository.assess(
+            ids.organizationId, ids.proofAssetId, listOf(link), evaluatedAt = 400
+        )
+        assertEquals(FitAssessmentOutcome.UNKNOWN, conservative.computed.outcome)
+
+        database.evidenceDao().updateVerificationState("proof-evidence", "VERIFIED")
+        val verified = repository.assess(
+            ids.organizationId, ids.proofAssetId, listOf(link), evaluatedAt = 500
+        )
+        assertEquals(FitAssessmentOutcome.SUPPORTED, verified.computed.outcome)
+    }
+
     private suspend fun seedAssessmentData(
         companyReviewState: String = OrganizationClaimState.SUPPORTED
     ): SeedIds {

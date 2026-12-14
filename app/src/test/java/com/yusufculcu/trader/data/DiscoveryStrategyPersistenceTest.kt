@@ -129,6 +129,45 @@ class DiscoveryStrategyPersistenceTest {
         }
     }
 
+
+    @Test
+    fun refusesSupportedProofClaimsBackedByUnverifiedEvidence() = runBlocking {
+        database.problemDao().insert(
+            ProblemEntity(
+                id = "unverified-proof-case", title = "Unverified evidence", description = "",
+                desiredOutcome = "", constraintsText = "", category = "Research", status = "OPEN",
+                inputKind = "manual", originalContent = "", sourceUri = null, outcomeNote = "",
+                createdAt = 1, updatedAt = 1
+            )
+        )
+        database.evidenceDao().insert(
+            EvidenceEntity(
+                id = "unverified-proof-evidence", problemId = "unverified-proof-case",
+                title = "Unreviewed source", content = "Not yet checked.", sourceUri = null,
+                sourceKind = "MANUAL", verificationState = "UNREVIEWED", capturedAt = 2
+            )
+        )
+        val asset = ProofAsset(
+            id = "unverified-proof-asset",
+            kind = ProofAssetKind.DOCUMENTED_RESULT,
+            name = "Unverified result",
+            description = "",
+            capabilities = emptyList(),
+            claims = listOf(
+                ProofClaim(
+                    "unverified-proof-claim", "This claim must not be marked supported.",
+                    ProofClaimStatus.SUPPORTED, listOf("unverified-proof-evidence"), 3
+                )
+            ),
+            createdAt = 1,
+            updatedAt = 3
+        )
+
+        val errors = repository.saveProofAsset(asset)
+        assertFalse(errors.isEmpty())
+        assertTrue(database.proofAssetDao().getAll().isEmpty())
+    }
+
     @Test
     fun refusesStrategiesWithoutAnExistingProofAsset() = runBlocking {
         val strategy = DiscoveryStrategy(

@@ -94,10 +94,23 @@ class FitAssessmentRepository(private val database: TraderDatabase) {
             FitCompanyClaim(row.id, row.organizationId, row.field, row.statement, reviewState)
         }
 
-        val validProofEvidenceIds = database.evidenceDao().getAll().map { it.id }.toSet()
-        require(asset.claims.flatMap { it.evidenceIds }.all { it in validProofEvidenceIds }) {
+        val proofEvidenceById = database.evidenceDao().getAll().associateBy { it.id }
+        require(asset.claims.flatMap { it.evidenceIds }.all { it in proofEvidenceById }) {
             "A proof claim references evidence that no longer exists."
         }
+        // Older saved proof assets may predate evidence verification-state enforcement.
+        // Never let a stale SUPPORTED label turn unverified/deleted evidence into fit proof.
+        val assessmentAsset = asset.copy(claims = asset.claims.map { claim ->
+            val evidenceIsVerified = claim.evidenceIds.isNotEmpty() && claim.evidenceIds.all { evidenceId ->
+                proofEvidenceById[evidenceId]?.verificationState?.equals("VERIFIED", ignoreCase = true) == true
+            }
+            if (claim.status == com.yusufculcu.trader.domain.ProofClaimStatus.SUPPORTED &&
+                (!evidenceIsVerified || claim.verifiedAt == null)
+            ) claim.copy(
+                status = com.yusufculcu.trader.domain.ProofClaimStatus.UNVERIFIED,
+                verifiedAt = null
+            ) else claim
+        })
 
         val existing = database.fitAssessmentDao()
             .findForOrganizationAndProofAsset(organizationId, proofAssetId)
@@ -110,7 +123,7 @@ class FitAssessmentRepository(private val database: TraderDatabase) {
         val assessmentId = existing?.id ?: UUID.randomUUID().toString()
         val now = existing?.updatedAt?.let { previous -> maxOf(evaluatedAt, previous + 1L) } ?: evaluatedAt
         val errors = com.yusufculcu.trader.domain.FitAssessmentRules.validate(
-            organizationId, asset, companyClaims, evidenceLinks, now
+            organizationId, assessmentAsset, companyClaims, evidenceLinks, now
         )
         require(errors.isEmpty()) { errors.joinToString(" ") }
 
@@ -130,7 +143,7 @@ class FitAssessmentRepository(private val database: TraderDatabase) {
         val currentOverride = currentOverrideRow?.takeIf { it.reviewedAt >= now }?.let(::toDomainOverride)
         val view = FitAssessmentEvaluator.evaluate(
             organizationId = organizationId,
-            asset = asset,
+            asset = assessmentAsset,
             companyClaims = companyClaims,
             evidenceLinks = evidenceLinks,
             evaluatedAt = now,

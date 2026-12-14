@@ -35,9 +35,19 @@ class DiscoveryStrategyRepository(private val database: TraderDatabase) {
 
     suspend fun saveProofAsset(asset: ProofAsset): List<String> = database.withTransaction {
         val errors = DiscoveryStrategyRules.validate(asset).toMutableList()
-        val evidenceIds = database.evidenceDao().getAll().map { it.id }.toSet()
-        val missingEvidence = asset.claims.flatMap { it.evidenceIds }.filterNot(evidenceIds::contains).distinct()
+        val evidenceById = database.evidenceDao().getAll().associateBy { it.id }
+        val missingEvidence = asset.claims.flatMap { it.evidenceIds }.filterNot(evidenceById::containsKey).distinct()
         if (missingEvidence.isNotEmpty()) errors += "Proof claims reference evidence records that do not exist."
+        val unverifiedSupportedEvidence = asset.claims
+            .filter { it.status == com.yusufculcu.trader.domain.ProofClaimStatus.SUPPORTED }
+            .flatMap { it.evidenceIds }
+            .filter { evidenceId ->
+                evidenceById[evidenceId]?.verificationState?.equals("VERIFIED", ignoreCase = true) != true
+            }
+            .distinct()
+        if (unverifiedSupportedEvidence.isNotEmpty()) {
+            errors += "Supported proof claims may reference only evidence records explicitly marked VERIFIED."
+        }
         if (errors.isNotEmpty()) return@withTransaction errors
 
         val row = ProofAssetEntity(

@@ -271,3 +271,11 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - Latest feature head at verification: [117142a](https://github.com/ysfclc/Trader/commit/117142a1852a3ac130b83ee2d71f43ac99d2aac9). CI [#895](https://github.com/ysfclc/Trader/actions/runs/48960412413) completed successfully. The verification job completed build/tests, lint, the 67-class historical covered-count floor, dependency resolution and OSV scan, and APK package/version plus persistent certificate checks. Verified package identity: `com.yusufculcu.trader.debug`, versionCode 17, versionName `0.16.0-debug`.
 - Unit-test, coverage, dependency-audit and test-result artifacts were uploaded. The APK signature and identity were checked in CI, but the installable APK artifact step was skipped because manual publication approval was not supplied. This is not a downloadable release.
 - Remaining acceptance: encrypted backup export/import round-trip for claim extraction provenance and real-device dossier review/update. CI does not establish those device/restore outcomes.
+
+
+## 2026-12-14 — proof evidence eligibility hardening (candidate)
+
+- New proof assets cannot save a SUPPORTED claim unless every referenced evidence record exists and is explicitly marked VERIFIED.
+- Fit assessment now re-checks the live evidence verification state. Legacy proof assets that still carry a SUPPORTED label while any linked evidence is unverified are evaluated conservatively as UNVERIFIED; the stored proof asset is not silently rewritten.
+- Added repository rejection and fit regression tests covering UNREVIEWED → UNKNOWN and explicit VERIFIED → SUPPORTED behavior.
+- No Room schema or encrypted backup format change. Feature-head CI is pending; backup import strictness and physical-device acceptance remain separate gates.
