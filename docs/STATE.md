@@ -279,3 +279,5 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - Fit assessment now re-checks the live evidence verification state. Legacy proof assets that still carry a SUPPORTED label while any linked evidence is unverified are evaluated conservatively as UNVERIFIED; the stored proof asset is not silently rewritten.
 - Added repository rejection and fit regression tests covering UNREVIEWED → UNKNOWN and explicit VERIFIED → SUPPORTED behavior.
 - No Room schema or encrypted backup format change. Feature-head CI is pending; backup import strictness and physical-device acceptance remain separate gates.
+
+- CI trigger: this documentation follow-up creates a normal push event so the proof-evidence eligibility change is tested on the exact feature head.
