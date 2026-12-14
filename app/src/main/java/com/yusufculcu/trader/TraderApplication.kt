@@ -50,6 +50,6 @@ class TraderApplication : Application() {
     val discoverySourceStore: DiscoverySourceStore by lazy { DiscoverySourceStore(this) }
     // Rebuild core: NEW database file. Old trader.db above is lazy and untouched by rebuild shell.
     val rebuildDatabase: RebuildDatabase by lazy {
-        Room.databaseBuilder(this, RebuildDatabase::class.java, RebuildDb.FILE_NAME).addMigrations(RebuildDb.MIGRATION_1_2).build()
+        Room.databaseBuilder(this, RebuildDatabase::class.java, RebuildDb.FILE_NAME).addMigrations(RebuildDb.MIGRATION_1_2, RebuildDb.MIGRATION_2_3).build()
     }
 }

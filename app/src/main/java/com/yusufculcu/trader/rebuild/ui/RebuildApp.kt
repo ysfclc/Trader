@@ -63,7 +63,7 @@ fun RebuildApp(db: RebuildDatabase) {
                 when (place) {
                     Place.TODAY -> TodayScreen(dao)
                     Place.MATCHES -> MatchesScreen(db, dao)
-                    Place.WORK -> WorkScreen(dao)
+                    Place.WORK -> OperatorWorkScreen(db, dao)
                     Place.INBOX -> InboxScreen(dao)
                     Place.MORE -> MoreScreen(db, dao)
                 }
@@ -120,9 +120,7 @@ private fun TodayScreen(dao: RbDao) {
                 placeholder = { Text(stringResource(R.string.rb_goal_hint)) })
             Button(onClick = {
                 if (goal.isNotBlank()) scope.launch {
-                    dao.insertRun(RbRun(id = UUID.randomUUID().toString(), goal = goal.trim(),
-                        state = "WAITING_YUSUF",
-                        blocker = "Local model not verified on this device yet. Run model self test in More. No fake execution."))
+                    createGoalRun(dao, goal.trim())
                     goal = ""; notice = createdMsg
                 }
             }, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.rb_start_run)) }
@@ -422,7 +420,9 @@ private fun MoreScreen(db: RebuildDatabase, dao: RbDao) {
         "Match cards pursue, reject, disqualify, restore, wrong match",
         "Nedim record shows unknown terms and attach evidence works",
         "Trace shows evidence to introduction readiness blockers",
-        "Goal creates run and survives reload", "Model self test reports truthfully",
+        "Goal creates run with steps and survives reload", "Run next step search returns evidence cards or honest blocker",
+        "Steer pause resume stop recorded", "Frontier packet approve share paste reply proposals",
+        "Browser observe capture takeover, sensitive screen stops", "Model self test reports truthfully",
         "Export rows readable and share opens", "Browser loads a page Yusuf chooses")
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult

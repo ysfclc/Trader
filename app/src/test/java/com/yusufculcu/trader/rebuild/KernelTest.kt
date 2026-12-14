@@ -92,7 +92,7 @@ class KernelTest {
         try { CapabilityRegistry.require("apps.control"); fail("should fail closed") }
         catch (e: IllegalStateException) { assertTrue(e.message!!.contains("Play Protect")) }
         try { CapabilityRegistry.require("send.external"); fail("pause") }
-        catch (e: IllegalStateException) { assertTrue(e.message!!.contains("Outbound pause")) }
+        catch (e: IllegalStateException) { assertTrue(e.message!!.contains("sends nothing")) }
     }
     @Test fun runRecovery() {
         val stale = RunLease("r", heartbeatAtMs = 0, leaseMs = 1000)

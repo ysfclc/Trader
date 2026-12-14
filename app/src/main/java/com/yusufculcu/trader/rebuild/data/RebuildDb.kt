@@ -79,6 +79,24 @@ data class RbRun(
     val heartbeatAtMs: Long = System.currentTimeMillis(), val leaseMs: Long = 120_000,
     val attempts: Int = 0, val modelPerStage: String = "",
     val createdAtMs: Long = System.currentTimeMillis(),
+    val goalType: String = "GENERAL", val steerNotes: String = "",
+    val currentStep: Int = 0, val updatedAtMs: Long = System.currentTimeMillis(),
+)
+@Entity(tableName = "rb_run_steps")
+data class RbRunStep(
+    @PrimaryKey val id: String, val runId: String, val stepIndex: Int,
+    val kind: String, val title: String, val tool: String = "",
+    val state: String = "queued", // queued running waiting_yusuf waiting_approval paused blocked done failed skipped
+    val detail: String = "", val manifest: String = "", val stageMode: String = "",
+    val modelId: String = "", val outputSchema: String = "",
+    val createdAtMs: Long = System.currentTimeMillis(), val updatedAtMs: Long = System.currentTimeMillis(),
+)
+@Entity(tableName = "rb_proposals")
+data class RbProposal(
+    @PrimaryKey val id: String, val runId: String, val type: String, // EVIDENCE LOOKING OFFERING
+    val title: String, val category: String = "TRADE", val fieldsJson: String = "{}",
+    val source: String, val provenance: String, val state: String = "pending", // pending approved rejected quarantined
+    val reason: String = "", val createdAtMs: Long = System.currentTimeMillis(),
 )
 @Entity(tableName = "rb_approvals")
 data class RbApproval(
@@ -140,6 +158,7 @@ data class RbImportBatch(
     @Query("SELECT COUNT(*) FROM rb_offering") suspend fun offeringTotal(): Int
     @Query("SELECT COUNT(*) FROM rb_matches") suspend fun matchTotal(): Int
     @Query("SELECT id FROM rb_entities") suspend fun entityIds(): List<String>
+    @Query("SELECT name FROM rb_entities") suspend fun entityNames(): List<String>
     @Query("SELECT id FROM rb_looking") suspend fun lookingIds(): List<String>
     @Query("SELECT id FROM rb_offering") suspend fun offeringIds(): List<String>
     @Query("SELECT id FROM rb_matches") suspend fun matchIds(): List<String>
@@ -151,14 +170,22 @@ data class RbImportBatch(
     @Update suspend fun updateMatch(m: RbMatch)
     @Update suspend fun updateRun(r: RbRun)
     @Query("SELECT * FROM rb_runs WHERE id=:id") suspend fun runById(id: String): RbRun?
+    @Query("SELECT * FROM rb_run_steps ORDER BY runId, stepIndex ASC") fun runSteps(): Flow<List<RbRunStep>>
+    @Query("SELECT * FROM rb_run_steps WHERE runId=:runId ORDER BY stepIndex ASC") suspend fun stepsForRun(runId: String): List<RbRunStep>
+    @Query("SELECT * FROM rb_proposals ORDER BY createdAtMs DESC") fun proposals(): Flow<List<RbProposal>>
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertStepIgnore(s: RbRunStep): Long
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertProposalIgnore(p: RbProposal): Long
+    @Update suspend fun updateStep(s: RbRunStep)
+    @Update suspend fun updateProposal(p: RbProposal)
+    @Query("SELECT * FROM rb_evidence WHERE subjectId=:subjectId ORDER BY capturedAtMs DESC") suspend fun evidenceFor(subjectId: String): List<RbEvidence>
 }
 
 @Database(
     entities = [RbEntity::class, RbLooking::class, RbOffering::class, RbClaim::class,
         RbEvidence::class, RbMatch::class, RbConversation::class, RbDeal::class,
         RbRun::class, RbApproval::class, RbResponsibility::class,
-        RbImportReview::class, RbImportBatch::class],
-    version = 2, exportSchema = false,
+        RbImportReview::class, RbImportBatch::class, RbRunStep::class, RbProposal::class],
+    version = 3, exportSchema = false,
 )
 abstract class RebuildDatabase : RoomDatabase() { abstract fun dao(): RbDao }
 
@@ -168,6 +195,16 @@ object RebuildDb {
         override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
             db.execSQL("CREATE TABLE IF NOT EXISTS rb_import_reviews (id TEXT NOT NULL PRIMARY KEY, batchId TEXT NOT NULL, kind TEXT NOT NULL, sourceRef TEXT NOT NULL, reason TEXT NOT NULL, payload TEXT NOT NULL, state TEXT NOT NULL, createdAtMs INTEGER NOT NULL)")
             db.execSQL("CREATE TABLE IF NOT EXISTS rb_import_batches (id TEXT NOT NULL PRIMARY KEY, packageId TEXT NOT NULL, sourceLabel TEXT NOT NULL, reportJson TEXT NOT NULL, committedAtMs INTEGER NOT NULL)")
+        }
+    }
+    val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE rb_runs ADD COLUMN goalType TEXT NOT NULL DEFAULT 'GENERAL'")
+            db.execSQL("ALTER TABLE rb_runs ADD COLUMN steerNotes TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE rb_runs ADD COLUMN currentStep INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE rb_runs ADD COLUMN updatedAtMs INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("CREATE TABLE IF NOT EXISTS rb_run_steps (id TEXT NOT NULL PRIMARY KEY, runId TEXT NOT NULL, stepIndex INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, tool TEXT NOT NULL, state TEXT NOT NULL, detail TEXT NOT NULL, manifest TEXT NOT NULL, stageMode TEXT NOT NULL, modelId TEXT NOT NULL, outputSchema TEXT NOT NULL, createdAtMs INTEGER NOT NULL, updatedAtMs INTEGER NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS rb_proposals (id TEXT NOT NULL PRIMARY KEY, runId TEXT NOT NULL, type TEXT NOT NULL, title TEXT NOT NULL, category TEXT NOT NULL, fieldsJson TEXT NOT NULL, source TEXT NOT NULL, provenance TEXT NOT NULL, state TEXT NOT NULL, reason TEXT NOT NULL, createdAtMs INTEGER NOT NULL)")
         }
     }
 }

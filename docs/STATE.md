@@ -1,5 +1,18 @@
 # State Ledger
 
+## Trader true rebuild milestone 2 (2026-12-14, branch rebuild/milestone2-operator)
+
+Operator core: goal to durable run with step journal DB v3, steer pause
+resume stop, stale-run recovery, DuckDuckGo search evidence cards under
+egress policy, Trader browser observe capture fill takeover with sensitive
+screen stops, inspectable small-context manifests, honest stage labelling
+with no verified local model claimed, frontier packet exact approval with
+redaction and untrusted reply validation, proposals Yusuf approves before
+records, Nedim plastic preset. Trader sends nothing. versionCode 22,
+0.19.0, sideload non-debuggable, no AccessibilityService, not pushed.
+Phone acceptance and live search/browser/local inference OPEN.
+See docs/REBUILD.md milestone 2 section.
+
 ## Trader true rebuild milestone 1 (2026-12-14, branch rebuild/trader-local-ai)
 
 Matching core: import with review report (Trader import JSON v1, old Trader

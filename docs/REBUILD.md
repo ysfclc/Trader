@@ -103,8 +103,8 @@ blocker/owner.
 
 ## Build identity
 
-Package com.yusufculcu.trader.debug (debug suffix), versionCode 21,
-versionName 0.18.0-debug. Sideload variant is the debug build type set
+Package com.yusufculcu.trader.debug (debug suffix), versionCode 22,
+versionName 0.19.0-debug. Sideload variant is the debug build type set
 non-debuggable, no AccessibilityService in manifest, so Play Protect does
 not block it for accessibility. Persistent signing identity preserved via
 existing CI keystore env contract; local APK may be debug-signed if env
@@ -203,3 +203,73 @@ manager by job after phone self test, frontier packet with exact
 approval. Acceptance: Yusuf gives a real goal, watches steps, steers,
 pauses, takes over, approves or rejects, result lands as typed records
 with evidence.
+
+## Milestone 2 operator core (2026-12-14, branch rebuild/milestone2-operator)
+
+Goal in Today or Nedim preset in Work creates a durable run with typed step
+journal in DB v3 (rb_run_steps, rb_proposals, run goal type, steer notes).
+States queued, running, waiting approval, waiting Yusuf, paused, blocked,
+done, failed, stopped. Yusuf runs one step at a time and watches: steer
+recorded and applied at next checkpoint, pause, resume, stop, queue of
+multiple runs, activity grouped by run in Work. Stale running runs recover
+to paused on restart with attempt history; uncertain side effects never
+blindly replay. State survives reload, Room flows only, no refresh loops.
+
+Search adapter real: DuckDuckGo HTML, allowlist egress policy in kernel
+(https, html/lite duckduckgo hosts only for search; result and browser URLs
+public https only, private, loopback, link-local, CGNAT, reserved and
+host-trick forms blocked; DNS rebinding remains network layer job, stated).
+Compact evidence cards with title, URL, snippet, source, retrieval time,
+provenance. Snippets are source claims, not verified facts. Cards land as
+evidence plus pending proposals; nothing becomes looking or offering
+without Yusuf approval on that exact proposal. Search failure is an honest
+blocker, never fake results. Live search on Yusuf phone is not yet proven.
+
+Trader browser adapter in Work: visible WebView, app-local session and
+cookies, egress-checked open, observe distilled page with hard budget,
+capture to run evidence, fill visible search box without submitting only
+when takeover is off, takeover relinquishes model control first and is
+recorded on capture. Password, one-time code, payment, card and CAPTCHA
+screens stop automation; Yusuf manual only.
+
+Small context in live runs: every step stores an inspectable context
+manifest, goal slice, run state, pending steer, distilled evidence and
+observations, only that step tool allowed, output schema, hard char budget
+enforced in kernel tests. No transcript dumps.
+
+Local model manager by job: classify, extract, summarise, draft, score
+assist, plan next, event filter. Stage labelling honest: local model only
+when verified on device, otherwise deterministic fallback named, drafting
+blocked with frontier packet as separate approved route. Structured output
+validate, one repair, then fail honestly. Serialised inference gate and
+per-stage recording from milestone 0 remain. Model download blocked until
+catalogue carries exact size and hash and Yusuf approves; no silent cloud
+fallback. Local inference NOT proven.
+
+Frontier packet: compact packet with provenance-labelled facts, unknowns,
+exact question, required JSON schema, counterparty names redacted before
+packet exists and never explained. Yusuf previews exact packet and
+provider, approves exact hash, shares or opens browser chat and pastes
+himself, no auto-submit. Any change resets approval. Reply pasted back on
+the exact run, stored as untrusted evidence, schema validated, proposals
+untrusted and pending Yusuf approval before records or actions.
+
+Approval integration: external send, submit, publish, delete and
+commitment steps stop at approval gate. Trader sends nothing in milestone
+2. Copy, timing and anonymity gates from kernel apply; denied or blocked
+drafts never executable.
+
+Nedim plastic preset goal in Work with stated criteria and standing
+unknowns; search steps, evidence cards, proposal flow. No invented lots,
+prices or quantities.
+
+Real: run journal, step execution, search adapter code and parser tests,
+browser observe/capture/fill/takeover, context manifests, frontier packet
+flow, proposals. Candidate/unverified: local models, live search and
+browser on Yusuf Redmi. Blocked: model download, app control (operator
+milestone 5), external send. Phone acceptance OPEN. versionCode 22,
+0.19.0, sideload non-debuggable, no AccessibilityService.
+
+Next milestone 3: inbox, approvals and deals. Reply checking, conversation
+log, exact payload approval, introduction consent, commission before
+introduction, deal and money tracking, form field spec and readback.
