@@ -35,8 +35,8 @@ android {
         applicationId = "com.yusufculcu.trader"
         minSdk = 26
         targetSdk = 35
-        versionCode = 15
-        versionName = "0.14.1"
+        versionCode = 21
+        versionName = "0.18.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -51,6 +51,8 @@ android {
     }
     buildTypes {
         debug {
+            // Sideload variant: non-debuggable, no AccessibilityService anywhere in manifest.
+            isDebuggable = false
             enableUnitTestCoverage = true
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"

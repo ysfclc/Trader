@@ -29,6 +29,8 @@ import com.yusufculcu.trader.data.BuyerRequirementRepository
 import com.yusufculcu.trader.ai.TraderModelStore
 import com.yusufculcu.trader.ai.TraderModelCandidateVerifier
 import com.yusufculcu.trader.discovery.DiscoverySourceStore
+import com.yusufculcu.trader.rebuild.data.RebuildDatabase
+import com.yusufculcu.trader.rebuild.data.RebuildDb
 
 class TraderApplication : Application() {
     val database: TraderDatabase by lazy {
@@ -46,4 +48,8 @@ class TraderApplication : Application() {
     val modelStore: TraderModelStore by lazy { TraderModelStore(this) }
     val modelCandidateVerifier: TraderModelCandidateVerifier by lazy { TraderModelCandidateVerifier(this) }
     val discoverySourceStore: DiscoverySourceStore by lazy { DiscoverySourceStore(this) }
+    // Rebuild core: NEW database file. Old trader.db above is lazy and untouched by rebuild shell.
+    val rebuildDatabase: RebuildDatabase by lazy {
+        Room.databaseBuilder(this, RebuildDatabase::class.java, RebuildDb.FILE_NAME).addMigrations(RebuildDb.MIGRATION_1_2).build()
+    }
 }

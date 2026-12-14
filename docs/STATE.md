@@ -1,4 +1,24 @@
 # State Ledger
+
+## Trader true rebuild milestone 1 (2026-12-14, branch rebuild/trader-local-ai)
+
+Matching core: import with review report (Trader import JSON v1, old Trader
+encrypted backup with in-app passphrase, plain snapshot), match cards,
+catalog, Nedim plastic workflow, trace to introduction readiness, DB v2.
+Real SUZEK package from Dec 11 export: 94 entities, 22 looking, 77
+offering, 131 matches, 150 drafts held under gates. Fikret and Patrycja
+absent in that export. versionCode 21, 0.18.0, sideload non-debuggable,
+no AccessibilityService, not pushed, nothing sent. Phone acceptance OPEN.
+See docs/REBUILD.md milestone 1 section.
+
+## Trader true rebuild milestone 0 (2026-12-14, branch rebuild/trader-local-ai)
+
+Rebuild from main, not from patched SUZEK branches. Five-place shell, typed
+rebuild database trader_rebuild.db (old trader.db untouched), deterministic
+kernel, model self test with honest candidate labels, versionCode 20,
+0.17.0, sideload non-debuggable, no AccessibilityService. Local inference
+NOT verified, phone acceptance OPEN. See docs/REBUILD.md. Historical state
+below describes old Trader on main and is not rebuild completeness.
 _Last updated: 2026-12-04 — latest product-code commit `d85463f` on canonical main; PR #28 merged; main CI [47313458206](https://github.com/ysfclc/Trader/actions/runs/47313458206) passed; manual APK publication and physical-device acceptance remain open_
 
 ## Product snapshot

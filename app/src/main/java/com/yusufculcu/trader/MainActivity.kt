@@ -6,7 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.mutableStateOf
-import com.yusufculcu.trader.ui.TraderApp
+import com.yusufculcu.trader.rebuild.ui.RebuildApp
 import com.yusufculcu.trader.domain.SharedBrowserCaptureParser
 import com.yusufculcu.trader.ui.theme.TraderTheme
 import com.yusufculcu.trader.viewmodel.TraderViewModel
@@ -33,11 +33,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             TraderTheme {
-                TraderApp(
-                    viewModel = viewModel,
-                    incomingBrowserCapture = pendingBrowserCapturePayload.value?.let(SharedBrowserCaptureParser::parse),
-                    onBrowserCaptureHandled = { pendingBrowserCapturePayload.value = null }
-                )
+                RebuildApp(db = (application as TraderApplication).rebuildDatabase)
             }
         }
     }
@@ -62,7 +58,8 @@ class MainActivity : ComponentActivity() {
                 // Memo page captures require an explicit in-app review before persistence.
                 pendingBrowserCapturePayload.value = route.payload
             }
-            is IncomingShareRoute.OrdinaryContent -> viewModel.captureSharedContent(route.content)
+            // Rebuild milestone 0: do not write shares into old Trader DB. Capture intake is milestone 2.
+            is IncomingShareRoute.OrdinaryContent -> pendingBrowserCapturePayload.value = route.content
         }
     }
 }
