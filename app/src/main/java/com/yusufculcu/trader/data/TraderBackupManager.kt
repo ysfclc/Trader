@@ -72,7 +72,26 @@ class TraderBackupManager(
                     productEvidence = database.productEvidenceDao().getAll(),
                     fitAssessments = database.fitAssessmentDao().getAll(),
                     fitAssessmentEvidence = database.fitAssessmentEvidenceDao().getAll(),
-                    fitAssessmentOverrides = database.fitAssessmentOverrideDao().getAll()
+                    fitAssessmentOverrides = database.fitAssessmentOverrideDao().getAll(),
+                    suzekEntities = database.suzekEntityDao().getAll(),
+                    suzekEntityRoles = database.suzekEntityRoleDao().getAll(),
+                    suzekObservations = database.suzekObservationDao().getAll(),
+                    suzekClaims = database.suzekClaimDao().getAll(),
+                    suzekRelationships = database.suzekRelationshipDao().getAll(),
+                    suzekNeeds = database.suzekNeedDao().getAll(),
+                    suzekCapabilities = database.suzekCapabilityDao().getAll(),
+                    suzekOffers = database.suzekOfferDao().getAll(),
+                    suzekMatches = database.suzekMatchDao().getAll(),
+                    suzekMatchDecisions = database.suzekMatchDecisionDao().getAll(),
+                    suzekOpportunities = database.suzekOpportunityDao().getAll(),
+                    suzekIntroductions = database.suzekIntroductionDao().getAll(),
+                    suzekDeals = database.suzekDealDao().getAll(),
+                    suzekFeeAgreements = database.suzekFeeAgreementDao().getAll(),
+                    suzekCommissionEvents = database.suzekCommissionEventDao().getAll(),
+                    suzekAgentMessages = database.suzekAgentMessageDao().getAll(),
+                    suzekGraphEvents = database.suzekGraphEventDao().getAll(),
+                    suzekSourceInstances = database.suzekSourceInstanceDao().getAll(),
+                    suzekMissingSideTasks = database.suzekMissingSideTaskDao().getAll()
                 )
             }
             val cleartext = encodeSnapshot(snapshot).toByteArray(StandardCharsets.UTF_8)
@@ -136,6 +155,25 @@ class TraderBackupManager(
                     // SharedPreferences cannot join Room's transaction; apply settings first and compensate on DB failure.
                     discoverySourceStore?.replaceAll(snapshot.discoverySources)
                     database.withTransaction {
+                        database.suzekCommissionEventDao().deleteAll()
+                        database.suzekFeeAgreementDao().deleteAll()
+                        database.suzekDealDao().deleteAll()
+                        database.suzekIntroductionDao().deleteAll()
+                        database.suzekOpportunityDao().deleteAll()
+                        database.suzekMatchDecisionDao().deleteAll()
+                        database.suzekMatchDao().deleteAll()
+                        database.suzekOfferDao().deleteAll()
+                        database.suzekCapabilityDao().deleteAll()
+                        database.suzekNeedDao().deleteAll()
+                        database.suzekRelationshipDao().deleteAll()
+                        database.suzekClaimDao().deleteAll()
+                        database.suzekObservationDao().deleteAll()
+                        database.suzekEntityRoleDao().deleteAll()
+                        database.suzekEntityDao().deleteAll()
+                        database.suzekAgentMessageDao().deleteAll()
+                        database.suzekGraphEventDao().deleteAll()
+                        database.suzekMissingSideTaskDao().deleteAll()
+                        database.suzekSourceInstanceDao().deleteAll()
                         database.workflowEventDao().deleteAll()
                         database.fitAssessmentOverrideDao().deleteAll()
                         database.fitAssessmentEvidenceDao().deleteAll()
@@ -201,6 +239,25 @@ class TraderBackupManager(
                         database.supplierOfferEvidenceDao().insertAll(snapshot.supplierOfferEvidence)
                         database.sourcingReviewDao().insertAll(snapshot.sourcingReviews)
                         database.businessActivityDao().insertAll(snapshot.businessActivityEvents)
+                        database.suzekSourceInstanceDao().insertAll(snapshot.suzekSourceInstances)
+                        database.suzekEntityDao().insertAll(snapshot.suzekEntities)
+                        database.suzekEntityRoleDao().insertAll(snapshot.suzekEntityRoles)
+                        database.suzekObservationDao().insertAll(parentFirst(snapshot.suzekObservations, { it.id }, { it.supersedesObservationId }))
+                        database.suzekClaimDao().insertAll(parentFirst(snapshot.suzekClaims, { it.id }, { it.supersedesClaimId }))
+                        database.suzekRelationshipDao().insertAll(snapshot.suzekRelationships)
+                        database.suzekNeedDao().insertAll(snapshot.suzekNeeds)
+                        database.suzekCapabilityDao().insertAll(snapshot.suzekCapabilities)
+                        database.suzekOfferDao().insertAll(snapshot.suzekOffers)
+                        database.suzekMatchDao().insertAll(snapshot.suzekMatches)
+                        database.suzekMatchDecisionDao().insertAll(snapshot.suzekMatchDecisions)
+                        database.suzekOpportunityDao().insertAll(snapshot.suzekOpportunities)
+                        database.suzekIntroductionDao().insertAll(snapshot.suzekIntroductions)
+                        database.suzekDealDao().insertAll(snapshot.suzekDeals)
+                        database.suzekFeeAgreementDao().insertAll(parentFirst(snapshot.suzekFeeAgreements, { it.id }, { it.supersedesAgreementId }))
+                        database.suzekCommissionEventDao().insertAll(parentFirst(snapshot.suzekCommissionEvents, { it.id }, { it.correctionOfEventId }))
+                        database.suzekMissingSideTaskDao().insertAll(snapshot.suzekMissingSideTasks)
+                        database.suzekGraphEventDao().insertAll(snapshot.suzekGraphEvents)
+                        database.suzekAgentMessageDao().insertAll(snapshot.suzekAgentMessages)
                     }
                 } catch (failure: Throwable) {
                     if (previousSources != null) {
@@ -288,6 +345,25 @@ class TraderBackupManager(
             .put("fitAssessments", jsonArray(snapshot.fitAssessments, ::encodeFitAssessment))
             .put("fitAssessmentEvidence", jsonArray(snapshot.fitAssessmentEvidence, ::encodeFitAssessmentEvidence))
             .put("fitAssessmentOverrides", jsonArray(snapshot.fitAssessmentOverrides, ::encodeFitAssessmentOverride))
+            .put("suzekEntities", jsonArray(snapshot.suzekEntities, ::encodeSuzekEntities))
+            .put("suzekEntityRoles", jsonArray(snapshot.suzekEntityRoles, ::encodeSuzekEntityRoles))
+            .put("suzekObservations", jsonArray(snapshot.suzekObservations, ::encodeSuzekObservations))
+            .put("suzekClaims", jsonArray(snapshot.suzekClaims, ::encodeSuzekClaims))
+            .put("suzekRelationships", jsonArray(snapshot.suzekRelationships, ::encodeSuzekRelationships))
+            .put("suzekNeeds", jsonArray(snapshot.suzekNeeds, ::encodeSuzekNeeds))
+            .put("suzekCapabilities", jsonArray(snapshot.suzekCapabilities, ::encodeSuzekCapabilities))
+            .put("suzekOffers", jsonArray(snapshot.suzekOffers, ::encodeSuzekOffers))
+            .put("suzekMatches", jsonArray(snapshot.suzekMatches, ::encodeSuzekMatches))
+            .put("suzekMatchDecisions", jsonArray(snapshot.suzekMatchDecisions, ::encodeSuzekMatchDecisions))
+            .put("suzekOpportunities", jsonArray(snapshot.suzekOpportunities, ::encodeSuzekOpportunities))
+            .put("suzekIntroductions", jsonArray(snapshot.suzekIntroductions, ::encodeSuzekIntroductions))
+            .put("suzekDeals", jsonArray(snapshot.suzekDeals, ::encodeSuzekDeals))
+            .put("suzekFeeAgreements", jsonArray(snapshot.suzekFeeAgreements, ::encodeSuzekFeeAgreements))
+            .put("suzekCommissionEvents", jsonArray(snapshot.suzekCommissionEvents, ::encodeSuzekCommissionEvents))
+            .put("suzekAgentMessages", jsonArray(snapshot.suzekAgentMessages, ::encodeSuzekAgentMessages))
+            .put("suzekGraphEvents", jsonArray(snapshot.suzekGraphEvents, ::encodeSuzekGraphEvents))
+            .put("suzekSourceInstances", jsonArray(snapshot.suzekSourceInstances, ::encodeSuzekSourceInstances))
+            .put("suzekMissingSideTasks", jsonArray(snapshot.suzekMissingSideTasks, ::encodeSuzekMissingSideTasks))
         return root.toString()
     }
 
@@ -338,7 +414,26 @@ class TraderBackupManager(
             productEvidence = if (backupSchemaVersion >= 14) { require(root.has("productEvidence")) { "Backup is missing product evidence links." }; decodeArray(root, "productEvidence", ::decodeProductEvidence) } else emptyList(),
             fitAssessments = if (backupSchemaVersion >= 16) { require(root.has("fitAssessments")) { "Backup is missing fit assessments." }; decodeArray(root, "fitAssessments", ::decodeFitAssessment) } else emptyList(),
             fitAssessmentEvidence = if (backupSchemaVersion >= 16) { require(root.has("fitAssessmentEvidence")) { "Backup is missing fit assessment evidence links." }; decodeArray(root, "fitAssessmentEvidence", ::decodeFitAssessmentEvidence) } else emptyList(),
-            fitAssessmentOverrides = if (backupSchemaVersion >= 16) { require(root.has("fitAssessmentOverrides")) { "Backup is missing fit assessment reviewer history." }; decodeArray(root, "fitAssessmentOverrides", ::decodeFitAssessmentOverride) } else emptyList()
+            fitAssessmentOverrides = if (backupSchemaVersion >= 16) { require(root.has("fitAssessmentOverrides")) { "Backup is missing fit assessment reviewer history." }; decodeArray(root, "fitAssessmentOverrides", ::decodeFitAssessmentOverride) } else emptyList(),
+            suzekEntities = if (backupSchemaVersion >= 18) { require(root.has("suzekEntities")) { "Backup is missing SUZEK suzekEntities records." }; decodeArray(root, "suzekEntities", ::decodeSuzekEntities) } else emptyList(),
+            suzekEntityRoles = if (backupSchemaVersion >= 18) { require(root.has("suzekEntityRoles")) { "Backup is missing SUZEK suzekEntityRoles records." }; decodeArray(root, "suzekEntityRoles", ::decodeSuzekEntityRoles) } else emptyList(),
+            suzekObservations = if (backupSchemaVersion >= 18) { require(root.has("suzekObservations")) { "Backup is missing SUZEK suzekObservations records." }; decodeArray(root, "suzekObservations", ::decodeSuzekObservations) } else emptyList(),
+            suzekClaims = if (backupSchemaVersion >= 18) { require(root.has("suzekClaims")) { "Backup is missing SUZEK suzekClaims records." }; decodeArray(root, "suzekClaims", ::decodeSuzekClaims) } else emptyList(),
+            suzekRelationships = if (backupSchemaVersion >= 18) { require(root.has("suzekRelationships")) { "Backup is missing SUZEK suzekRelationships records." }; decodeArray(root, "suzekRelationships", ::decodeSuzekRelationships) } else emptyList(),
+            suzekNeeds = if (backupSchemaVersion >= 18) { require(root.has("suzekNeeds")) { "Backup is missing SUZEK suzekNeeds records." }; decodeArray(root, "suzekNeeds", ::decodeSuzekNeeds) } else emptyList(),
+            suzekCapabilities = if (backupSchemaVersion >= 18) { require(root.has("suzekCapabilities")) { "Backup is missing SUZEK suzekCapabilities records." }; decodeArray(root, "suzekCapabilities", ::decodeSuzekCapabilities) } else emptyList(),
+            suzekOffers = if (backupSchemaVersion >= 18) { require(root.has("suzekOffers")) { "Backup is missing SUZEK suzekOffers records." }; decodeArray(root, "suzekOffers", ::decodeSuzekOffers) } else emptyList(),
+            suzekMatches = if (backupSchemaVersion >= 18) { require(root.has("suzekMatches")) { "Backup is missing SUZEK suzekMatches records." }; decodeArray(root, "suzekMatches", ::decodeSuzekMatches) } else emptyList(),
+            suzekMatchDecisions = if (backupSchemaVersion >= 18) { require(root.has("suzekMatchDecisions")) { "Backup is missing SUZEK suzekMatchDecisions records." }; decodeArray(root, "suzekMatchDecisions", ::decodeSuzekMatchDecisions) } else emptyList(),
+            suzekOpportunities = if (backupSchemaVersion >= 18) { require(root.has("suzekOpportunities")) { "Backup is missing SUZEK suzekOpportunities records." }; decodeArray(root, "suzekOpportunities", ::decodeSuzekOpportunities) } else emptyList(),
+            suzekIntroductions = if (backupSchemaVersion >= 18) { require(root.has("suzekIntroductions")) { "Backup is missing SUZEK suzekIntroductions records." }; decodeArray(root, "suzekIntroductions", ::decodeSuzekIntroductions) } else emptyList(),
+            suzekDeals = if (backupSchemaVersion >= 18) { require(root.has("suzekDeals")) { "Backup is missing SUZEK suzekDeals records." }; decodeArray(root, "suzekDeals", ::decodeSuzekDeals) } else emptyList(),
+            suzekFeeAgreements = if (backupSchemaVersion >= 18) { require(root.has("suzekFeeAgreements")) { "Backup is missing SUZEK suzekFeeAgreements records." }; decodeArray(root, "suzekFeeAgreements", ::decodeSuzekFeeAgreements) } else emptyList(),
+            suzekCommissionEvents = if (backupSchemaVersion >= 18) { require(root.has("suzekCommissionEvents")) { "Backup is missing SUZEK suzekCommissionEvents records." }; decodeArray(root, "suzekCommissionEvents", ::decodeSuzekCommissionEvents) } else emptyList(),
+            suzekAgentMessages = if (backupSchemaVersion >= 18) { require(root.has("suzekAgentMessages")) { "Backup is missing SUZEK suzekAgentMessages records." }; decodeArray(root, "suzekAgentMessages", ::decodeSuzekAgentMessages) } else emptyList(),
+            suzekGraphEvents = if (backupSchemaVersion >= 18) { require(root.has("suzekGraphEvents")) { "Backup is missing SUZEK suzekGraphEvents records." }; decodeArray(root, "suzekGraphEvents", ::decodeSuzekGraphEvents) } else emptyList(),
+            suzekSourceInstances = if (backupSchemaVersion >= 18) { require(root.has("suzekSourceInstances")) { "Backup is missing SUZEK suzekSourceInstances records." }; decodeArray(root, "suzekSourceInstances", ::decodeSuzekSourceInstances) } else emptyList(),
+            suzekMissingSideTasks = if (backupSchemaVersion >= 18) { require(root.has("suzekMissingSideTasks")) { "Backup is missing SUZEK suzekMissingSideTasks records." }; decodeArray(root, "suzekMissingSideTasks", ::decodeSuzekMissingSideTasks) } else emptyList()
         )
         validateSnapshot(snapshot)
         return snapshot
@@ -348,7 +443,7 @@ class TraderBackupManager(
         val rowCount = snapshot.problems.size.toLong() + snapshot.planSteps.size +
             snapshot.activityEvents.size + snapshot.evidence.size + snapshot.opportunities.size + snapshot.workflowRuns.size +
             snapshot.workflowSteps.size + snapshot.workflowEvents.size + snapshot.discoverySources.size + snapshot.proofAssets.size + snapshot.discoveryStrategies.size + snapshot.discoveryRuns.size + snapshot.sourceRuns.size + snapshot.discoveryDocuments.size + snapshot.organizations.size + snapshot.organizationSources.size + snapshot.organizationClaims.size + snapshot.organizationPeople.size + snapshot.organizationPersonAliases.size + snapshot.organizationPersonIdentityDecisions.size + snapshot.buyerRequirements.size + snapshot.buyerRequirementItems.size + snapshot.buyerRequirementEvidence.size + snapshot.supplierOffers.size + snapshot.supplierOfferItems.size + snapshot.supplierOfferEvidence.size + snapshot.sourcingReviews.size + snapshot.businessActivityEvents.size + snapshot.products.size + snapshot.productEvidence.size + snapshot.fitAssessments.size +
-            snapshot.fitAssessmentEvidence.size + snapshot.fitAssessmentOverrides.size
+            snapshot.fitAssessmentEvidence.size + snapshot.fitAssessmentOverrides.size + snapshot.suzekEntities.size + snapshot.suzekEntityRoles.size + snapshot.suzekObservations.size + snapshot.suzekClaims.size + snapshot.suzekRelationships.size + snapshot.suzekNeeds.size + snapshot.suzekCapabilities.size + snapshot.suzekOffers.size + snapshot.suzekMatches.size + snapshot.suzekMatchDecisions.size + snapshot.suzekOpportunities.size + snapshot.suzekIntroductions.size + snapshot.suzekDeals.size + snapshot.suzekFeeAgreements.size + snapshot.suzekCommissionEvents.size + snapshot.suzekAgentMessages.size + snapshot.suzekGraphEvents.size + snapshot.suzekSourceInstances.size + snapshot.suzekMissingSideTasks.size
         require(rowCount <= MAX_ROWS) { "Backup contains more records than this version supports." }
 
         fun unique(values: List<String>, label: String) {
@@ -598,6 +693,51 @@ class TraderBackupManager(
             run != null && (event.stepId == null || steps[event.stepId]?.workflowRunId == run.id)
         }) { "A workflow event points to a missing run or unrelated step." }
 
+        unique(snapshot.suzekEntities.map { it.id }, "suzek suzekEntities")
+        unique(snapshot.suzekEntityRoles.map { it.id }, "suzek suzekEntityRoles")
+        unique(snapshot.suzekObservations.map { it.id }, "suzek suzekObservations")
+        unique(snapshot.suzekClaims.map { it.id }, "suzek suzekClaims")
+        unique(snapshot.suzekRelationships.map { it.id }, "suzek suzekRelationships")
+        unique(snapshot.suzekNeeds.map { it.id }, "suzek suzekNeeds")
+        unique(snapshot.suzekCapabilities.map { it.id }, "suzek suzekCapabilities")
+        unique(snapshot.suzekOffers.map { it.id }, "suzek suzekOffers")
+        unique(snapshot.suzekMatches.map { it.id }, "suzek suzekMatches")
+        unique(snapshot.suzekMatchDecisions.map { it.id }, "suzek suzekMatchDecisions")
+        unique(snapshot.suzekOpportunities.map { it.id }, "suzek suzekOpportunities")
+        unique(snapshot.suzekIntroductions.map { it.id }, "suzek suzekIntroductions")
+        unique(snapshot.suzekDeals.map { it.id }, "suzek suzekDeals")
+        unique(snapshot.suzekFeeAgreements.map { it.id }, "suzek suzekFeeAgreements")
+        unique(snapshot.suzekCommissionEvents.map { it.id }, "suzek suzekCommissionEvents")
+        unique(snapshot.suzekAgentMessages.map { it.id }, "suzek suzekAgentMessages")
+        unique(snapshot.suzekGraphEvents.map { it.id }, "suzek suzekGraphEvents")
+        unique(snapshot.suzekSourceInstances.map { it.id }, "suzek suzekSourceInstances")
+        unique(snapshot.suzekMissingSideTasks.map { it.id }, "suzek suzekMissingSideTasks")
+        val suzekEntityIds = snapshot.suzekEntities.map { it.id }.toSet()
+        val suzekObservationIds = snapshot.suzekObservations.map { it.id }.toSet()
+        val suzekNeedIds = snapshot.suzekNeeds.map { it.id }.toSet()
+        val suzekCapabilityIds = snapshot.suzekCapabilities.map { it.id }.toSet()
+        val suzekMatchIds = snapshot.suzekMatches.map { it.id }.toSet()
+        val suzekOpportunityIds = snapshot.suzekOpportunities.map { it.id }.toSet()
+        val suzekDealIds = snapshot.suzekDeals.map { it.id }.toSet()
+        val suzekFeeIds = snapshot.suzekFeeAgreements.map { it.id }.toSet()
+        require(snapshot.suzekEntities.all { it.id.isNotBlank() && it.displayName.isNotBlank() && it.sourcePosition in com.yusufculcu.trader.domain.SuzekSourcePosition.ALL }) { "Backup contains an invalid SUZEK entity." }
+        require(snapshot.suzekEntityRoles.all { it.entityId in suzekEntityIds && (it.contextEntityId == null || it.contextEntityId in suzekEntityIds) }) { "Backup contains a SUZEK role with a missing entity." }
+        require(snapshot.suzekClaims.all { it.subjectEntityId in suzekEntityIds && (it.observationId == null || it.observationId in suzekObservationIds) && it.claimClass in com.yusufculcu.trader.domain.SuzekClaimClass.ALL }) { "Backup contains an invalid SUZEK claim." }
+        require(snapshot.suzekRelationships.all { it.fromEntityId in suzekEntityIds && it.toEntityId in suzekEntityIds }) { "Backup contains a SUZEK relationship with a missing entity." }
+        require(snapshot.suzekNeeds.all { it.ownerEntityId in suzekEntityIds && it.domain in com.yusufculcu.trader.domain.SuzekDomainKind.ALL && (it.sourceObservationId == null || it.sourceObservationId in suzekObservationIds) }) { "Backup contains an invalid SUZEK need." }
+        require(snapshot.suzekCapabilities.all { it.providerEntityId in suzekEntityIds && it.domain in com.yusufculcu.trader.domain.SuzekDomainKind.ALL && (it.sourceObservationId == null || it.sourceObservationId in suzekObservationIds) }) { "Backup contains an invalid SUZEK capability." }
+        require(snapshot.suzekOffers.all { it.providerEntityId in suzekEntityIds && (it.capabilityId == null || it.capabilityId in suzekCapabilityIds) && (it.needId == null || it.needId in suzekNeedIds) }) { "Backup contains an invalid SUZEK offer." }
+        require(snapshot.suzekMatches.all { it.needId in suzekNeedIds && (it.capabilityId == null || it.capabilityId in suzekCapabilityIds) && it.state in com.yusufculcu.trader.domain.SuzekMatchState.ALL }) { "Backup contains an invalid SUZEK match." }
+        require(snapshot.suzekMatchDecisions.all { it.matchId in suzekMatchIds }) { "Backup contains a SUZEK match decision with a missing match." }
+        require(snapshot.suzekOpportunities.all { it.matchId in suzekMatchIds && it.demandEntityId in suzekEntityIds && it.supplyEntityId in suzekEntityIds && it.stage in com.yusufculcu.trader.domain.SuzekPipelineStage.ALL }) { "Backup contains an invalid SUZEK opportunity." }
+        require(snapshot.suzekIntroductions.all { it.opportunityId in suzekOpportunityIds && it.demandEntityId in suzekEntityIds && it.supplyEntityId in suzekEntityIds && it.status in com.yusufculcu.trader.domain.SuzekIntroductionStatus.ALL }) { "Backup contains an invalid SUZEK introduction." }
+        require(snapshot.suzekDeals.all { it.opportunityId in suzekOpportunityIds && it.demandEntityId in suzekEntityIds && it.supplyEntityId in suzekEntityIds }) { "Backup contains an invalid SUZEK deal." }
+        require(snapshot.suzekFeeAgreements.all { it.payerEntityId in suzekEntityIds && (it.opportunityId == null || it.opportunityId in suzekOpportunityIds) && (it.dealId == null || it.dealId in suzekDealIds) }) { "Backup contains an invalid SUZEK fee agreement." }
+        require(snapshot.suzekCommissionEvents.all { it.feeAgreementId in suzekFeeIds && it.dealId in suzekDealIds && it.state in com.yusufculcu.trader.domain.SuzekCommissionState.ALL }) { "Backup contains an invalid SUZEK commission event." }
+        unique(snapshot.suzekAgentMessages.map { it.idempotencyKey }, "suzek agent message idempotency")
+        unique(snapshot.suzekCommissionEvents.map { it.idempotencyKey }, "suzek commission idempotency")
+        unique(snapshot.suzekIntroductions.map { it.attributionKey }, "suzek introduction attribution")
+        unique(snapshot.suzekSourceInstances.map { it.sourceKey }, "suzek source key")
         requireUniquePositions(snapshot.planSteps.map { it.problemId to it.position }, "plan-step")
         requireUniquePositions(snapshot.workflowSteps.map { it.workflowRunId to it.position }, "workflow-step")
     }
@@ -923,6 +1063,63 @@ class TraderBackupManager(
         lastError = o.stringOrNull("lastError")
     )
 
+    private fun encodeSuzekEntities(row: SuzekEntityEntity) = json("id" to row.id, "entityType" to row.entityType, "displayName" to row.displayName, "normalizedName" to row.normalizedName, "aliasesJson" to row.aliasesJson, "identityKeysJson" to row.identityKeysJson, "locale" to row.locale, "privacyScope" to row.privacyScope, "lifecycleStatus" to row.lifecycleStatus, "contactRoute" to row.contactRoute, "contactPermission" to row.contactPermission, "category" to row.category, "geographyLabel" to row.geographyLabel, "country" to row.country, "language" to row.language, "ownerLabel" to row.ownerLabel, "nextAction" to row.nextAction, "sourcePosition" to row.sourcePosition, "sourcePositionReason" to row.sourcePositionReason, "qualificationScore" to row.qualificationScore, "qualificationJson" to row.qualificationJson, "legacyRefType" to row.legacyRefType, "legacyRefId" to row.legacyRefId, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeSuzekEntities(o: JSONObject) = SuzekEntityEntity(id = o.getString("id"), entityType = o.getString("entityType"), displayName = o.getString("displayName"), normalizedName = o.getString("normalizedName"), aliasesJson = o.getString("aliasesJson"), identityKeysJson = o.getString("identityKeysJson"), locale = o.stringOrNull("locale"), privacyScope = o.getString("privacyScope"), lifecycleStatus = o.getString("lifecycleStatus"), contactRoute = o.stringOrNull("contactRoute"), contactPermission = o.getString("contactPermission"), category = o.stringOrNull("category"), geographyLabel = o.stringOrNull("geographyLabel"), country = o.stringOrNull("country"), language = o.stringOrNull("language"), ownerLabel = o.stringOrNull("ownerLabel"), nextAction = o.stringOrNull("nextAction"), sourcePosition = o.getString("sourcePosition"), sourcePositionReason = o.stringOrNull("sourcePositionReason"), qualificationScore = o.getDouble("qualificationScore"), qualificationJson = o.getString("qualificationJson"), legacyRefType = o.stringOrNull("legacyRefType"), legacyRefId = o.stringOrNull("legacyRefId"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+    private fun encodeSuzekEntityRoles(row: SuzekEntityRoleEntity) = json("id" to row.id, "entityId" to row.entityId, "role" to row.role, "contextEntityId" to row.contextEntityId, "contextLabel" to row.contextLabel, "validFrom" to row.validFrom, "validTo" to row.validTo, "confidence" to row.confidence, "verificationState" to row.verificationState, "evidenceRefsJson" to row.evidenceRefsJson, "createdAt" to row.createdAt)
+    private fun decodeSuzekEntityRoles(o: JSONObject) = SuzekEntityRoleEntity(id = o.getString("id"), entityId = o.getString("entityId"), role = o.getString("role"), contextEntityId = o.stringOrNull("contextEntityId"), contextLabel = o.stringOrNull("contextLabel"), validFrom = o.longOrNull("validFrom"), validTo = o.longOrNull("validTo"), confidence = o.getDouble("confidence"), verificationState = o.getString("verificationState"), evidenceRefsJson = o.getString("evidenceRefsJson"), createdAt = o.getLong("createdAt"))
+    private fun encodeSuzekObservations(row: SuzekObservationEntity) = json("id" to row.id, "sourceInstanceId" to row.sourceInstanceId, "externalItemId" to row.externalItemId, "url" to row.url, "title" to row.title, "rawContent" to row.rawContent, "excerpt" to row.excerpt, "authorLabel" to row.authorLabel, "publishedAt" to row.publishedAt, "capturedAt" to row.capturedAt, "contentHash" to row.contentHash, "language" to row.language, "parserVersion" to row.parserVersion, "captureRunId" to row.captureRunId, "accessBasis" to row.accessBasis, "retentionNote" to row.retentionNote, "supersedesObservationId" to row.supersedesObservationId, "legacyRefType" to row.legacyRefType, "legacyRefId" to row.legacyRefId, "createdAt" to row.createdAt)
+    private fun decodeSuzekObservations(o: JSONObject) = SuzekObservationEntity(id = o.getString("id"), sourceInstanceId = o.getString("sourceInstanceId"), externalItemId = o.getString("externalItemId"), url = o.stringOrNull("url"), title = o.getString("title"), rawContent = o.getString("rawContent"), excerpt = o.getString("excerpt"), authorLabel = o.stringOrNull("authorLabel"), publishedAt = o.longOrNull("publishedAt"), capturedAt = o.getLong("capturedAt"), contentHash = o.getString("contentHash"), language = o.stringOrNull("language"), parserVersion = o.getString("parserVersion"), captureRunId = o.stringOrNull("captureRunId"), accessBasis = o.getString("accessBasis"), retentionNote = o.stringOrNull("retentionNote"), supersedesObservationId = o.stringOrNull("supersedesObservationId"), legacyRefType = o.stringOrNull("legacyRefType"), legacyRefId = o.stringOrNull("legacyRefId"), createdAt = o.getLong("createdAt"))
+    private fun encodeSuzekClaims(row: SuzekClaimEntity) = json("id" to row.id, "subjectEntityId" to row.subjectEntityId, "predicate" to row.predicate, "rawValue" to row.rawValue, "normalizedValue" to row.normalizedValue, "dataType" to row.dataType, "unit" to row.unit, "currency" to row.currency, "validFrom" to row.validFrom, "validTo" to row.validTo, "observationId" to row.observationId, "extractorId" to row.extractorId, "extractorVersion" to row.extractorVersion, "confidence" to row.confidence, "claimClass" to row.claimClass, "verificationStatus" to row.verificationStatus, "reviewerDecision" to row.reviewerDecision, "supersedesClaimId" to row.supersedesClaimId, "legacyRefType" to row.legacyRefType, "legacyRefId" to row.legacyRefId, "createdAt" to row.createdAt)
+    private fun decodeSuzekClaims(o: JSONObject) = SuzekClaimEntity(id = o.getString("id"), subjectEntityId = o.getString("subjectEntityId"), predicate = o.getString("predicate"), rawValue = o.getString("rawValue"), normalizedValue = o.stringOrNull("normalizedValue"), dataType = o.getString("dataType"), unit = o.stringOrNull("unit"), currency = o.stringOrNull("currency"), validFrom = o.longOrNull("validFrom"), validTo = o.longOrNull("validTo"), observationId = o.stringOrNull("observationId"), extractorId = o.getString("extractorId"), extractorVersion = o.getString("extractorVersion"), confidence = o.getDouble("confidence"), claimClass = o.getString("claimClass"), verificationStatus = o.getString("verificationStatus"), reviewerDecision = o.stringOrNull("reviewerDecision"), supersedesClaimId = o.stringOrNull("supersedesClaimId"), legacyRefType = o.stringOrNull("legacyRefType"), legacyRefId = o.stringOrNull("legacyRefId"), createdAt = o.getLong("createdAt"))
+    private fun encodeSuzekRelationships(row: SuzekRelationshipEntity) = json("id" to row.id, "fromEntityId" to row.fromEntityId, "relationshipType" to row.relationshipType, "toEntityId" to row.toEntityId, "contextLabel" to row.contextLabel, "validFrom" to row.validFrom, "validTo" to row.validTo, "provenanceKind" to row.provenanceKind, "confidence" to row.confidence, "resolutionState" to row.resolutionState, "evidenceRefsJson" to row.evidenceRefsJson, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeSuzekRelationships(o: JSONObject) = SuzekRelationshipEntity(id = o.getString("id"), fromEntityId = o.getString("fromEntityId"), relationshipType = o.getString("relationshipType"), toEntityId = o.getString("toEntityId"), contextLabel = o.stringOrNull("contextLabel"), validFrom = o.longOrNull("validFrom"), validTo = o.longOrNull("validTo"), provenanceKind = o.getString("provenanceKind"), confidence = o.getDouble("confidence"), resolutionState = o.getString("resolutionState"), evidenceRefsJson = o.getString("evidenceRefsJson"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+    private fun encodeSuzekNeeds(row: SuzekNeedEntity) = json("id" to row.id, "ownerEntityId" to row.ownerEntityId, "domain" to row.domain, "title" to row.title, "originalWording" to row.originalWording, "desiredOutcome" to row.desiredOutcome, "constraintsJson" to row.constraintsJson, "attributesJson" to row.attributesJson, "urgency" to row.urgency, "locationLabel" to row.locationLabel, "country" to row.country, "quantityText" to row.quantityText, "budgetMinorUnits" to row.budgetMinorUnits, "currency" to row.currency, "estimatedValueLowMinorUnits" to row.estimatedValueLowMinorUnits, "estimatedValueHighMinorUnits" to row.estimatedValueHighMinorUnits, "estimateBasis" to row.estimateBasis, "valueScore" to row.valueScore, "category" to row.category, "language" to row.language, "ownerLabel" to row.ownerLabel, "nextAction" to row.nextAction, "deadlineAt" to row.deadlineAt, "status" to row.status, "authorityState" to row.authorityState, "consentState" to row.consentState, "sourceObservationId" to row.sourceObservationId, "legacyRefType" to row.legacyRefType, "legacyRefId" to row.legacyRefId, "expiresAt" to row.expiresAt, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeSuzekNeeds(o: JSONObject) = SuzekNeedEntity(id = o.getString("id"), ownerEntityId = o.getString("ownerEntityId"), domain = o.getString("domain"), title = o.getString("title"), originalWording = o.getString("originalWording"), desiredOutcome = o.getString("desiredOutcome"), constraintsJson = o.getString("constraintsJson"), attributesJson = o.getString("attributesJson"), urgency = o.stringOrNull("urgency"), locationLabel = o.stringOrNull("locationLabel"), country = o.stringOrNull("country"), quantityText = o.stringOrNull("quantityText"), budgetMinorUnits = o.longOrNull("budgetMinorUnits"), currency = o.stringOrNull("currency"), estimatedValueLowMinorUnits = o.longOrNull("estimatedValueLowMinorUnits"), estimatedValueHighMinorUnits = o.longOrNull("estimatedValueHighMinorUnits"), estimateBasis = o.stringOrNull("estimateBasis"), valueScore = o.getDouble("valueScore"), category = o.stringOrNull("category"), language = o.stringOrNull("language"), ownerLabel = o.stringOrNull("ownerLabel"), nextAction = o.stringOrNull("nextAction"), deadlineAt = o.longOrNull("deadlineAt"), status = o.getString("status"), authorityState = o.getString("authorityState"), consentState = o.getString("consentState"), sourceObservationId = o.stringOrNull("sourceObservationId"), legacyRefType = o.stringOrNull("legacyRefType"), legacyRefId = o.stringOrNull("legacyRefId"), expiresAt = o.longOrNull("expiresAt"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+    private fun encodeSuzekCapabilities(row: SuzekCapabilityEntity) = json("id" to row.id, "providerEntityId" to row.providerEntityId, "domain" to row.domain, "title" to row.title, "originalWording" to row.originalWording, "attributesJson" to row.attributesJson, "capacityText" to row.capacityText, "availabilityText" to row.availabilityText, "geographyLabel" to row.geographyLabel, "country" to row.country, "proofRefsJson" to row.proofRefsJson, "constraintsJson" to row.constraintsJson, "category" to row.category, "language" to row.language, "estimatedValueLowMinorUnits" to row.estimatedValueLowMinorUnits, "estimatedValueHighMinorUnits" to row.estimatedValueHighMinorUnits, "estimateBasis" to row.estimateBasis, "valueScore" to row.valueScore, "ownerLabel" to row.ownerLabel, "nextAction" to row.nextAction, "status" to row.status, "verificationState" to row.verificationState, "consentState" to row.consentState, "sourceObservationId" to row.sourceObservationId, "legacyRefType" to row.legacyRefType, "legacyRefId" to row.legacyRefId, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeSuzekCapabilities(o: JSONObject) = SuzekCapabilityEntity(id = o.getString("id"), providerEntityId = o.getString("providerEntityId"), domain = o.getString("domain"), title = o.getString("title"), originalWording = o.getString("originalWording"), attributesJson = o.getString("attributesJson"), capacityText = o.stringOrNull("capacityText"), availabilityText = o.stringOrNull("availabilityText"), geographyLabel = o.stringOrNull("geographyLabel"), country = o.stringOrNull("country"), proofRefsJson = o.getString("proofRefsJson"), constraintsJson = o.getString("constraintsJson"), category = o.stringOrNull("category"), language = o.stringOrNull("language"), estimatedValueLowMinorUnits = o.longOrNull("estimatedValueLowMinorUnits"), estimatedValueHighMinorUnits = o.longOrNull("estimatedValueHighMinorUnits"), estimateBasis = o.stringOrNull("estimateBasis"), valueScore = o.getDouble("valueScore"), ownerLabel = o.stringOrNull("ownerLabel"), nextAction = o.stringOrNull("nextAction"), status = o.getString("status"), verificationState = o.getString("verificationState"), consentState = o.getString("consentState"), sourceObservationId = o.stringOrNull("sourceObservationId"), legacyRefType = o.stringOrNull("legacyRefType"), legacyRefId = o.stringOrNull("legacyRefId"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+    private fun encodeSuzekOffers(row: SuzekOfferEntity) = json("id" to row.id, "providerEntityId" to row.providerEntityId, "capabilityId" to row.capabilityId, "needId" to row.needId, "domain" to row.domain, "title" to row.title, "scopeText" to row.scopeText, "lineItemsJson" to row.lineItemsJson, "termsText" to row.termsText, "priceMinorUnits" to row.priceMinorUnits, "currency" to row.currency, "validUntil" to row.validUntil, "availabilityText" to row.availabilityText, "exclusionsText" to row.exclusionsText, "status" to row.status, "evidenceRefsJson" to row.evidenceRefsJson, "valueScore" to row.valueScore, "legacyRefType" to row.legacyRefType, "legacyRefId" to row.legacyRefId, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeSuzekOffers(o: JSONObject) = SuzekOfferEntity(id = o.getString("id"), providerEntityId = o.getString("providerEntityId"), capabilityId = o.stringOrNull("capabilityId"), needId = o.stringOrNull("needId"), domain = o.getString("domain"), title = o.getString("title"), scopeText = o.getString("scopeText"), lineItemsJson = o.getString("lineItemsJson"), termsText = o.stringOrNull("termsText"), priceMinorUnits = o.longOrNull("priceMinorUnits"), currency = o.stringOrNull("currency"), validUntil = o.longOrNull("validUntil"), availabilityText = o.stringOrNull("availabilityText"), exclusionsText = o.stringOrNull("exclusionsText"), status = o.getString("status"), evidenceRefsJson = o.getString("evidenceRefsJson"), valueScore = o.getDouble("valueScore"), legacyRefType = o.stringOrNull("legacyRefType"), legacyRefId = o.stringOrNull("legacyRefId"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+    private fun encodeSuzekMatches(row: SuzekMatchEntity) = json("id" to row.id, "needId" to row.needId, "capabilityId" to row.capabilityId, "offerId" to row.offerId, "domain" to row.domain, "ruleSetVersion" to row.ruleSetVersion, "criteriaJson" to row.criteriaJson, "scoreComponentsJson" to row.scoreComponentsJson, "totalScore" to row.totalScore, "valueScore" to row.valueScore, "state" to row.state, "evidenceRefsJson" to row.evidenceRefsJson, "freshnessAt" to row.freshnessAt, "reviewerDecision" to row.reviewerDecision, "reviewerNote" to row.reviewerNote, "reviewedAt" to row.reviewedAt, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeSuzekMatches(o: JSONObject) = SuzekMatchEntity(id = o.getString("id"), needId = o.getString("needId"), capabilityId = o.stringOrNull("capabilityId"), offerId = o.stringOrNull("offerId"), domain = o.getString("domain"), ruleSetVersion = o.getString("ruleSetVersion"), criteriaJson = o.getString("criteriaJson"), scoreComponentsJson = o.getString("scoreComponentsJson"), totalScore = o.getDouble("totalScore"), valueScore = o.getDouble("valueScore"), state = o.getString("state"), evidenceRefsJson = o.getString("evidenceRefsJson"), freshnessAt = o.getLong("freshnessAt"), reviewerDecision = o.stringOrNull("reviewerDecision"), reviewerNote = o.stringOrNull("reviewerNote"), reviewedAt = o.longOrNull("reviewedAt"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+    private fun encodeSuzekMatchDecisions(row: SuzekMatchDecisionEntity) = json("id" to row.id, "matchId" to row.matchId, "decision" to row.decision, "rationale" to row.rationale, "reviewerLabel" to row.reviewerLabel, "decidedAt" to row.decidedAt)
+    private fun decodeSuzekMatchDecisions(o: JSONObject) = SuzekMatchDecisionEntity(id = o.getString("id"), matchId = o.getString("matchId"), decision = o.getString("decision"), rationale = o.getString("rationale"), reviewerLabel = o.stringOrNull("reviewerLabel"), decidedAt = o.getLong("decidedAt"))
+    private fun encodeSuzekOpportunities(row: SuzekOpportunityEntity) = json("id" to row.id, "matchId" to row.matchId, "domain" to row.domain, "title" to row.title, "demandEntityId" to row.demandEntityId, "supplyEntityId" to row.supplyEntityId, "intermediationRole" to row.intermediationRole, "qualificationState" to row.qualificationState, "nextAction" to row.nextAction, "estimatedValueLowMinorUnits" to row.estimatedValueLowMinorUnits, "estimatedValueHighMinorUnits" to row.estimatedValueHighMinorUnits, "currency" to row.currency, "estimateBasis" to row.estimateBasis, "expectedCommissionMinorUnits" to row.expectedCommissionMinorUnits, "expectedCommissionBasis" to row.expectedCommissionBasis, "valueScore" to row.valueScore, "qualificationScore" to row.qualificationScore, "qualificationJson" to row.qualificationJson, "stage" to row.stage, "stageReason" to row.stageReason, "ownerLabel" to row.ownerLabel, "status" to row.status, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeSuzekOpportunities(o: JSONObject) = SuzekOpportunityEntity(id = o.getString("id"), matchId = o.getString("matchId"), domain = o.getString("domain"), title = o.getString("title"), demandEntityId = o.getString("demandEntityId"), supplyEntityId = o.getString("supplyEntityId"), intermediationRole = o.getString("intermediationRole"), qualificationState = o.getString("qualificationState"), nextAction = o.getString("nextAction"), estimatedValueLowMinorUnits = o.longOrNull("estimatedValueLowMinorUnits"), estimatedValueHighMinorUnits = o.longOrNull("estimatedValueHighMinorUnits"), currency = o.stringOrNull("currency"), estimateBasis = o.stringOrNull("estimateBasis"), expectedCommissionMinorUnits = o.longOrNull("expectedCommissionMinorUnits"), expectedCommissionBasis = o.stringOrNull("expectedCommissionBasis"), valueScore = o.getDouble("valueScore"), qualificationScore = o.getDouble("qualificationScore"), qualificationJson = o.getString("qualificationJson"), stage = o.getString("stage"), stageReason = o.stringOrNull("stageReason"), ownerLabel = o.stringOrNull("ownerLabel"), status = o.getString("status"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+    private fun encodeSuzekIntroductions(row: SuzekIntroductionEntity) = json("id" to row.id, "opportunityId" to row.opportunityId, "demandEntityId" to row.demandEntityId, "supplyEntityId" to row.supplyEntityId, "initiatorLabel" to row.initiatorLabel, "channel" to row.channel, "consentBasis" to row.consentBasis, "approvedScope" to row.approvedScope, "draftText" to row.draftText, "draftEvidenceRefsJson" to row.draftEvidenceRefsJson, "approvalPayloadHash" to row.approvalPayloadHash, "approvedBy" to row.approvedBy, "approvedAt" to row.approvedAt, "approvalExpiresAt" to row.approvalExpiresAt, "status" to row.status, "receiptEvidence" to row.receiptEvidence, "attributionKey" to row.attributionKey, "outcome" to row.outcome, "followUpAt" to row.followUpAt, "sentAt" to row.sentAt, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeSuzekIntroductions(o: JSONObject) = SuzekIntroductionEntity(id = o.getString("id"), opportunityId = o.getString("opportunityId"), demandEntityId = o.getString("demandEntityId"), supplyEntityId = o.getString("supplyEntityId"), initiatorLabel = o.getString("initiatorLabel"), channel = o.getString("channel"), consentBasis = o.getString("consentBasis"), approvedScope = o.getString("approvedScope"), draftText = o.getString("draftText"), draftEvidenceRefsJson = o.getString("draftEvidenceRefsJson"), approvalPayloadHash = o.stringOrNull("approvalPayloadHash"), approvedBy = o.stringOrNull("approvedBy"), approvedAt = o.longOrNull("approvedAt"), approvalExpiresAt = o.longOrNull("approvalExpiresAt"), status = o.getString("status"), receiptEvidence = o.stringOrNull("receiptEvidence"), attributionKey = o.getString("attributionKey"), outcome = o.stringOrNull("outcome"), followUpAt = o.longOrNull("followUpAt"), sentAt = o.longOrNull("sentAt"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+    private fun encodeSuzekDeals(row: SuzekDealEntity) = json("id" to row.id, "opportunityId" to row.opportunityId, "introductionId" to row.introductionId, "domain" to row.domain, "title" to row.title, "demandEntityId" to row.demandEntityId, "supplyEntityId" to row.supplyEntityId, "currency" to row.currency, "valueMinorUnits" to row.valueMinorUnits, "valueBasis" to row.valueBasis, "stage" to row.stage, "keyDatesJson" to row.keyDatesJson, "milestoneText" to row.milestoneText, "outcome" to row.outcome, "closeReason" to row.closeReason, "evidenceRefsJson" to row.evidenceRefsJson, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeSuzekDeals(o: JSONObject) = SuzekDealEntity(id = o.getString("id"), opportunityId = o.getString("opportunityId"), introductionId = o.stringOrNull("introductionId"), domain = o.getString("domain"), title = o.getString("title"), demandEntityId = o.getString("demandEntityId"), supplyEntityId = o.getString("supplyEntityId"), currency = o.stringOrNull("currency"), valueMinorUnits = o.longOrNull("valueMinorUnits"), valueBasis = o.stringOrNull("valueBasis"), stage = o.getString("stage"), keyDatesJson = o.getString("keyDatesJson"), milestoneText = o.stringOrNull("milestoneText"), outcome = o.stringOrNull("outcome"), closeReason = o.stringOrNull("closeReason"), evidenceRefsJson = o.getString("evidenceRefsJson"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+    private fun encodeSuzekFeeAgreements(row: SuzekFeeAgreementEntity) = json("id" to row.id, "opportunityId" to row.opportunityId, "dealId" to row.dealId, "payerEntityId" to row.payerEntityId, "payeeLabel" to row.payeeLabel, "payeeEntityId" to row.payeeEntityId, "basis" to row.basis, "amountMinorUnits" to row.amountMinorUnits, "percentageBasisPoints" to row.percentageBasisPoints, "currency" to row.currency, "calculationBase" to row.calculationBase, "triggerType" to row.triggerType, "capMinorUnits" to row.capMinorUnits, "floorMinorUnits" to row.floorMinorUnits, "protectionUntil" to row.protectionUntil, "recurringScope" to row.recurringScope, "territory" to row.territory, "exclusions" to row.exclusions, "dueTerms" to row.dueTerms, "acceptanceState" to row.acceptanceState, "acceptanceEvidence" to row.acceptanceEvidence, "agreementDate" to row.agreementDate, "status" to row.status, "supersedesAgreementId" to row.supersedesAgreementId, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeSuzekFeeAgreements(o: JSONObject) = SuzekFeeAgreementEntity(id = o.getString("id"), opportunityId = o.stringOrNull("opportunityId"), dealId = o.stringOrNull("dealId"), payerEntityId = o.getString("payerEntityId"), payeeLabel = o.getString("payeeLabel"), payeeEntityId = o.stringOrNull("payeeEntityId"), basis = o.getString("basis"), amountMinorUnits = o.longOrNull("amountMinorUnits"), percentageBasisPoints = if (o.isNull("percentageBasisPoints")) null else o.getInt("percentageBasisPoints"), currency = o.getString("currency"), calculationBase = o.getString("calculationBase"), triggerType = o.getString("triggerType"), capMinorUnits = o.longOrNull("capMinorUnits"), floorMinorUnits = o.longOrNull("floorMinorUnits"), protectionUntil = o.longOrNull("protectionUntil"), recurringScope = o.stringOrNull("recurringScope"), territory = o.stringOrNull("territory"), exclusions = o.stringOrNull("exclusions"), dueTerms = o.stringOrNull("dueTerms"), acceptanceState = o.getString("acceptanceState"), acceptanceEvidence = o.stringOrNull("acceptanceEvidence"), agreementDate = o.longOrNull("agreementDate"), status = o.getString("status"), supersedesAgreementId = o.stringOrNull("supersedesAgreementId"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+    private fun encodeSuzekCommissionEvents(row: SuzekCommissionEventEntity) = json("id" to row.id, "feeAgreementId" to row.feeAgreementId, "dealId" to row.dealId, "triggerType" to row.triggerType, "triggerEvidence" to row.triggerEvidence, "calculationInputsJson" to row.calculationInputsJson, "amountMinorUnits" to row.amountMinorUnits, "currency" to row.currency, "state" to row.state, "invoiceRef" to row.invoiceRef, "paymentRef" to row.paymentRef, "occurredAt" to row.occurredAt, "correctionOfEventId" to row.correctionOfEventId, "idempotencyKey" to row.idempotencyKey, "createdAt" to row.createdAt)
+    private fun decodeSuzekCommissionEvents(o: JSONObject) = SuzekCommissionEventEntity(id = o.getString("id"), feeAgreementId = o.getString("feeAgreementId"), dealId = o.getString("dealId"), triggerType = o.getString("triggerType"), triggerEvidence = o.getString("triggerEvidence"), calculationInputsJson = o.getString("calculationInputsJson"), amountMinorUnits = o.getLong("amountMinorUnits"), currency = o.getString("currency"), state = o.getString("state"), invoiceRef = o.stringOrNull("invoiceRef"), paymentRef = o.stringOrNull("paymentRef"), occurredAt = o.getLong("occurredAt"), correctionOfEventId = o.stringOrNull("correctionOfEventId"), idempotencyKey = o.getString("idempotencyKey"), createdAt = o.getLong("createdAt"))
+    private fun encodeSuzekAgentMessages(row: SuzekAgentMessageEntity) = json("id" to row.id, "direction" to row.direction, "messageType" to row.messageType, "operationId" to row.operationId, "taskId" to row.taskId, "runId" to row.runId, "schemaVersion" to row.schemaVersion, "actorId" to row.actorId, "scope" to row.scope, "idempotencyKey" to row.idempotencyKey, "payloadJson" to row.payloadJson, "payloadHash" to row.payloadHash, "evidenceRefsJson" to row.evidenceRefsJson, "status" to row.status, "approvalRecipient" to row.approvalRecipient, "approvalChannel" to row.approvalChannel, "approvalExpiresAt" to row.approvalExpiresAt, "errorText" to row.errorText, "createdAt" to row.createdAt, "processedAt" to row.processedAt)
+    private fun decodeSuzekAgentMessages(o: JSONObject) = SuzekAgentMessageEntity(id = o.getString("id"), direction = o.getString("direction"), messageType = o.getString("messageType"), operationId = o.getString("operationId"), taskId = o.getString("taskId"), runId = o.getString("runId"), schemaVersion = o.getInt("schemaVersion"), actorId = o.getString("actorId"), scope = o.getString("scope"), idempotencyKey = o.getString("idempotencyKey"), payloadJson = o.getString("payloadJson"), payloadHash = o.getString("payloadHash"), evidenceRefsJson = o.getString("evidenceRefsJson"), status = o.getString("status"), approvalRecipient = o.stringOrNull("approvalRecipient"), approvalChannel = o.stringOrNull("approvalChannel"), approvalExpiresAt = o.longOrNull("approvalExpiresAt"), errorText = o.stringOrNull("errorText"), createdAt = o.getLong("createdAt"), processedAt = o.longOrNull("processedAt"))
+    private fun encodeSuzekGraphEvents(row: SuzekGraphEventEntity) = json("id" to row.id, "eventType" to row.eventType, "subjectType" to row.subjectType, "subjectId" to row.subjectId, "actorKind" to row.actorKind, "actorId" to row.actorId, "operationId" to row.operationId, "runId" to row.runId, "beforeState" to row.beforeState, "afterState" to row.afterState, "summary" to row.summary, "evidenceRefsJson" to row.evidenceRefsJson, "idempotencyKey" to row.idempotencyKey, "result" to row.result, "occurredAt" to row.occurredAt, "recordedAt" to row.recordedAt)
+    private fun decodeSuzekGraphEvents(o: JSONObject) = SuzekGraphEventEntity(id = o.getString("id"), eventType = o.getString("eventType"), subjectType = o.getString("subjectType"), subjectId = o.getString("subjectId"), actorKind = o.getString("actorKind"), actorId = o.getString("actorId"), operationId = o.stringOrNull("operationId"), runId = o.stringOrNull("runId"), beforeState = o.stringOrNull("beforeState"), afterState = o.stringOrNull("afterState"), summary = o.getString("summary"), evidenceRefsJson = o.getString("evidenceRefsJson"), idempotencyKey = o.stringOrNull("idempotencyKey"), result = o.getString("result"), occurredAt = o.getLong("occurredAt"), recordedAt = o.getLong("recordedAt"))
+    private fun encodeSuzekSourceInstances(row: SuzekSourceInstanceEntity) = json("id" to row.id, "sourceKey" to row.sourceKey, "displayName" to row.displayName, "family" to row.family, "adapterId" to row.adapterId, "status" to row.status, "accessBasis" to row.accessBasis, "capabilityJson" to row.capabilityJson, "lastRunAt" to row.lastRunAt, "lastError" to row.lastError, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeSuzekSourceInstances(o: JSONObject) = SuzekSourceInstanceEntity(id = o.getString("id"), sourceKey = o.getString("sourceKey"), displayName = o.getString("displayName"), family = o.getString("family"), adapterId = o.stringOrNull("adapterId"), status = o.getString("status"), accessBasis = o.getString("accessBasis"), capabilityJson = o.getString("capabilityJson"), lastRunAt = o.longOrNull("lastRunAt"), lastError = o.stringOrNull("lastError"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+    private fun encodeSuzekMissingSideTasks(row: SuzekMissingSideTaskEntity) = json("id" to row.id, "direction" to row.direction, "domain" to row.domain, "needId" to row.needId, "capabilityId" to row.capabilityId, "objective" to row.objective, "strategyRef" to row.strategyRef, "status" to row.status, "createdAt" to row.createdAt, "updatedAt" to row.updatedAt)
+    private fun decodeSuzekMissingSideTasks(o: JSONObject) = SuzekMissingSideTaskEntity(id = o.getString("id"), direction = o.getString("direction"), domain = o.getString("domain"), needId = o.stringOrNull("needId"), capabilityId = o.stringOrNull("capabilityId"), objective = o.getString("objective"), strategyRef = o.stringOrNull("strategyRef"), status = o.getString("status"), createdAt = o.getLong("createdAt"), updatedAt = o.getLong("updatedAt"))
+
+
+    /** Self referencing rows insert parent first so foreign keys hold in any snapshot order. */
+    private fun <T> parentFirst(rows: List<T>, id: (T) -> String, parentId: (T) -> String?): List<T> {
+        val byId = rows.associateBy(id)
+        val done = mutableSetOf<String>()
+        val result = mutableListOf<T>()
+        fun visit(row: T, seen: MutableSet<String>) {
+            val rowId = id(row)
+            if (rowId in done || rowId in seen) return
+            seen += rowId
+            parentId(row)?.let { byId[it] }?.let { visit(it, seen) }
+            done += rowId
+            result += row
+        }
+        rows.forEach { visit(it, mutableSetOf()) }
+        return result
+    }
+
     private fun json(vararg values: Pair<String, Any?>) = JSONObject().apply {
         values.forEach { (key, value) -> put(key, value ?: JSONObject.NULL) }
     }
@@ -963,13 +1160,32 @@ class TraderBackupManager(
         val productEvidence: List<ProductEvidenceEntity> = emptyList(),
         val fitAssessments: List<FitAssessmentEntity> = emptyList(),
         val fitAssessmentEvidence: List<FitAssessmentEvidenceEntity> = emptyList(),
-        val fitAssessmentOverrides: List<FitAssessmentOverrideEntity> = emptyList()
+        val fitAssessmentOverrides: List<FitAssessmentOverrideEntity> = emptyList(),
+        val suzekEntities: List<SuzekEntityEntity> = emptyList(),
+        val suzekEntityRoles: List<SuzekEntityRoleEntity> = emptyList(),
+        val suzekObservations: List<SuzekObservationEntity> = emptyList(),
+        val suzekClaims: List<SuzekClaimEntity> = emptyList(),
+        val suzekRelationships: List<SuzekRelationshipEntity> = emptyList(),
+        val suzekNeeds: List<SuzekNeedEntity> = emptyList(),
+        val suzekCapabilities: List<SuzekCapabilityEntity> = emptyList(),
+        val suzekOffers: List<SuzekOfferEntity> = emptyList(),
+        val suzekMatches: List<SuzekMatchEntity> = emptyList(),
+        val suzekMatchDecisions: List<SuzekMatchDecisionEntity> = emptyList(),
+        val suzekOpportunities: List<SuzekOpportunityEntity> = emptyList(),
+        val suzekIntroductions: List<SuzekIntroductionEntity> = emptyList(),
+        val suzekDeals: List<SuzekDealEntity> = emptyList(),
+        val suzekFeeAgreements: List<SuzekFeeAgreementEntity> = emptyList(),
+        val suzekCommissionEvents: List<SuzekCommissionEventEntity> = emptyList(),
+        val suzekAgentMessages: List<SuzekAgentMessageEntity> = emptyList(),
+        val suzekGraphEvents: List<SuzekGraphEventEntity> = emptyList(),
+        val suzekSourceInstances: List<SuzekSourceInstanceEntity> = emptyList(),
+        val suzekMissingSideTasks: List<SuzekMissingSideTaskEntity> = emptyList()
     )
 
     companion object {
         private const val MIN_SNAPSHOT_VERSION = 1
-        private const val SNAPSHOT_VERSION = 13
-        private const val DATABASE_SCHEMA_VERSION = 17
+        private const val SNAPSHOT_VERSION = 14
+        private const val DATABASE_SCHEMA_VERSION = 18
         private const val MIN_SUPPORTED_DATABASE_SCHEMA_VERSION = 3
         private const val FORMAT_VERSION: Byte = 1
         private val MAGIC = "TRDBKUP!".toByteArray(StandardCharsets.US_ASCII)

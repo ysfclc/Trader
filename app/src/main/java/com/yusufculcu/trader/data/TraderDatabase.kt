@@ -848,9 +848,28 @@ interface FitAssessmentOverrideDao {
         BusinessActivityEntity::class,
         FitAssessmentEntity::class,
         FitAssessmentEvidenceEntity::class,
-        FitAssessmentOverrideEntity::class
+        FitAssessmentOverrideEntity::class,
+        SuzekEntityEntity::class,
+        SuzekEntityRoleEntity::class,
+        SuzekObservationEntity::class,
+        SuzekClaimEntity::class,
+        SuzekRelationshipEntity::class,
+        SuzekNeedEntity::class,
+        SuzekCapabilityEntity::class,
+        SuzekOfferEntity::class,
+        SuzekMatchEntity::class,
+        SuzekMatchDecisionEntity::class,
+        SuzekOpportunityEntity::class,
+        SuzekIntroductionEntity::class,
+        SuzekDealEntity::class,
+        SuzekFeeAgreementEntity::class,
+        SuzekCommissionEventEntity::class,
+        SuzekAgentMessageEntity::class,
+        SuzekGraphEventEntity::class,
+        SuzekSourceInstanceEntity::class,
+        SuzekMissingSideTaskEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = true
 )
 abstract class TraderDatabase : RoomDatabase() {
@@ -886,6 +905,25 @@ abstract class TraderDatabase : RoomDatabase() {
     abstract fun fitAssessmentDao(): FitAssessmentDao
     abstract fun fitAssessmentEvidenceDao(): FitAssessmentEvidenceDao
     abstract fun fitAssessmentOverrideDao(): FitAssessmentOverrideDao
+    abstract fun suzekEntityDao(): SuzekEntityDao
+    abstract fun suzekEntityRoleDao(): SuzekEntityRoleDao
+    abstract fun suzekObservationDao(): SuzekObservationDao
+    abstract fun suzekClaimDao(): SuzekClaimDao
+    abstract fun suzekRelationshipDao(): SuzekRelationshipDao
+    abstract fun suzekNeedDao(): SuzekNeedDao
+    abstract fun suzekCapabilityDao(): SuzekCapabilityDao
+    abstract fun suzekOfferDao(): SuzekOfferDao
+    abstract fun suzekMatchDao(): SuzekMatchDao
+    abstract fun suzekMatchDecisionDao(): SuzekMatchDecisionDao
+    abstract fun suzekOpportunityDao(): SuzekOpportunityDao
+    abstract fun suzekIntroductionDao(): SuzekIntroductionDao
+    abstract fun suzekDealDao(): SuzekDealDao
+    abstract fun suzekFeeAgreementDao(): SuzekFeeAgreementDao
+    abstract fun suzekCommissionEventDao(): SuzekCommissionEventDao
+    abstract fun suzekAgentMessageDao(): SuzekAgentMessageDao
+    abstract fun suzekGraphEventDao(): SuzekGraphEventDao
+    abstract fun suzekSourceInstanceDao(): SuzekSourceInstanceDao
+    abstract fun suzekMissingSideTaskDao(): SuzekMissingSideTaskDao
 }
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
