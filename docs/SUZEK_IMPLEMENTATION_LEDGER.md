@@ -4,7 +4,7 @@ Branch: feature/suzek-foundation. Base: main at 68e45f7.
 Specification: SUZEK Product and Engineering Specification v1.0 supplied by Yusuf on 2026-12-10.
 Audit: docs/SUZEK_AUDIT.md.
 
-This ledger records what is real, what is partial and what is not implemented, with exact verification commands and results. A screen existing is not recorded as a working capability. CI has not run on this branch because GitHub is not connected in the build environment. Local results are labelled as local.
+This ledger records what is real, what is partial and what is not implemented, with exact verification commands and results. A screen existing is not recorded as a working capability. Local results are labelled as local. The initial local-only statement below predates the GitHub push; exact-head PR CI evidence is recorded in the CI verification addendum.
 
 ## Environment
 
@@ -46,3 +46,17 @@ Yusuf directed first source priority, middlemen skipped unless really necessary 
 Baseline before SUZEK code changes, local only. Command: local Gradle 8.13 binary with the proxy init script, testDebugUnitTest. First run: 208 tests completed, 125 failed, all Robolectric failures from failing to fetch the android-all artifact through the sandbox proxy from the test JVM. After fixing the local init script to resolve the proxy to its IPv6 address and pass the egress truststore to test JVMs, a single Robolectric class passed. Second full run: 208 tests completed, 1 failed. The one failure is SourcingVerticalSliceUiSmokeTest with an UnsatisfiedLinkError in Robolectric native SQLite, an environment issue under investigation, not a code change. 207 of 208 baseline tests pass locally. CI baseline remains 208 passed on main.
 
 SUZEK verification, local only, 2026-12-10. Commands used the local Gradle 8.13 binary with the proxy init script described in the environment section, because the wrapper download and sdkmanager cannot complete proxy authentication in this sandbox. Results: compileDebugKotlin and compileDebugUnitTestKotlin passed. SuzekUltimateTest and SuzekMigrationTest: 8 tests passed after fixing restore insert order for missing side tasks. SuzekFieldScreenTest: 1 test passed. Full suite clean testDebugUnitTest: 217 tests completed, 1 failed, the same pre existing SourcingVerticalSliceUiSmokeTest native SQLite environment failure seen in the baseline, 216 passed. assembleDebug and lintDebug passed. APK metadata shows com.yusufculcu.trader.debug, versionCode 16, versionName 0.15.0-debug. Local signing is the default debug key, not the persistent CI key, so this APK is not installable over the persistent signed app. Coverage report and floor script were not completed locally because the coverage task depends on the full test task that fails on the one environment issue. CI has not run on this branch. Device acceptance is open.
+
+
+## GitHub CI verification addendum — 2026-12-16
+
+The earlier sentence saying CI had not run was true only at the time the local implementation ledger was first written. It is superseded by exact-head GitHub Actions evidence:
+
+- PR: [#35 SUZEK foundation on Trader](https://github.com/ysfclc/Trader/pull/35)
+- Tested head: `af26e711e61c28db2abeef6b3afe4087ef423974`
+- Android CI PR run: [#889](https://github.com/ysfclc/Trader/actions/runs/48913300301), completed successfully on 2026-12-12. Its verify job checked out GitHub's PR merge ref `c6f48900855c202bafa05cce362b4fc138f97ce4`, combining the tested head with then-current main.
+- The job ran the Python coverage utility tests (8 passed), then `./gradlew --no-daemon clean testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug lintDebug`; Gradle reported `BUILD SUCCESSFUL`. It generated the dependency graph/SBOM, ran OSV-Scanner v2.7.1, enforced the historical coverage floor, uploaded coverage and JUnit reports, and verified the debug APK package/version as `com.yusufculcu.trader.debug`, versionCode 16, versionName `0.15.0-debug`; APK v2 signature verification passed.
+- A later push-triggered run [#890](https://github.com/ysfclc/Trader/actions/runs/48956408063) was cancelled. This does not invalidate the successful PR run #889, but it is not a second successful verification.
+- CI is merge-ref evidence for the PR #35 head at that time. Any subsequent commit must receive its own exact-head checks. This does not establish physical-device migration, install-over-existing, encrypted backup restore or Field-workspace acceptance. It does not authorize APK publication or merging.
+
+Keep local-only results and GitHub CI results distinct. Do not describe the local default-debug-key APK as installable over the persistent-signed app.
