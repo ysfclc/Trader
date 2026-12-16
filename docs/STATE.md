@@ -281,3 +281,9 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - No Room schema or encrypted backup format change. Feature-head CI is pending; backup import strictness and physical-device acceptance remain separate gates.
 
 - CI trigger: this documentation follow-up creates a normal push event so the proof-evidence eligibility change is tested on the exact feature head.
+
+
+## 2026-12-16 — proof evidence eligibility CI checkpoint
+
+- Feature head before this documentation update: [797240b](https://github.com/ysfclc/Trader/commit/797240b30ea1c70633a4727b0c86c9e1d6797c05). Code change [d0b4fcf](https://github.com/ysfclc/Trader/commit/d0b4fcf14ed707827150554d088cf41d14895e78) was verified by CI [#901](https://github.com/ysfclc/Trader/actions/runs/49250601997), attempt 2. Documentation-head CI [#902](https://github.com/ysfclc/Trader/actions/runs/49250627195) also passed all verify-job steps, including build/tests, lint, coverage floor, OSV, package/version identity and stable signing-certificate equality. APK publication was skipped because this was a push-triggered run.
+- Proof evidence eligibility is implemented and CI-verified. Evidence remains ineligible until explicitly VERIFIED; legacy stale SUPPORTED labels are treated conservatively during fit evaluation without mutating saved assets. Device acceptance and backup restore round-trip remain open.
