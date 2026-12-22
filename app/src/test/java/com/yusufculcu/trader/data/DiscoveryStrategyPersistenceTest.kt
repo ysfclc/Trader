@@ -169,6 +169,40 @@ class DiscoveryStrategyPersistenceTest {
     }
 
     @Test
+    fun allowsSupportedProofClaimOnlyAfterEvidenceIsVerified() = runBlocking {
+        database.problemDao().insert(
+            ProblemEntity(
+                id = "verified-proof-case", title = "Verified evidence", description = "",
+                desiredOutcome = "", constraintsText = "", category = "Research", status = "OPEN",
+                inputKind = "manual", originalContent = "", sourceUri = null, outcomeNote = "",
+                createdAt = 1, updatedAt = 1
+            )
+        )
+        database.evidenceDao().insert(
+            EvidenceEntity(
+                id = "verified-proof-evidence", problemId = "verified-proof-case",
+                title = "Checked source", content = "Evidence reviewed.", sourceUri = null,
+                sourceKind = "MANUAL", verificationState = "VERIFIED", capturedAt = 2
+            )
+        )
+        val asset = ProofAsset(
+            id = "verified-proof-asset",
+            kind = ProofAssetKind.DOCUMENTED_RESULT,
+            name = "Verified result",
+            description = "",
+            capabilities = emptyList(),
+            claims = listOf(ProofClaim(
+                "verified-proof-claim", "This claim is backed by verified evidence.",
+                ProofClaimStatus.SUPPORTED, listOf("verified-proof-evidence"), 3
+            )),
+            createdAt = 1,
+            updatedAt = 3
+        )
+        assertTrue(repository.saveProofAsset(asset).isEmpty())
+        assertEquals(asset, repository.getProofAsset(asset.id))
+    }
+
+    @Test
     fun refusesStrategiesWithoutAnExistingProofAsset() = runBlocking {
         val strategy = DiscoveryStrategy(
             id = "orphan",

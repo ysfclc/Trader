@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,8 @@ import com.yusufculcu.trader.domain.DiscoveryStrategyRules
 import com.yusufculcu.trader.domain.DiscoveryTarget
 import com.yusufculcu.trader.domain.ProofAsset
 import com.yusufculcu.trader.domain.ProofAssetKind
+import com.yusufculcu.trader.domain.ProofClaim
+import com.yusufculcu.trader.domain.ProofClaimStatus
 import com.yusufculcu.trader.domain.ProblemSignature
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -49,6 +52,8 @@ internal fun DiscoveryStrategyWorkshop(app: TraderApplication, modelStore: Trade
     val problems by app.repository.observeProblems().collectAsState(initial = emptyList())
     val assetRows by app.discoveryStrategyRepository.observeProofAssets().collectAsState(initial = emptyList())
     val assets = assetRows.mapNotNull { row -> runCatching { DiscoveryStrategyCodec.decodeAsset(row.payloadJson) }.getOrNull() }
+    val selectedProblem = problems.firstOrNull { it.id == problemId } ?: problems.firstOrNull()
+    val evidenceRows by selectedProblem?.let { app.repository.observeEvidence(it.id).collectAsState(initial = emptyList()) } ?: remember { mutableStateOf(emptyList()) }
     val scope = rememberCoroutineScope()
     var problemId by remember { mutableStateOf("") }
     var assetId by remember { mutableStateOf("") }
@@ -57,6 +62,8 @@ internal fun DiscoveryStrategyWorkshop(app: TraderApplication, modelStore: Trade
     var assetName by remember { mutableStateOf("") }
     var assetDescription by remember { mutableStateOf("") }
     var capabilities by remember { mutableStateOf("") }
+    var claimStatement by remember { mutableStateOf("") }
+    var selectedEvidenceIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var busy by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf<TraderDiscoveryStrategyDraft?>(null) }
     var message by remember { mutableStateOf("") }
@@ -133,6 +140,84 @@ internal fun DiscoveryStrategyWorkshop(app: TraderApplication, modelStore: Trade
                 }) { Text("Save proof asset") }
 
                 if (asset != null) {
+                    Text("Proof claims and evidence review", style = MaterialTheme.typography.titleMedium)
+                    Text("Claims remain unverified until their linked evidence is explicitly verified.", style = MaterialTheme.typography.bodySmall)
+                    asset.claims.forEach { claim ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(claim.statement, style = MaterialTheme.typography.bodyMedium)
+                                Text("Status: " + claim.status.name + " · evidence: " + claim.evidenceIds.size, style = MaterialTheme.typography.labelSmall)
+                                val linked = evidenceRows.filter { it.id in claim.evidenceIds }
+                                val eligible = claim.evidenceIds.isNotEmpty() &&
+                                    linked.size == claim.evidenceIds.distinct().size &&
+                                    linked.all { it.verificationState.equals("VERIFIED", true) }
+                                if (claim.status != ProofClaimStatus.SUPPORTED) {
+                                    OutlinedButton(enabled = !busy && eligible, onClick = {
+                                        val updated = asset.copy(claims = asset.claims.map {
+                                            if (it.id == claim.id) it.copy(status = ProofClaimStatus.SUPPORTED, verifiedAt = System.currentTimeMillis()) else it
+                                        }, updatedAt = System.currentTimeMillis())
+                                        scope.launch {
+                                            busy = true
+                                            val errors = app.discoveryStrategyRepository.saveProofAsset(updated)
+                                            message = if (errors.isEmpty()) "Proof claim marked supported." else errors.joinToString(" ")
+                                            busy = false
+                                        }
+                                    }) { Text("Mark supported") }
+                                } else {
+                                    OutlinedButton(enabled = !busy, onClick = {
+                                        val updated = asset.copy(claims = asset.claims.map {
+                                            if (it.id == claim.id) it.copy(status = ProofClaimStatus.UNVERIFIED, verifiedAt = null) else it
+                                        }, updatedAt = System.currentTimeMillis())
+                                        scope.launch {
+                                            busy = true
+                                            val errors = app.discoveryStrategyRepository.saveProofAsset(updated)
+                                            message = if (errors.isEmpty()) "Proof claim returned to unverified." else errors.joinToString(" ")
+                                            busy = false
+                                        }
+                                    }) { Text("Reset to unverified") }
+                                }
+                                OutlinedButton(enabled = !busy && claim.status != ProofClaimStatus.CONTRADICTED, onClick = {
+                                    val updated = asset.copy(claims = asset.claims.map {
+                                        if (it.id == claim.id) it.copy(status = ProofClaimStatus.CONTRADICTED, verifiedAt = null) else it
+                                    }, updatedAt = System.currentTimeMillis())
+                                    scope.launch {
+                                        busy = true
+                                        val errors = app.discoveryStrategyRepository.saveProofAsset(updated)
+                                        message = if (errors.isEmpty()) "Proof claim marked contradicted." else errors.joinToString(" ")
+                                        busy = false
+                                    }
+                                }) { Text("Mark contradicted") }
+                            }
+                        }
+                    }
+                    OutlinedTextField(claimStatement, { claimStatement = it.take(2000) }, label = { Text("New proof claim") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                    Text("Attach evidence from the selected problem", style = MaterialTheme.typography.labelMedium)
+                    evidenceRows.forEach { evidence ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Checkbox(checked = evidence.id in selectedEvidenceIds, onCheckedChange = { checked ->
+                                selectedEvidenceIds = if (checked) selectedEvidenceIds + evidence.id else selectedEvidenceIds - evidence.id
+                            }, enabled = !busy)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(evidence.title, style = MaterialTheme.typography.bodySmall)
+                                Text(evidence.verificationState, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                    Button(enabled = !busy && claimStatement.isNotBlank() && selectedEvidenceIds.isNotEmpty(), onClick = {
+                        val updated = asset.copy(claims = asset.claims + ProofClaim(
+                            id = UUID.randomUUID().toString(),
+                            statement = claimStatement.trim(),
+                            status = ProofClaimStatus.UNVERIFIED,
+                            evidenceIds = selectedEvidenceIds.toList()
+                        ), updatedAt = System.currentTimeMillis())
+                        scope.launch {
+                            busy = true
+                            val errors = app.discoveryStrategyRepository.saveProofAsset(updated)
+                            message = if (errors.isEmpty()) "Proof claim saved as unverified." else errors.joinToString(" ")
+                            if (errors.isEmpty()) { claimStatement = ""; selectedEvidenceIds = emptySet() }
+                            busy = false
+                        }
+                    }) { Text("Save unverified claim") }
                     Button(enabled = !busy && modelStore.activeModelId() != null, onClick = {
                         val selectedProblem = problem ?: return@Button
                         val selectedAsset = asset

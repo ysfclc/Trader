@@ -287,3 +287,11 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 
 - Feature head before this documentation update: [797240b](https://github.com/ysfclc/Trader/commit/797240b30ea1c70633a4727b0c86c9e1d6797c05). Code change [d0b4fcf](https://github.com/ysfclc/Trader/commit/d0b4fcf14ed707827150554d088cf41d14895e78) was verified by CI [#901](https://github.com/ysfclc/Trader/actions/runs/49250601997), attempt 2. Documentation-head CI [#902](https://github.com/ysfclc/Trader/actions/runs/49250627195) also passed all verify-job steps, including build/tests, lint, coverage floor, OSV, package/version identity and stable signing-certificate equality. APK publication was skipped because this was a push-triggered run.
 - Proof evidence eligibility is implemented and CI-verified. Evidence remains ineligible until explicitly VERIFIED; legacy stale SUPPORTED labels are treated conservatively during fit evaluation without mutating saved assets. Device acceptance and backup restore round-trip remain open.
+
+
+## 2026-12-22 — proof-claim evidence review UI (candidate)
+
+- Extended the discovery strategy workshop with a proof-claim review surface: operators can add a claim linked to selected evidence from the active problem, inspect current evidence verification states, mark a claim SUPPORTED only when all linked evidence is present and VERIFIED, reset it to UNVERIFIED, or mark it CONTRADICTED.
+- Every change uses the existing transactional DiscoveryStrategyRepository.saveProofAsset validator. New claims start UNVERIFIED. The UI does not infer a field or truth, and fit evaluation continues to re-check live evidence verification.
+- Added a repository regression test proving a claim backed by a VERIFIED evidence row can be persisted as SUPPORTED; existing missing/unverified evidence rejection tests remain.
+- No Room schema or encrypted backup version change. CI verification is pending on this exact feature head; no APK or device acceptance is claimed. Strategy-to-run linkage and append-only claim-review event history remain open.
