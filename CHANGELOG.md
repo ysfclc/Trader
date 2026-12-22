@@ -1,3 +1,11 @@
+## 2026-12-22 — Canonical-main and SUZEK branch audit
+
+- Re-read canonical README, project lock, task/state ledgers, Android build/release configuration, recent commits, open PRs and exact-head GitHub Actions evidence.
+- Confirmed canonical main remains based at `68e45f7`, with last application-code commit `d85463f`; no PR #35 implementation is merged into main.
+- Verified main CI [#766](https://github.com/ysfclc/Trader/actions/runs/47316149943) passed its Android build/test, coverage-floor, lint, SBOM/OSV and persistent package/signature checks; installable APK upload was skipped.
+- Verified open [PR #35](https://github.com/ysfclc/Trader/pull/35) exact-head CI [#907](https://github.com/ysfclc/Trader/actions/runs/49787879706) passed the Gradle test/coverage/build/lint pipeline, coverage utility tests, 67-class historical floor, SBOM/OSV and persistent signing checks for branch candidate `0.15.0-debug` / versionCode 16. APK upload was skipped; no device acceptance is claimed.
+- Recorded that PR #35 is an unmerged SUZEK/Room-v18/backup-v14 proposal and that the product lock still prioritizes physical-device acceptance of the Industrial Sourcing Desk before another product lane. No application source, schema, backup format, package ID, signing identity or release artifact changed.
+
 ## 2026-12-04 — Sourcing vertical-slice UI smoke coverage
 
 - Merged [PR #28](https://github.com/ysfclc/Trader/pull/28) into canonical `main` as [d85463f](https://github.com/ysfclc/Trader/commit/d85463fbf7a2c551c3363f423186971a795db03c).
