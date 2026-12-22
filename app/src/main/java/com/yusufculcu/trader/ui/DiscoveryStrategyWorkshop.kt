@@ -43,6 +43,7 @@ import com.yusufculcu.trader.domain.ProofClaimStatus
 import com.yusufculcu.trader.domain.ProblemSignature
 import java.util.UUID
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 private val strategyAdapterIds = setOf(RssAtomFeedAdapter.ADAPTER_ID, DuckDuckGoDiscoveryAdapter.ADAPTER_ID)
@@ -53,7 +54,8 @@ internal fun DiscoveryStrategyWorkshop(app: TraderApplication, modelStore: Trade
     val assetRows by app.discoveryStrategyRepository.observeProofAssets().collectAsState(initial = emptyList())
     val assets = assetRows.mapNotNull { row -> runCatching { DiscoveryStrategyCodec.decodeAsset(row.payloadJson) }.getOrNull() }
     val selectedProblem = problems.firstOrNull { it.id == problemId } ?: problems.firstOrNull()
-    val evidenceRows by selectedProblem?.let { app.repository.observeEvidence(it.id).collectAsState(initial = emptyList()) } ?: remember { mutableStateOf(emptyList()) }
+    val evidenceFlow = selectedProblem?.let { app.repository.observeEvidence(it.id) } ?: flowOf(emptyList())
+    val evidenceRows by evidenceFlow.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var problemId by remember { mutableStateOf("") }
     var assetId by remember { mutableStateOf("") }
