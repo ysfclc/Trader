@@ -53,9 +53,6 @@ internal fun DiscoveryStrategyWorkshop(app: TraderApplication, modelStore: Trade
     val problems by app.repository.observeProblems().collectAsState(initial = emptyList())
     val assetRows by app.discoveryStrategyRepository.observeProofAssets().collectAsState(initial = emptyList())
     val assets = assetRows.mapNotNull { row -> runCatching { DiscoveryStrategyCodec.decodeAsset(row.payloadJson) }.getOrNull() }
-    val selectedProblem = problems.firstOrNull { it.id == problemId } ?: problems.firstOrNull()
-    val evidenceFlow = selectedProblem?.let { app.repository.observeEvidence(it.id) } ?: flowOf(emptyList())
-    val evidenceRows by evidenceFlow.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var problemId by remember { mutableStateOf("") }
     var assetId by remember { mutableStateOf("") }
@@ -69,7 +66,10 @@ internal fun DiscoveryStrategyWorkshop(app: TraderApplication, modelStore: Trade
     var busy by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf<TraderDiscoveryStrategyDraft?>(null) }
     var message by remember { mutableStateOf("") }
-    val problem = problems.firstOrNull { it.id == problemId } ?: problems.firstOrNull()
+    val selectedProblem = problems.firstOrNull { it.id == problemId } ?: problems.firstOrNull()
+    val evidenceFlow = selectedProblem?.let { app.repository.observeEvidence(it.id) } ?: flowOf(emptyList())
+    val evidenceRows by evidenceFlow.collectAsState(initial = emptyList())
+    val problem = selectedProblem
     val asset = assets.firstOrNull { it.id == assetId } ?: assets.firstOrNull()
 
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -87,6 +87,8 @@ internal fun DiscoveryStrategyWorkshop(app: TraderApplication, modelStore: Trade
                         problems.forEach { item ->
                             DropdownMenuItem(text = { Text(item.title) }, onClick = {
                                 problemId = item.id
+                                selectedEvidenceIds = emptySet()
+                                claimStatement = ""
                                 draft = null
                                 problemMenu = false
                             })
