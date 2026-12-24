@@ -297,3 +297,9 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - No Room schema or encrypted backup version change. CI verification is pending on this exact feature head; no APK or device acceptance is claimed. Strategy-to-run linkage and append-only claim-review event history remain open.
 
 - CI trigger for the 2026-12-22 proof-claim review increment: implementation commits [7e81d6c](https://github.com/ysfclc/Trader/commit/7e81d6c9fb873175a0d74e8091f5d2f9001b6293) and [31809c7](https://github.com/ysfclc/Trader/commit/31809c71bd0ff8bd14f8a61fbae201ea17fd2bca) were created through the Git database/ref API. This documentation follow-up uses the contents API to request a normal push-triggered CI run against the resulting branch head. Verification remains pending until that exact head's workflow completes.
+
+## 2026-12-24 — proof-claim review compile repair (verification pending)
+
+- Feature-head CI run [#910](https://github.com/ysfclc/Trader/actions/runs/51018223146) failed before unit tests at `:app:compileDebugKotlin`: `DiscoveryStrategyWorkshop.kt:56` referenced `problemId` before its state declaration. The workflow logs identify this as the sole Kotlin compilation error; downstream tests, coverage, dependency scan and APK identity/signature checks were skipped.
+- Moved problem selection/evidence-flow derivation below the remembered problem selection state, keeping evidence collection unconditional across recompositions. Switching the selected problem now clears the prior evidence selection and claim draft so stale selections are not carried into the next problem.
+- Repair commit: [58ef769](https://github.com/ysfclc/Trader/commit/58ef769a8cd85ca77baab961f3d5074588cdd24e). The next push-triggered workflow must pass build, unit tests, coverage, lint, dependency scan and package/signature checks before the proof-claim review increment is considered CI-verified. No APK or device acceptance is claimed.
