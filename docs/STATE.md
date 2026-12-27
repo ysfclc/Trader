@@ -311,3 +311,5 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - Repository writes now reject new claims created in a reviewed state, claim status changes without exactly one matching event, event removal/rewrite, orphan events, claim deletion, and edits to statement/evidence after a claim has a review history. The existing live evidence lookup remains authoritative for SUPPORTED eligibility.
 - The workshop now appends a review event for each explicit decision and displays the claim's review timeline. Added regression coverage for missing-event bypass, immutable history, verified support transitions and encrypted backup round-trip.
 - Candidate implementation is committed pending exact-head CI. This does not close strategy-to-run linkage, physical-device review or backup restore acceptance.
+
+- CI trigger: implementation commit [0a483a3](https://github.com/ysfclc/Trader/commit/0a483a37958d0bc5c9899f0222e66369e0781eaf) was created with the Git database/ref API. This documentation follow-up requests the push-triggered Android verification workflow for that exact implementation. Until it completes, no CI success or APK is claimed.
