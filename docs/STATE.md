@@ -303,3 +303,11 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - Feature-head CI run [#910](https://github.com/ysfclc/Trader/actions/runs/51018223146) failed before unit tests at `:app:compileDebugKotlin`: `DiscoveryStrategyWorkshop.kt:56` referenced `problemId` before its state declaration. The workflow logs identify this as the sole Kotlin compilation error; downstream tests, coverage, dependency scan and APK identity/signature checks were skipped.
 - Moved problem selection/evidence-flow derivation below the remembered problem selection state, keeping evidence collection unconditional across recompositions. Switching the selected problem now clears the prior evidence selection and claim draft so stale selections are not carried into the next problem.
 - Repair commit: [58ef769](https://github.com/ysfclc/Trader/commit/58ef769a8cd85ca77baab961f3d5074588cdd24e). The next push-triggered workflow must pass build, unit tests, coverage, lint, dependency scan and package/signature checks before the proof-claim review increment is considered CI-verified. No APK or device acceptance is claimed.
+
+
+## 2026-12-27 — append-only proof-claim review history (candidate)
+
+- Added a claim-scoped review event to each proof-asset payload: immutable statement snapshot, from/to status, evidence-ID snapshot and review timestamp. The codec remains backward compatible with earlier payloads by decoding a missing history list as empty; Room schema and encrypted backup format are unchanged because the proof-asset payload is already included in both.
+- Repository writes now reject new claims created in a reviewed state, claim status changes without exactly one matching event, event removal/rewrite, orphan events, claim deletion, and edits to statement/evidence after a claim has a review history. The existing live evidence lookup remains authoritative for SUPPORTED eligibility.
+- The workshop now appends a review event for each explicit decision and displays the claim's review timeline. Added regression coverage for missing-event bypass, immutable history, verified support transitions and encrypted backup round-trip.
+- Candidate implementation is committed pending exact-head CI. This does not close strategy-to-run linkage, physical-device review or backup restore acceptance.

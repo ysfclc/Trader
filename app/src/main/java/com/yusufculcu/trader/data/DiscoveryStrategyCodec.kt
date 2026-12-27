@@ -8,6 +8,7 @@ import com.yusufculcu.trader.domain.ProofAsset
 import com.yusufculcu.trader.domain.ProofAssetKind
 import com.yusufculcu.trader.domain.ProofClaim
 import com.yusufculcu.trader.domain.ProofClaimStatus
+import com.yusufculcu.trader.domain.ProofClaimReviewEvent
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -27,6 +28,12 @@ object DiscoveryStrategyCodec {
                 .put("status", claim.status.name)
                 .put("evidenceIds", strings(claim.evidenceIds))
                 .put("verifiedAt", claim.verifiedAt ?: JSONObject.NULL))
+        } })
+        .put("reviewHistory", JSONArray().apply { asset.reviewHistory.forEach { event ->
+            put(JSONObject().put("id", event.id).put("claimId", event.claimId)
+                .put("statementSnapshot", event.statementSnapshot).put("fromStatus", event.fromStatus.name)
+                .put("toStatus", event.toStatus.name).put("evidenceIds", strings(event.evidenceIds))
+                .put("reviewedAt", event.reviewedAt))
         } })
         .put("createdAt", asset.createdAt)
         .put("updatedAt", asset.updatedAt)
@@ -52,6 +59,19 @@ object DiscoveryStrategyCodec {
                     verifiedAt = c.longOrNull("verifiedAt")
                 )
             },
+            reviewHistory = if (o.has("reviewHistory")) {
+                val history = o.getJSONArray("reviewHistory")
+                List(history.length()) { index ->
+                    val event = history.getJSONObject(index)
+                    ProofClaimReviewEvent(
+                        id = event.getString("id"), claimId = event.getString("claimId"),
+                        statementSnapshot = event.getString("statementSnapshot"),
+                        fromStatus = ProofClaimStatus.valueOf(event.getString("fromStatus")),
+                        toStatus = ProofClaimStatus.valueOf(event.getString("toStatus")),
+                        evidenceIds = readStrings(event.getJSONArray("evidenceIds")), reviewedAt = event.getLong("reviewedAt")
+                    )
+                }
+            } else emptyList(),
             createdAt = o.getLong("createdAt"),
             updatedAt = o.getLong("updatedAt")
         )

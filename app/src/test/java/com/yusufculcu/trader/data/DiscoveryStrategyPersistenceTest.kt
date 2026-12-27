@@ -10,6 +10,7 @@ import com.yusufculcu.trader.domain.ProblemSignature
 import com.yusufculcu.trader.domain.ProofAsset
 import com.yusufculcu.trader.domain.ProofAssetKind
 import com.yusufculcu.trader.domain.ProofClaim
+import com.yusufculcu.trader.domain.ProofClaimReviewEvent
 import com.yusufculcu.trader.domain.ProofClaimStatus
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
@@ -96,11 +97,14 @@ class DiscoveryStrategyPersistenceTest {
             name = "Operational automation",
             description = "A validated service capability.",
             capabilities = listOf("integration design"),
-            claims = emptyList(),
+            claims = listOf(ProofClaim("backup-claim", "Can design integrations.")),
             createdAt = 10,
             updatedAt = 20
         )
         assertTrue(repository.saveProofAsset(asset).isEmpty())
+        val reviewedAsset = asset.copy(claims = asset.claims.map { it.copy(status = ProofClaimStatus.CONTRADICTED) },
+            reviewHistory = listOf(ProofClaimReviewEvent("backup-review-event", "backup-claim", "Can design integrations.", ProofClaimStatus.UNVERIFIED, ProofClaimStatus.CONTRADICTED, emptyList(), 25)), updatedAt = 25)
+        assertTrue(repository.saveProofAsset(reviewedAsset).isEmpty())
         val strategy = DiscoveryStrategy(
             id = "backup-strategy",
             proofAssetId = asset.id,
@@ -122,7 +126,7 @@ class DiscoveryStrategyPersistenceTest {
                 ByteArrayInputStream(output.toByteArray()),
                 "trader-test-passphrase-2026".toCharArray()
             )
-            assertEquals(asset, DiscoveryStrategyCodec.decodeAsset(restoredDatabase.proofAssetDao().getAll().single().payloadJson))
+            assertEquals(reviewedAsset, DiscoveryStrategyCodec.decodeAsset(restoredDatabase.proofAssetDao().getAll().single().payloadJson))
             assertEquals(strategy, DiscoveryStrategyCodec.decodeStrategy(restoredDatabase.discoveryStrategyDao().getAll().single().payloadJson))
         } finally {
             restoredDatabase.close()
@@ -191,15 +195,36 @@ class DiscoveryStrategyPersistenceTest {
             name = "Verified result",
             description = "",
             capabilities = emptyList(),
-            claims = listOf(ProofClaim(
-                "verified-proof-claim", "This claim is backed by verified evidence.",
-                ProofClaimStatus.SUPPORTED, listOf("verified-proof-evidence"), 3
-            )),
-            createdAt = 1,
-            updatedAt = 3
+            claims = listOf(ProofClaim("verified-proof-claim", "This claim is backed by verified evidence.", ProofClaimStatus.UNVERIFIED, listOf("verified-proof-evidence"))),
+            createdAt = 1, updatedAt = 2
         )
         assertTrue(repository.saveProofAsset(asset).isEmpty())
+        val reviewedAt = 3L
+        val reviewed = asset.copy(claims = listOf(asset.claims.single().copy(status = ProofClaimStatus.SUPPORTED, verifiedAt = reviewedAt)),
+            reviewHistory = listOf(ProofClaimReviewEvent("verified-proof-review", "verified-proof-claim", "This claim is backed by verified evidence.", ProofClaimStatus.UNVERIFIED, ProofClaimStatus.SUPPORTED, listOf("verified-proof-evidence"), reviewedAt)), updatedAt = reviewedAt)
+        assertTrue(repository.saveProofAsset(reviewed).isEmpty())
+        assertEquals(reviewed, repository.getProofAsset(asset.id))
+    }
+
+    @Test
+    fun rejectsClaimStatusChangeWithoutAppendingReviewEvent() = runBlocking {
+        val asset = ProofAsset("history-required-asset", kind = ProofAssetKind.DOCUMENTED_RESULT, name = "History required", description = "", capabilities = emptyList(), claims = listOf(ProofClaim("history-required-claim", "A claim.")), createdAt = 1, updatedAt = 1)
+        assertTrue(repository.saveProofAsset(asset).isEmpty())
+        val bypass = asset.copy(claims = listOf(asset.claims.single().copy(status = ProofClaimStatus.CONTRADICTED)), updatedAt = 2)
+        assertFalse(repository.saveProofAsset(bypass).isEmpty())
         assertEquals(asset, repository.getProofAsset(asset.id))
+    }
+
+    @Test
+    fun rejectsMutationOfPreviouslyPersistedReviewHistory() = runBlocking {
+        val asset = ProofAsset("immutable-history-asset", kind = ProofAssetKind.DOCUMENTED_RESULT, name = "Immutable history", description = "", capabilities = emptyList(), claims = listOf(ProofClaim("immutable-history-claim", "A claim.")), createdAt = 1, updatedAt = 1)
+        assertTrue(repository.saveProofAsset(asset).isEmpty())
+        val event = ProofClaimReviewEvent("immutable-event", "immutable-history-claim", "A claim.", ProofClaimStatus.UNVERIFIED, ProofClaimStatus.CONTRADICTED, emptyList(), 2)
+        val reviewed = asset.copy(claims = listOf(asset.claims.single().copy(status = ProofClaimStatus.CONTRADICTED)), reviewHistory = listOf(event), updatedAt = 2)
+        assertTrue(repository.saveProofAsset(reviewed).isEmpty())
+        val tampered = reviewed.copy(reviewHistory = emptyList(), updatedAt = 3)
+        assertFalse(repository.saveProofAsset(tampered).isEmpty())
+        assertEquals(reviewed, repository.getProofAsset(asset.id))
     }
 
     @Test

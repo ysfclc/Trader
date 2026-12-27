@@ -39,14 +39,23 @@ import com.yusufculcu.trader.domain.DiscoveryTarget
 import com.yusufculcu.trader.domain.ProofAsset
 import com.yusufculcu.trader.domain.ProofAssetKind
 import com.yusufculcu.trader.domain.ProofClaim
+import com.yusufculcu.trader.domain.ProofClaimReviewEvent
 import com.yusufculcu.trader.domain.ProofClaimStatus
 import com.yusufculcu.trader.domain.ProblemSignature
+import java.util.Date
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 private val strategyAdapterIds = setOf(RssAtomFeedAdapter.ADAPTER_ID, DuckDuckGoDiscoveryAdapter.ADAPTER_ID)
+
+private fun reviewedProofAsset(asset: ProofAsset, claim: ProofClaim, next: ProofClaimStatus): ProofAsset {
+    val now = System.currentTimeMillis()
+    val event = ProofClaimReviewEvent(UUID.randomUUID().toString(), claim.id, claim.statement, claim.status, next, claim.evidenceIds, now)
+    val updatedClaim = claim.copy(status = next, verifiedAt = if (next == ProofClaimStatus.SUPPORTED) now else null)
+    return asset.copy(claims = asset.claims.map { if (it.id == claim.id) updatedClaim else it }, reviewHistory = asset.reviewHistory + event, updatedAt = now)
+}
 
 @Composable
 internal fun DiscoveryStrategyWorkshop(app: TraderApplication, modelStore: TraderModelStore) {
@@ -157,9 +166,7 @@ internal fun DiscoveryStrategyWorkshop(app: TraderApplication, modelStore: Trade
                                     linked.all { it.verificationState.equals("VERIFIED", true) }
                                 if (claim.status != ProofClaimStatus.SUPPORTED) {
                                     OutlinedButton(enabled = !busy && eligible, onClick = {
-                                        val updated = asset.copy(claims = asset.claims.map {
-                                            if (it.id == claim.id) it.copy(status = ProofClaimStatus.SUPPORTED, verifiedAt = System.currentTimeMillis()) else it
-                                        }, updatedAt = System.currentTimeMillis())
+                                        val updated = reviewedProofAsset(asset, claim, ProofClaimStatus.SUPPORTED)
                                         scope.launch {
                                             busy = true
                                             val errors = app.discoveryStrategyRepository.saveProofAsset(updated)
@@ -169,9 +176,7 @@ internal fun DiscoveryStrategyWorkshop(app: TraderApplication, modelStore: Trade
                                     }) { Text("Mark supported") }
                                 } else {
                                     OutlinedButton(enabled = !busy, onClick = {
-                                        val updated = asset.copy(claims = asset.claims.map {
-                                            if (it.id == claim.id) it.copy(status = ProofClaimStatus.UNVERIFIED, verifiedAt = null) else it
-                                        }, updatedAt = System.currentTimeMillis())
+                                        val updated = reviewedProofAsset(asset, claim, ProofClaimStatus.UNVERIFIED)
                                         scope.launch {
                                             busy = true
                                             val errors = app.discoveryStrategyRepository.saveProofAsset(updated)
@@ -181,9 +186,7 @@ internal fun DiscoveryStrategyWorkshop(app: TraderApplication, modelStore: Trade
                                     }) { Text("Reset to unverified") }
                                 }
                                 OutlinedButton(enabled = !busy && claim.status != ProofClaimStatus.CONTRADICTED, onClick = {
-                                    val updated = asset.copy(claims = asset.claims.map {
-                                        if (it.id == claim.id) it.copy(status = ProofClaimStatus.CONTRADICTED, verifiedAt = null) else it
-                                    }, updatedAt = System.currentTimeMillis())
+                                    val updated = reviewedProofAsset(asset, claim, ProofClaimStatus.CONTRADICTED)
                                     scope.launch {
                                         busy = true
                                         val errors = app.discoveryStrategyRepository.saveProofAsset(updated)
@@ -191,6 +194,14 @@ internal fun DiscoveryStrategyWorkshop(app: TraderApplication, modelStore: Trade
                                         busy = false
                                     }
                                 }) { Text("Mark contradicted") }
+                                val claimHistory = asset.reviewHistory.filter { it.claimId == claim.id }
+                                if (claimHistory.isNotEmpty()) {
+                                    Text("Review history", style = MaterialTheme.typography.labelMedium)
+                                    claimHistory.forEach { event ->
+                                        Text(event.fromStatus.name + " → " + event.toStatus.name + " · " + Date(event.reviewedAt).toString() + " · evidence " + event.evidenceIds.size,
+                                            style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
                             }
                         }
                     }

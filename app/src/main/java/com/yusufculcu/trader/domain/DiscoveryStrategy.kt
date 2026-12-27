@@ -13,6 +13,16 @@ enum class ProofClaimStatus {
     UNVERIFIED, SUPPORTED, CONTRADICTED, EXPIRED
 }
 
+data class ProofClaimReviewEvent(
+    val id: String,
+    val claimId: String,
+    val statementSnapshot: String,
+    val fromStatus: ProofClaimStatus,
+    val toStatus: ProofClaimStatus,
+    val evidenceIds: List<String>,
+    val reviewedAt: Long
+)
+
 data class ProofClaim(
     val id: String,
     val statement: String,
@@ -29,6 +39,8 @@ data class ProofAsset(
     val description: String,
     val capabilities: List<String>,
     val claims: List<ProofClaim>,
+    /** Append-only operator decisions; older payloads decode with an empty history. */
+    val reviewHistory: List<ProofClaimReviewEvent> = emptyList(),
     val createdAt: Long,
     val updatedAt: Long
 ) {
