@@ -313,3 +313,11 @@ Older session-by-session notes are preserved in `docs/STATE_HISTORY.md`.
 - Candidate implementation is committed pending exact-head CI. This does not close strategy-to-run linkage, physical-device review or backup restore acceptance.
 
 - CI trigger: implementation commit [0a483a3](https://github.com/ysfclc/Trader/commit/0a483a37958d0bc5c9899f0222e66369e0781eaf) was created with the Git database/ref API. This documentation follow-up requests the push-triggered Android verification workflow for that exact implementation. Until it completes, no CI success or APK is claimed.
+
+
+## 2026-12-28 — append-only proof-claim review history CI verification and strategy-run linkage audit
+
+- Verified exact branch head `209646f5fe85d3bfdd249f65485f75b7fcaff519` with Android CI [#917](https://github.com/ysfclc/Trader/actions/runs/52090991434): `clean testDebugUnitTest createDebugUnitTestCoverageReport assembleDebug lintDebug` completed successfully; the 67-class historical coverage gate, dependency resolution, CycloneDX SBOM, OSV scan and APK package/version plus persistent-certificate checks passed. Unit-test, coverage, dependency-audit and resolved-dependency artifacts were uploaded. The installable APK upload was skipped by the push workflow's manual publication gate.
+- The append-only proof-claim review implementation from [0a483a3](https://github.com/ysfclc/Trader/commit/0a483a37958d0bc5c9899f0222e66369e0781eaf) is now CI-verified. Existing payload decoding remains backward compatible; repository validation enforces immutable review-event prefixes and one matching event for every claim status transition. Device acceptance and an actual encrypted export/import on hardware remain separate.
+- Audited strategy-run linkage in `DiscoveryExecutionCoordinator.executeStrategy`, `DiscoveryRunRepository.create`, `DiscoveryScreen` and `DiscoveryExecutionCoordinatorTest.executesApprovedStrategyQueriesAndLinksEveryRun`: each reviewed strategy query creates a separate durable run carrying `strategyId`, and saved runs/findings are visible in Discover history. This linkage exists and is regression-tested; richer strategy-grouped history navigation is a separate UX enhancement, not a missing persistence relationship.
+- Repository visibility currently reports `public`, not private. No visibility setting was changed.
