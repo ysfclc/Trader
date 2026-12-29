@@ -2,6 +2,11 @@
 
 This is the active ordered backlog. Preserve completed items and evidence; do not silently delete user requirements. Status labels: **Todo**, **Doing**, **Blocked**, **Done**, **Verified**. Done means implemented; Verified means acceptance-tested.
 
+
+## Current hold point — 2026-12-29
+
+- [ ] **T0.12 — Complete canonical-device acceptance before SUZEK/schema integration.** Main remains Room v17 / encrypted backup snapshot v13. PR #35 is Room v18 / snapshot v14; PR #32 independently adds a different Room 17→18 capture migration; PR #33's Room 20 / snapshot 16 consolidation is not validated. First complete the install-over-existing, encrypted backup/restore and full Industrial Sourcing Desk acceptance on canonical main. Then select and test one schema/backup reconciliation path. Evidence: [integration readiness audit](INTEGRATION_READINESS_2026-12-29.md). Do not merge PR #35 or stack the competing migrations without explicit operator approval.
+
 ## T0 — Repository and product foundation
 
 - [x] T0.10 Consolidate the verified product integration line into canonical `main` via PR #20 and latest T4.8/T4.9 integration via PR #22 (merge commit `94c241d`). Main CI #626 and approved installable APK `0.14.0-debug` are verified.
