@@ -817,6 +817,7 @@ interface FitAssessmentOverrideDao {
 
 @Database(
     entities = [
+        CaptureEntity::class,
         ProblemEntity::class,
         PlanStepEntity::class,
         ActivityEventEntity::class,
@@ -850,10 +851,11 @@ interface FitAssessmentOverrideDao {
         FitAssessmentEvidenceEntity::class,
         FitAssessmentOverrideEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = true
 )
 abstract class TraderDatabase : RoomDatabase() {
+    abstract fun captureDao(): CaptureDao
     abstract fun problemDao(): ProblemDao
     abstract fun planStepDao(): PlanStepDao
     abstract fun activityDao(): ActivityDao
@@ -1211,5 +1213,22 @@ val MIGRATION_16_17 = object : Migration(16, 17) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_identity_decisions_secondPersonId ON organization_person_identity_decisions (secondPersonId)")
         db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_identity_decisions_sourceId ON organization_person_identity_decisions (sourceId)")
         db.execSQL("CREATE INDEX IF NOT EXISTS index_organization_person_identity_decisions_organizationId_firstPersonId_secondPersonId_reviewedAt ON organization_person_identity_decisions (organizationId, firstPersonId, secondPersonId, reviewedAt)")
+    }
+}
+
+
+/** Adds durable, explicitly reviewable intake without rewriting existing case records. */
+val MIGRATION_17_18 = object : Migration(17, 18) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS captures (
+            id TEXT NOT NULL, schemaVersion INTEGER NOT NULL, sourceKind TEXT NOT NULL,
+            sourceUri TEXT, sourceLabel TEXT, titleAtCapture TEXT, rawText TEXT NOT NULL,
+            payloadHash TEXT NOT NULL, capturedAt INTEGER NOT NULL, reviewState TEXT NOT NULL,
+            destinationType TEXT, destinationId TEXT, reviewedTitle TEXT, reviewedText TEXT,
+            reviewedAt INTEGER, dismissedAt INTEGER, dispositionNote TEXT, PRIMARY KEY(id)
+        )""".trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_capturedAt ON captures (capturedAt)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_reviewState ON captures (reviewState)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_captures_payloadHash ON captures (payloadHash)")
     }
 }

@@ -3,6 +3,7 @@ package com.yusufculcu.trader.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.yusufculcu.trader.data.CaptureEntity
 import com.yusufculcu.trader.data.EvidenceEntity
 import com.yusufculcu.trader.data.OpportunityDraft
 import com.yusufculcu.trader.data.OpportunityListItem
@@ -24,6 +25,7 @@ class TraderViewModel(private val repository: TraderRepository) : ViewModel() {
     }
 
     val problems = repository.observeProblems().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val pendingCaptures = repository.observePendingCaptures().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val archivedProblems = repository.observeArchivedProblems().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val activity = repository.observeActivity().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val businessActivity = repository.observeBusinessActivity().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -47,20 +49,23 @@ class TraderViewModel(private val repository: TraderRepository) : ViewModel() {
     }
 
     fun captureSharedContent(content: String) {
-        val isUrl = content.startsWith("https://") || content.startsWith("http://")
-        val title = if (isUrl) content.removePrefix("https://").removePrefix("http://").substringBefore('/').ifBlank { "Shared link" }
-        else content.lineSequence().firstOrNull().orEmpty().take(100)
-        viewModelScope.launch {
-            repository.createProblem(
-                title = title.ifBlank { "Shared content" },
-                description = content,
-                desiredOutcome = "Review and decide what to do with this",
-                category = "Captured",
-                inputKind = if (isUrl) "shared_url" else "shared_text",
-                originalContent = content,
-                sourceUri = if (isUrl) content else null
-            )
-        }
+        viewModelScope.launch { repository.captureIncomingShare(content) }
+    }
+
+    fun markCaptureInReview(captureId: String) {
+        viewModelScope.launch { repository.markCaptureInReview(captureId) }
+    }
+
+    fun resolveCaptureToCase(captureId: String, title: String, content: String, onSaved: (Boolean) -> Unit = {}) {
+        viewModelScope.launch { onSaved(repository.resolveCaptureToCase(captureId, title, content)) }
+    }
+
+    fun attachCaptureToCase(captureId: String, problemId: String, title: String, content: String, onSaved: (Boolean) -> Unit = {}) {
+        viewModelScope.launch { onSaved(repository.attachCaptureToCase(captureId, problemId, title, content)) }
+    }
+
+    fun dismissCapture(captureId: String, reason: String, onSaved: (Boolean) -> Unit = {}) {
+        viewModelScope.launch { onSaved(repository.dismissCapture(captureId, reason)) }
     }
 
     fun captureBrowserPage(

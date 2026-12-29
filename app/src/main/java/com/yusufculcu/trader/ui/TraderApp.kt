@@ -18,6 +18,7 @@ import com.yusufculcu.trader.data.TraderBackupManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.yusufculcu.trader.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yusufculcu.trader.data.CaptureEntity
 import com.yusufculcu.trader.data.EvidenceEntity
 import com.yusufculcu.trader.data.OpportunityDraft
 import com.yusufculcu.trader.data.OpportunityEntity
@@ -75,7 +77,9 @@ import java.util.Date
 import java.util.Calendar
 import java.util.Locale
 
-private enum class AppTab { INBOX, DISCOVER, SOURCING, PIPELINE, ACTIVITY, BROWSER, AI }
+// Keep legacy enum constants so Android can deserialize saved instance state from older app versions.
+private enum class AppTab { DISCOVER, WORK, LIVE, STUDIO, INBOX, SOURCING, PIPELINE, ACTIVITY, BROWSER, AI }
+private enum class WorkSection { INBOX, SOURCING, PIPELINE, ACTIVITY }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,15 +89,18 @@ fun TraderApp(
     onBrowserCaptureHandled: () -> Unit = {}
 ) {
     val problems by viewModel.problems.collectAsState()
+    val pendingCaptures by viewModel.pendingCaptures.collectAsState()
     val archivedProblems by viewModel.archivedProblems.collectAsState()
     val events by viewModel.activity.collectAsState()
     val businessEvents by viewModel.businessActivity.collectAsState()
     val opportunities by viewModel.opportunities.collectAsState()
     var tab by rememberSaveable { mutableStateOf(AppTab.DISCOVER) }
+    var workSection by rememberSaveable { mutableStateOf(WorkSection.INBOX) }
     var pipelineSection by rememberSaveable { mutableStateOf(PipelineWorkspaceSection.OPPORTUNITIES) }
     var requestedBrowserUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDiscoveryDocument by remember { mutableStateOf<DiscoveryDocument?>(null) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedCaptureId by rememberSaveable { mutableStateOf<String?>(null) }
     var showCreate by rememberSaveable { mutableStateOf(false) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
     var showBackupDialog by rememberSaveable { mutableStateOf(false) }
@@ -140,6 +147,27 @@ fun TraderApp(
         }
     }
     val selected = (problems + archivedProblems).firstOrNull { it.id == selectedId }
+    val selectedCapture = pendingCaptures.firstOrNull { it.id == selectedCaptureId }
+    LaunchedEffect(tab) {
+        when (tab) {
+            AppTab.INBOX -> { workSection = WorkSection.INBOX; tab = AppTab.WORK }
+            AppTab.SOURCING -> { workSection = WorkSection.SOURCING; tab = AppTab.WORK }
+            AppTab.PIPELINE -> { workSection = WorkSection.PIPELINE; tab = AppTab.WORK }
+            AppTab.ACTIVITY -> { workSection = WorkSection.ACTIVITY; tab = AppTab.WORK }
+            AppTab.BROWSER -> tab = AppTab.LIVE
+            AppTab.AI -> tab = AppTab.STUDIO
+            else -> Unit
+        }
+    }
+    LaunchedEffect(pendingCaptures.map { it.id }) {
+        if (selectedCaptureId == null && pendingCaptures.isNotEmpty()) {
+            tab = AppTab.WORK
+            workSection = WorkSection.INBOX
+            selectedId = null
+            selectedCaptureId = pendingCaptures.first().id
+        }
+    }
+    LaunchedEffect(selectedCaptureId) { selectedCaptureId?.let(viewModel::markCaptureInReview) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -164,17 +192,38 @@ fun TraderApp(
         },
         bottomBar = {
             if (selected == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                NavigationBarItem(tab == AppTab.INBOX, { tab = AppTab.INBOX }, icon = { Icon(Icons.Rounded.Inbox, null) }, label = { Text(stringResource(R.string.inbox)) })
-                NavigationBarItem(tab == AppTab.DISCOVER, { tab = AppTab.DISCOVER }, icon = { Icon(Icons.Rounded.Search, null) }, label = { Text(stringResource(R.string.discover_nav)) })
-                NavigationBarItem(tab == AppTab.SOURCING, { tab = AppTab.SOURCING }, modifier = Modifier.testTag("tab-sourcing"), icon = { Icon(Icons.Rounded.Inventory2, null) }, label = { Text(stringResource(R.string.sourcing_nav)) })
-                NavigationBarItem(tab == AppTab.PIPELINE, { tab = AppTab.PIPELINE }, modifier = Modifier.testTag("tab-pipeline"), icon = { Icon(Icons.Rounded.BusinessCenter, null) }, label = { Text(stringResource(R.string.pipeline)) })
-                NavigationBarItem(tab == AppTab.ACTIVITY, { tab = AppTab.ACTIVITY }, icon = { Icon(Icons.Rounded.Timeline, null) }, label = { Text(stringResource(R.string.activity)) })
-                NavigationBarItem(tab == AppTab.BROWSER, { tab = AppTab.BROWSER }, icon = { Icon(Icons.Rounded.Public, null) }, label = { Text("Browser") })
-                NavigationBarItem(tab == AppTab.AI, { tab = AppTab.AI }, icon = { Text("AI") }, label = { Text("Models") })
+                NavigationBarItem(
+                    selected = tab == AppTab.DISCOVER,
+                    onClick = { tab = AppTab.DISCOVER },
+                    modifier = Modifier.testTag("tab-discover"),
+                    icon = { Icon(Icons.Rounded.Search, null) },
+                    label = { Text(stringResource(R.string.discover_nav)) }
+                )
+                NavigationBarItem(
+                    selected = tab == AppTab.WORK,
+                    onClick = { tab = AppTab.WORK },
+                    modifier = Modifier.testTag("tab-work"),
+                    icon = { Icon(Icons.Rounded.Inbox, null) },
+                    label = { Text(stringResource(R.string.work_nav)) }
+                )
+                NavigationBarItem(
+                    selected = tab == AppTab.LIVE,
+                    onClick = { tab = AppTab.LIVE },
+                    modifier = Modifier.testTag("tab-live"),
+                    icon = { Icon(Icons.Rounded.Public, null) },
+                    label = { Text(stringResource(R.string.live_nav)) }
+                )
+                NavigationBarItem(
+                    selected = tab == AppTab.STUDIO,
+                    onClick = { tab = AppTab.STUDIO },
+                    modifier = Modifier.testTag("tab-studio"),
+                    icon = { Text("✦") },
+                    label = { Text(stringResource(R.string.studio_nav)) }
+                )
             }
         },
         floatingActionButton = {
-            if (selected == null && tab == AppTab.INBOX && !showArchived) FloatingActionButton(
+            if (selected == null && tab == AppTab.WORK && workSection == WorkSection.INBOX && !showArchived) FloatingActionButton(
                 onClick = { showCreate = true },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -188,23 +237,63 @@ fun TraderApp(
                 onBack = { selectedId = null },
                 modifier = Modifier.padding(padding)
             )
-            tab == AppTab.INBOX -> InboxContent(
-                problems = if (showArchived) archivedProblems else problems,
-                showArchived = showArchived,
-                onShowArchived = { showArchived = it },
-                onOpen = { selectedId = it.id },
-                modifier = Modifier.padding(padding)
-            )
+            tab == AppTab.WORK -> Column(Modifier.padding(padding)) {
+                WorkSectionNavigation(
+                    selected = workSection,
+                    onSelect = { workSection = it }
+                )
+                when (workSection) {
+                    WorkSection.INBOX -> InboxContent(
+                        problems = if (showArchived) archivedProblems else problems,
+                        showArchived = showArchived,
+                        onShowArchived = { showArchived = it },
+                        pendingCaptures = pendingCaptures,
+                        onReviewCapture = { selectedId = null; selectedCaptureId = it },
+                        onOpen = { selectedId = it.id },
+                        modifier = Modifier.weight(1f)
+                    )
+                    WorkSection.SOURCING -> SourcingDeskScreen(
+                        buyerRepository = (context.applicationContext as TraderApplication).buyerRequirementRepository,
+                        supplierRepository = (context.applicationContext as TraderApplication).supplierOfferRepository,
+                        organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
+                        onOpenCompanies = {
+                            pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES)
+                            workSection = WorkSection.PIPELINE
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    WorkSection.PIPELINE -> PipelineWorkspaceContent(
+                        opportunities = opportunities,
+                        onOpenOpportunity = { selectedId = it.id },
+                        organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
+                        strategyRepository = (context.applicationContext as TraderApplication).discoveryStrategyRepository,
+                        fitAssessmentRepository = (context.applicationContext as TraderApplication).fitAssessmentRepository,
+                        incomingDocument = pendingDiscoveryDocument,
+                        onIncomingDocumentHandled = { pendingDiscoveryDocument = null },
+                        section = pipelineSection,
+                        onSectionChange = { pipelineSection = it },
+                        onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.LIVE },
+                        modifier = Modifier.weight(1f)
+                    )
+                    WorkSection.ACTIVITY -> ActivityContent(events, businessEvents, Modifier.weight(1f))
+                }
+            }
             tab == AppTab.DISCOVER -> DiscoveryScreen(
                 repository = (context.applicationContext as TraderApplication).repository,
                 sourceStore = (context.applicationContext as TraderApplication).discoverySourceStore,
                 runRepository = (context.applicationContext as TraderApplication).discoveryRunRepository,
                 strategyRepository = (context.applicationContext as TraderApplication).discoveryStrategyRepository,
-                onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.BROWSER },
-                onCreateOrganizationFromDiscovery = { document -> pendingDiscoveryDocument = document; pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); tab = AppTab.PIPELINE },
+                onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.LIVE },
+                onCreateOrganizationFromDiscovery = {
+                    document ->
+                    pendingDiscoveryDocument = document
+                    pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES)
+                    workSection = WorkSection.PIPELINE
+                    tab = AppTab.WORK
+                },
                 modifier = Modifier.padding(padding)
             )
-            tab == AppTab.BROWSER -> TraderBrowserScreen(
+            tab == AppTab.LIVE -> TraderBrowserScreen(
                 modifier = Modifier.padding(padding),
                 initialUrl = requestedBrowserUrl,
                 onInitialUrlHandled = { requestedBrowserUrl = null },
@@ -213,29 +302,34 @@ fun TraderApp(
                     viewModel.captureBrowserPage(problemId, title, url, content, onSaved)
                 }
             )
-            tab == AppTab.AI -> TraderModelHubScreen(Modifier.padding(padding))
-            tab == AppTab.SOURCING -> SourcingDeskScreen(
-                buyerRepository = (context.applicationContext as TraderApplication).buyerRequirementRepository,
-                supplierRepository = (context.applicationContext as TraderApplication).supplierOfferRepository,
-                organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
-                onOpenCompanies = { pipelineSection = reducePipelineWorkspaceSection(PipelineWorkspaceAction.OPEN_COMPANIES); tab = AppTab.PIPELINE },
-                modifier = Modifier.padding(padding)
-            )
-            tab == AppTab.PIPELINE -> PipelineWorkspaceContent(
-                opportunities = opportunities,
-                onOpenOpportunity = { selectedId = it.id },
-                organizationRepository = (context.applicationContext as TraderApplication).organizationRepository,
-                strategyRepository = (context.applicationContext as TraderApplication).discoveryStrategyRepository,
-                fitAssessmentRepository = (context.applicationContext as TraderApplication).fitAssessmentRepository,
-                incomingDocument = pendingDiscoveryDocument,
-                onIncomingDocumentHandled = { pendingDiscoveryDocument = null },
-                section = pipelineSection,
-                onSectionChange = { pipelineSection = it },
-                onOpenSource = { url -> requestedBrowserUrl = url; tab = AppTab.BROWSER },
-                modifier = Modifier.padding(padding)
-            )
-            else -> ActivityContent(events, businessEvents, Modifier.padding(padding))
+            tab == AppTab.STUDIO -> TraderModelHubScreen(Modifier.padding(padding))
         }
+    }
+
+    selectedCapture?.let { capture ->
+        CaptureReviewDialog(
+            capture = capture,
+            problems = problems,
+            onDismiss = { selectedCaptureId = null },
+            onResolveToCase = { captureId, title, content, onSaved ->
+                viewModel.resolveCaptureToCase(captureId, title, content) { saved ->
+                    if (saved) selectedCaptureId = null
+                    onSaved(saved)
+                }
+            },
+            onAttachToCase = { captureId, problemId, title, content, onSaved ->
+                viewModel.attachCaptureToCase(captureId, problemId, title, content) { saved ->
+                    if (saved) selectedCaptureId = null
+                    onSaved(saved)
+                }
+            },
+            onDiscard = { captureId, onSaved ->
+                viewModel.dismissCapture(captureId, "Reviewed and dismissed by user") { saved ->
+                    if (saved) selectedCaptureId = null
+                    onSaved(saved)
+                }
+            }
+        )
     }
 
     incomingBrowserCapture?.let { capture ->
@@ -286,6 +380,133 @@ fun TraderApp(
     }
 }
  
+
+@Composable
+private fun CaptureReviewDialog(
+    capture: CaptureEntity,
+    problems: List<ProblemEntity>,
+    onDismiss: () -> Unit,
+    onResolveToCase: (String, String, String, (Boolean) -> Unit) -> Unit,
+    onAttachToCase: (String, String, String, String, (Boolean) -> Unit) -> Unit,
+    onDiscard: (String, (Boolean) -> Unit) -> Unit
+) {
+    var title by remember(capture.id) { mutableStateOf((capture.titleAtCapture ?: "Shared content").take(180)) }
+    var content by remember(capture.id) { mutableStateOf(capture.rawText.take(100_000)) }
+    var selectedProblemId by remember(capture.id) { mutableStateOf<String?>(null) }
+    var destinationExpanded by remember(capture.id) { mutableStateOf(false) }
+    var saving by remember(capture.id) { mutableStateOf(false) }
+    var showDiscardConfirmation by remember(capture.id) { mutableStateOf(false) }
+    var error by remember(capture.id) { mutableStateOf<String?>(null) }
+    val canSave = title.isNotBlank() && content.isNotBlank() && !saving
+    val saveFailed = stringResource(R.string.capture_save_failed)
+    val attachFailed = stringResource(R.string.capture_attach_failed)
+    val dismissFailed = stringResource(R.string.capture_dismiss_failed)
+
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        title = { Text(stringResource(R.string.capture_review_title)) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(stringResource(R.string.capture_review_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.capture_source_value, capture.sourceLabel ?: capture.sourceKind),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                capture.sourceUri?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it.take(180); error = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.capture_title_label)) },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = content,
+                    onValueChange = { content = it.take(100_000); error = null },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp, max = 260.dp),
+                    label = { Text(stringResource(R.string.capture_content_label)) },
+                    minLines = 5
+                )
+                if (problems.isNotEmpty()) {
+                    Box {
+                        OutlinedButton(onClick = { destinationExpanded = true }, enabled = !saving) {
+                            Text(
+                                selectedProblemId?.let { id -> problems.firstOrNull { it.id == id }?.title }
+                                    ?: stringResource(R.string.choose_case)
+                            )
+                        }
+                        DropdownMenu(expanded = destinationExpanded, onDismissRequest = { destinationExpanded = false }) {
+                            problems.filter { it.archivedAt == null }.forEach { problem ->
+                                DropdownMenuItem(
+                                    text = { Text(problem.title, maxLines = 1) },
+                                    onClick = { selectedProblemId = problem.id; destinationExpanded = false }
+                                )
+                            }
+                        }
+                    }
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showDiscardConfirmation = true }, enabled = !saving) {
+                    Text(stringResource(R.string.discard_capture), color = MaterialTheme.colorScheme.error)
+                }
+                Button(
+                    onClick = {
+                        saving = true
+                        onResolveToCase(capture.id, title.trim(), content.trim()) { saved ->
+                            saving = false
+                            if (!saved) error = saveFailed
+                        }
+                    },
+                    enabled = canSave
+                ) { Text(stringResource(R.string.save_as_case)) }
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.keep_for_later)) }
+                TextButton(
+                    onClick = {
+                        val target = selectedProblemId
+                        if (target != null && canSave) {
+                            saving = true
+                            onAttachToCase(capture.id, target, title.trim(), content.trim()) { saved ->
+                                saving = false
+                                if (!saved) error = attachFailed
+                            }
+                        }
+                    },
+                    enabled = selectedProblemId != null && canSave
+                ) { Text(stringResource(R.string.attach_to_existing_case)) }
+            }
+        }
+    )
+    if (showDiscardConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDiscardConfirmation = false },
+            title = { Text(stringResource(R.string.discard_capture)) },
+            text = { Text(stringResource(R.string.discard_capture_confirmation)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    saving = true
+                    showDiscardConfirmation = false
+                    onDiscard(capture.id) { saved ->
+                        saving = false
+                        if (!saved) error = dismissFailed
+                    }
+                }) { Text(stringResource(R.string.discard_capture)) }
+            },
+            dismissButton = { TextButton(onClick = { showDiscardConfirmation = false }) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
+}
 
 @Composable
 private fun SharedBrowserCaptureReviewDialog(
@@ -478,10 +699,48 @@ private fun BackupDialog(
 }
 
 @Composable
+private fun WorkSectionNavigation(
+    selected: WorkSection,
+    onSelect: (WorkSection) -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        FilterChip(
+            selected = selected == WorkSection.INBOX,
+            onClick = { onSelect(WorkSection.INBOX) },
+            modifier = Modifier.testTag("work-section-inbox"),
+            label = { Text(stringResource(R.string.inbox)) }
+        )
+        FilterChip(
+            selected = selected == WorkSection.SOURCING,
+            onClick = { onSelect(WorkSection.SOURCING) },
+            modifier = Modifier.testTag("work-section-sourcing"),
+            label = { Text(stringResource(R.string.sourcing_nav)) }
+        )
+        FilterChip(
+            selected = selected == WorkSection.PIPELINE,
+            onClick = { onSelect(WorkSection.PIPELINE) },
+            modifier = Modifier.testTag("work-section-pipeline"),
+            label = { Text(stringResource(R.string.pipeline)) }
+        )
+        FilterChip(
+            selected = selected == WorkSection.ACTIVITY,
+            onClick = { onSelect(WorkSection.ACTIVITY) },
+            modifier = Modifier.testTag("work-section-activity"),
+            label = { Text(stringResource(R.string.activity)) }
+        )
+    }
+}
+
+@Composable
 private fun InboxContent(
     problems: List<ProblemEntity>,
     showArchived: Boolean,
     onShowArchived: (Boolean) -> Unit,
+    pendingCaptures: List<CaptureEntity>,
+    onReviewCapture: (String) -> Unit,
     onOpen: (ProblemEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -502,12 +761,9 @@ private fun InboxContent(
     }
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(18.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            Column {
-                Text(stringResource(R.string.your_workspace), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, letterSpacing = 1.8.sp)
-                Text(stringResource(if (showArchived) R.string.archived_cases else R.string.problem_inbox), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            }
-            Text(stringResource(R.string.problems_captured, problems.size), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(stringResource(R.string.your_workspace), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+            Text(stringResource(if (showArchived) R.string.archived_cases else R.string.problem_inbox), style = MaterialTheme.typography.headlineMedium)
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -524,15 +780,30 @@ private fun InboxContent(
             placeholder = { Text(stringResource(R.string.search_cases)) }
         )
         if (!showArchived && search.isBlank()) {
-            Spacer(Modifier.height(18.dp))
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFF1C3430), Color(0xFF172226)))).padding(18.dp)) {
-                    Column {
-                        Text(stringResource(R.string.start_with_real_thing), color = Color(0xFF9DE7C9), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.4.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Text(stringResource(R.string.what_needs_to_move), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = Color.White)
-                        Spacer(Modifier.height(5.dp))
-                        Text(stringResource(R.string.capture_intro), color = Color(0xFFB9C9C4), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.inbox_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+            )
+        }
+        if (!showArchived && search.isBlank() && pendingCaptures.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.pending_captures_count, pendingCaptures.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    pendingCaptures.forEach { capture ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onReviewCapture(capture.id) }.padding(vertical = 5.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(capture.titleAtCapture ?: stringResource(R.string.capture_review_title), maxLines = 1, style = MaterialTheme.typography.bodyMedium)
+                                Text(capture.sourceLabel ?: capture.sourceKind, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            TextButton(onClick = { onReviewCapture(capture.id) }) { Text(stringResource(R.string.review_capture)) }
+                        }
                     }
                 }
             }
@@ -543,6 +814,7 @@ private fun InboxContent(
         when {
             visible.isEmpty() && search.isNotBlank() -> Text(stringResource(R.string.no_search_results), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 28.dp))
             visible.isEmpty() && showArchived -> Text(stringResource(R.string.no_archived_cases), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 28.dp))
+            visible.isEmpty() && pendingCaptures.isNotEmpty() -> Text(stringResource(R.string.pending_captures_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 18.dp))
             visible.isEmpty() -> EmptyState()
             else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 100.dp)) {
                 items(visible, key = { it.id }) { problem -> ProblemCard(problem, showArchived) { onOpen(problem) } }
@@ -713,7 +985,7 @@ private fun ProblemCard(problem: ProblemEntity, isArchived: Boolean, onClick: ()
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(when (problem.category) { "General" -> R.string.category_general; "Captured" -> R.string.category_captured; else -> R.string.category_other }), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, letterSpacing = 1.2.sp)
+                Text(stringResource(when (problem.category) { "General" -> R.string.category_general; "Captured" -> R.string.category_captured; else -> R.string.category_other }), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 if (!isArchived) StatusPill(ProblemStatus.from(problem.status))
                 else Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text(stringResource(R.string.archived_label), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
@@ -726,9 +998,21 @@ private fun ProblemCard(problem: ProblemEntity, isArchived: Boolean, onClick: ()
                 Text(problem.description, maxLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.updated_at, formatDate(problem.updatedAt)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(inputSourceLabel(problem.inputKind), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.updated_at, formatDate(problem.updatedAt)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
+}
+
+@Composable
+private fun inputSourceLabel(inputKind: String): String = when (inputKind) {
+    "shared_url" -> stringResource(R.string.source_shared_link)
+    "shared_text" -> stringResource(R.string.source_shared_text)
+    "discovery" -> stringResource(R.string.source_discovery)
+    "manual" -> stringResource(R.string.source_created_in_trader)
+    else -> stringResource(R.string.source_other)
 }
 
 @Composable
@@ -736,7 +1020,7 @@ private fun StatusPill(status: ProblemStatus) {
     val tint = when (status) {
         ProblemStatus.VERIFIED -> MaterialTheme.colorScheme.secondary
         ProblemStatus.RESOLVED -> MaterialTheme.colorScheme.primary
-        ProblemStatus.WAITING -> Color(0xFFE7BE74)
+        ProblemStatus.WAITING -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(shape = CircleShape, color = tint.copy(alpha = 0.13f)) {
@@ -767,8 +1051,9 @@ private fun ProblemDetail(
         contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp)
     ) {
         item {
-            Text(stringResource(when (problem.category) { "General" -> R.string.category_general; "Captured" -> R.string.category_captured; else -> R.string.category_other }), color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelMedium, letterSpacing = 1.5.sp)
-            Text(problem.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(when (problem.category) { "General" -> R.string.category_general; "Captured" -> R.string.category_captured; else -> R.string.category_other }), color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelMedium)
+            Text(inputSourceLabel(problem.inputKind), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            Text(problem.title, style = MaterialTheme.typography.headlineSmall)
             if (isArchived) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text(stringResource(R.string.archived_label), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall)
@@ -828,25 +1113,31 @@ private fun ProblemDetail(
         }
 
 
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.opportunity_section), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, letterSpacing = 1.5.sp)
-                        Text(stringResource(R.string.opportunity_section_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    }
-                    if (!isArchived) {
-                        OutlinedButton(onClick = { showOpportunityEditor = true }) {
-                            Icon(Icons.Rounded.Edit, null)
-                            Spacer(Modifier.width(5.dp))
-                            Text(stringResource(if (opportunity == null) R.string.track_opportunity else R.string.edit_opportunity))
+        if (opportunity != null) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.opportunity_section), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, letterSpacing = 1.5.sp)
+                            Text(stringResource(R.string.opportunity_section_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        }
+                        if (!isArchived) {
+                            OutlinedButton(onClick = { showOpportunityEditor = true }) {
+                                Icon(Icons.Rounded.Edit, null)
+                                Spacer(Modifier.width(5.dp))
+                                Text(stringResource(R.string.edit_opportunity))
+                            }
                         }
                     }
-                }
-                if (opportunity == null) {
-                    Text(stringResource(R.string.opportunity_not_tracked), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                } else {
                     OpportunityDetailCard(opportunity!!)
+                }
+            }
+        } else if (!isArchived) {
+            item {
+                OutlinedButton(onClick = { showOpportunityEditor = true }) {
+                    Icon(Icons.Rounded.Add, null)
+                    Spacer(Modifier.width(5.dp))
+                    Text(stringResource(R.string.track_opportunity))
                 }
             }
         }

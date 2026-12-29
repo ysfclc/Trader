@@ -43,6 +43,9 @@
     <string name="action_label">Action</string>
     <string name="add">Add</string>
     <string name="inbox">Inbox</string>
+    <string name="work_nav">Work</string>
+    <string name="live_nav">Live</string>
+    <string name="studio_nav">Studio</string>
     <string name="outcome_confirmed_by_user">Outcome confirmed by user</string>
 
     <string name="event_problem_captured">Problem captured</string>
@@ -592,4 +595,27 @@
     <string name="company_identity_mark_distinct">Different people</string>
     <string name="company_identity_reopen">Reopen</string>
     <string name="company_identity_history">Identity review history</string>
+    <string name="pending_captures_count">%1$d captures need review</string>
+    <string name="review_capture">Review</string>
+    <string name="capture_review_title">Review shared content</string>
+    <string name="capture_review_hint">Check the original content and choose what it becomes. Nothing is turned into an offer or task automatically.</string>
+    <string name="capture_source_value">Source: %1$s</string>
+    <string name="capture_title_label">Title</string>
+    <string name="capture_content_label">Content</string>
+    <string name="save_as_case">Save as case</string>
+    <string name="attach_to_existing_case">Attach to case</string>
+    <string name="choose_case">Choose a case</string>
+    <string name="keep_for_later">Keep for later</string>
+    <string name="discard_capture">Discard</string>
+    <string name="discard_capture_confirmation">This capture will be marked as dismissed. Its original content and source will remain in your workspace history.</string>
+    <string name="capture_save_failed">Could not save this capture. It remains in your inbox.</string>
+    <string name="capture_attach_failed">Could not attach this capture. Check that the selected case is still active.</string>
+    <string name="capture_dismiss_failed">Could not dismiss this capture.</string>
+    <string name="pending_captures_hint">Review the captures above to decide whether to create a case or attach evidence.</string>
+    <string name="inbox_description">Keep open questions, useful finds and next steps in one place.</string>
+    <string name="source_shared_link">Shared link</string>
+    <string name="source_shared_text">Shared text</string>
+    <string name="source_discovery">Discovery</string>
+    <string name="source_created_in_trader">Created in Trader</string>
+    <string name="source_other">Source not specified</string>
 </resources>

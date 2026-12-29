@@ -119,15 +119,17 @@ fun OrganizationsScreen(
             }
         }
         Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-            Spacer(Modifier.height(18.dp))
-            Text(stringResource(R.string.companies_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.companies_intro), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = { showCreateDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                androidx.compose.material3.Icon(Icons.Rounded.Add, contentDescription = null)
-                Text(stringResource(R.string.companies_create))
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.companies_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { showCreateDialog = true }, modifier = Modifier.testTag("organization-create")) {
+                    androidx.compose.material3.Icon(Icons.Rounded.Add, contentDescription = null)
+                    Text(stringResource(R.string.companies_create))
+                }
             }
-            Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it },
@@ -135,7 +137,7 @@ fun OrganizationsScreen(
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.companies_search)) }
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
             if (visible.isEmpty()) {
                 Text(
                     stringResource(if (organizations.isEmpty()) R.string.companies_empty else R.string.pipeline_no_results),
