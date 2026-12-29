@@ -1,3 +1,11 @@
+## 2026-12-29 — SUZEK and schema integration gate audit
+
+- Reconciled canonical main, current branch refs, open PRs #29–#35 and exact-head CI evidence.
+- Verified PR #35 head `2213aecef` passed exact-head Android CI #907, including tests/coverage, build, lint, SBOM/OSV and persistent package/signature verification; installable APK publication and physical-device acceptance remain outstanding.
+- Recorded the incompatible independent Room 17→18 / backup histories in PRs #32 and #35, plus the unverified Room 20 / snapshot 16 consolidation proposal in PR #33.
+- Reaffirmed the project lock: physical acceptance of the first Industrial Sourcing Desk on canonical main precedes expansion into another product lane. No application code, schema, backup format, package ID, signing identity or release artifact changed.
+- Full evidence and required order: [integration readiness audit](docs/INTEGRATION_READINESS_2026-12-29.md).
+
 ## 2026-12-22 — Canonical-main and SUZEK branch audit
 
 - Re-read canonical README, project lock, task/state ledgers, Android build/release configuration, recent commits, open PRs and exact-head GitHub Actions evidence.
