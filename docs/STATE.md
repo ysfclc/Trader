@@ -1,5 +1,9 @@
 # State Ledger
-_Last updated: 2026-12-04 — latest product-code commit `d85463f` on canonical main; PR #28 merged; main CI [47313458206](https://github.com/ysfclc/Trader/actions/runs/47313458206) passed; manual APK publication and physical-device acceptance remain open_
+_Last updated: 2026-12-29 — canonical main ref `86901445`; last application-code commit `d85463f`; see [integration readiness audit](INTEGRATION_READINESS_2026-12-29.md) for current PR/schema/CI reconciliation._
+
+## Current integration hold — 2026-12-29
+
+Canonical main remains Room v17 / encrypted backup snapshot v13. PR #35 is now ready-for-review at head `2213aecef`; exact-head CI #907 passed tests, coverage, build, lint, SBOM/OSV and persistent package/signature verification for the 0.15.0-debug / versionCode 16 candidate. APK upload was skipped and no physical-device acceptance is claimed. PR #32 independently introduces a different Room 17→18 capture migration, while PR #33 proposes an unverified schema-20 / snapshot-16 reconciliation. Do not merge these histories by stacking migrations. The product lock still requires physical acceptance of the Industrial Sourcing Desk on canonical main before expansion into another product lane. See [the dated integration audit](INTEGRATION_READINESS_2026-12-29.md).
 
 ## Product snapshot
 Trader is an independent Android-first, local-first, free-first problem-solving and opportunity-execution system. The product loop is capture → understand outcome/constraints → gather evidence/context → discover options/resources/people → plan → execute bounded actions with permission/approval → verify outcomes → retain learning. It is not a trading-only app and must not force every problem into a lead. Trade, services and careers are initial specialist workflows, not product boundaries. Canonical scope: `docs/PROJECT_LOCK.md`; architecture, data, operating rules, product experience, source ecosystem and local AI designs remain authoritative.
