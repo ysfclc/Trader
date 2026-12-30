@@ -248,3 +248,12 @@ Do not start broad scraping, bulk outreach, cloud sync or large AI integrations 
 
 - Confirmed the feature branch head before this update was `797240b30ea1c70633a4727b0c86c9e1d6797c05`. Workflow run [#901](https://github.com/ysfclc/Trader/actions/runs/49250601997), attempt 2, completed successfully against code commit `d0b4fcf`; run [#902](https://github.com/ysfclc/Trader/actions/runs/49250627195) completed successfully against the documentation head. The verify job passed build/tests, lint, coverage floor, dependency/OSV scan, APK package/version and persistent certificate checks. Installable APK publication was skipped by the push-triggered workflow; no new downloadable APK is claimed.
 - Remaining acceptance is explicitly separate: encrypted backup round-trip with proof-evidence verification states and physical Android review. Neither is inferred from CI.
+
+
+## 2026-12-30 — T2.4b deterministic sourcing-match preflight
+
+- [x] Add a pure deterministic match preflight over buyer/offer line-item facts. It compares normalized product names and specifications, explicit quantity/unit compatibility, MOQ, target price/currency, active record states, distinct organizations and evidence presence.
+- [x] Return stable reason codes and three outcomes: READY_FOR_HUMAN_REVIEW, NEEDS_INFORMATION or NOT_COMPATIBLE. A ready result is not a shortlist, quote, deal or approval; it is only a deterministic eligibility signal for an operator.
+- [x] Add regression tests for full compatibility, product/specification mismatch, quantity/MOQ failure, missing specification/evidence, price/currency handling, inactive/same-company records and invalid quantity.
+- [ ] Persist Match records, immutable assessment snapshots and source/evidence references; add Room migration, encrypted backup round-trip, UI and human review history. This remains the next T2.4 slice.
+- [ ] Run feature-head CI against the exact commit; no physical-device or installable APK claim until separately verified.
