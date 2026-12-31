@@ -100,12 +100,20 @@ class SourcingMatchEvaluatorTest {
     }
 
     @Test
-    fun invalidQuantityAndUnitNeverProducePositiveAssessment() {
+    fun invalidQuantityRequiresInformation() {
         val result = SourcingMatchEvaluator.evaluate(
-            completeInput().copy(requestedQuantity = "five hundred", requestedUnit = "kg")
+            completeInput().copy(requestedQuantity = "five hundred")
         )
         assertEquals(SourcingMatchOutcome.NEEDS_INFORMATION, result.outcome)
         assertTrue(SourcingMatchReason.QUANTITY_INVALID_OR_MISSING in result.reasons)
+    }
+
+    @Test
+    fun knownUnitMismatchIsNotCompatible() {
+        val result = SourcingMatchEvaluator.evaluate(
+            completeInput().copy(requestedUnit = "kg")
+        )
+        assertEquals(SourcingMatchOutcome.NOT_COMPATIBLE, result.outcome)
         assertTrue(SourcingMatchReason.UNIT_MISMATCH in result.reasons)
     }
 }
