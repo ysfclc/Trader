@@ -257,3 +257,10 @@ Do not start broad scraping, bulk outreach, cloud sync or large AI integrations 
 - [x] Add regression tests for full compatibility, product/specification mismatch, quantity/MOQ failure, missing specification/evidence, price/currency handling, inactive/same-company records and invalid quantity.
 - [ ] Persist Match records, immutable assessment snapshots and source/evidence references; add Room migration, encrypted backup round-trip, UI and human review history. This remains the next T2.4 slice.
 - [ ] Run feature-head CI against the exact commit; no physical-device or installable APK claim until separately verified.
+
+
+## 2026-12-31 — T2.4b CI failure diagnosis and regression correction
+
+- [x] Inspect failed Android CI [#921](https://github.com/ysfclc/Trader/actions/runs/52724424257) logs: Gradle build and test compilation succeeded; 248 tests ran and one assertion failed. The evaluator's known unit mismatch result was `NOT_COMPATIBLE`; the test incorrectly expected `NEEDS_INFORMATION` while simultaneously asserting `UNIT_MISMATCH`.
+- [x] Correct the test contract in [df23338](https://github.com/ysfclc/Trader/commit/df233385e3ac7b141668ca0a58731acab4d02d2e): malformed quantity independently yields `NEEDS_INFORMATION`; a known incompatible unit independently yields `NOT_COMPATIBLE`.
+- [ ] Re-run Android CI against the exact correction head and verify all build, test, coverage, lint, dependency and signing gates. T2.4b remains unverified until then.
